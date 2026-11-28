@@ -184,6 +184,7 @@ try {
   await owner.getByRole('option', { name: '创作简报', exact: true }).click();
   const templateEditor = owner.locator('.document-editor .ProseMirror');
   await templateEditor.getByRole('heading', { name: '交付要求', exact: true }).waitFor();
+  assert.equal(await owner.locator('.document-editor .office-insert').count(), 1);
   assert.equal(await getDocument('创作简报'), undefined, 'a template begins as an editable draft');
   await checkViewports(owner, owner.locator('.document-editor'), 'document-template');
   await owner.getByRole('button', { name: '保存文档', exact: true }).click();

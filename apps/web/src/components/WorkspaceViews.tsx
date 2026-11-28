@@ -2027,9 +2027,9 @@ export function DocumentsView({
             : <>
               {projectSheet && <button type="button" className="text-button document-format-toggle"
                 onClick={() => setSheetSource(false)}>{t('工作表')}</button>}
-              {!projectSheet && canEdit && <OfficeInsert key={editorSession} projectId={project.id}
+              {!projectSheet && canEdit && <OfficeInsert key={`insert-${editorSession}`} projectId={project.id}
                 documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} />}
-              <DocumentComposer key={editorSession} body={body} title={title} formatting={formatting}
+              <DocumentComposer key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
                 onReference={openReference}
                 onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)}
                 readOnly={!canEdit || pending === 'read'}
