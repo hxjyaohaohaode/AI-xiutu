@@ -22,6 +22,7 @@ export function createCatalogConnection(options: {
       enabled: Boolean(options.key && options.live),
       httpStatus: last?.httpStatus ?? null,
       checkedAt: last ? new Date(last.checkedAt).toISOString() : null,
+      lastReachableAt: inventory ? new Date(inventory.checkedAt).toISOString() : null,
       retryAfterMs: last ? Math.max(0, last.expiresAt - now()) : 0,
       stale: Boolean(last && now() >= last.expiresAt),
     };
@@ -29,7 +30,7 @@ export function createCatalogConnection(options: {
   async function sample() {
     let status: number | null = null;
     let state: State;
-    const timeout = AbortSignal.timeout(options.timeoutMs ?? 3000);
+    const timeout = AbortSignal.timeout(options.timeoutMs ?? 7000);
     try {
       const ids = await listOpenAIProjectModels(options.key, async (url, init) => {
         const response = await (options.fetcher ?? fetch)(url, {

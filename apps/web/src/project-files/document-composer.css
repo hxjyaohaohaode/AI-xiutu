@@ -50,8 +50,26 @@
   padding-block: .4rem;
   min-inline-size: 0;
 }
+.office-toolbar > .office-insert { padding-block: 0; margin-inline-end: .35rem; }
 .office-insert select,
 .office-insert input { min-inline-size: 0; max-inline-size: min(100%, 22rem); }
+.office-insert-choice {
+  flex-wrap: nowrap;
+  gap: .25rem;
+  padding-inline-start: .45rem;
+  border-radius: .55rem;
+  background: var(--surface-secondary);
+}
+.office-insert :is(select, input:not([type='file'])) {
+  min-height: 36px;
+  padding: .25rem .5rem;
+  border: 0;
+  border-radius: .55rem;
+  background: var(--surface-secondary);
+  color: var(--ink);
+  font: inherit;
+}
+.office-insert :is(select, input):focus { outline: 0; background: var(--accent-soft); }
 .office-insert-choice select { inline-size: auto; }
 .office-upload { display: grid; gap: .3rem; min-inline-size: 0; }
 .office-embed {

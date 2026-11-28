@@ -73,8 +73,8 @@ async function checkFormattedDocument(page, fixture) {
   const editor = page.locator('.document-editor');
   await page.getByRole('complementary',{name:'项目文档列表'}).getByRole('button', { name: '新建文档', exact: true }).click();
   await page.getByLabel('文档标题', { exact: true }).fill(docTitle);
-  await page.getByRole('button', { name: '文字排版', exact: true }).click();
   const rich=editor.locator('.ProseMirror');
+  await rich.waitFor();
   await rich.focus();
   await rich.evaluate((el,value)=>{
     const data=new DataTransfer();
@@ -216,6 +216,7 @@ try {
   await checkFormattedDocument(page, fixture);
   await page.getByRole('complementary', { name: '项目文档列表' }).getByRole('button', { name: '新建文档', exact: true }).click();
   const composer = page.getByRole('region', { name: '文档内容与排版' });
+  await composer.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
   const editor = composer.getByRole('textbox', { name: '文档内容' });
   const written = '第三章\n中文强调\n\n类别 | 值\n---|---\n武汉 | 2\n恩施 | -3';
   await page.getByLabel('文档标题', { exact: true }).fill('排版验收');
@@ -308,6 +309,7 @@ try {
   const firstVersion=(await fixture.db.query('SELECT body FROM document_versions WHERE document_id=$1 AND version=1',[source.id])).rows[0];
   assert.equal(firstVersion.body,body);
   await worksheet.getByRole('button',{name:'正文',exact:true}).click();
+  await page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
   assert.equal(await page.getByRole('textbox',{name:'文档内容',exact:true}).inputValue(),editedBody);
   await page.locator('.document-editor').getByRole('button',{name:'工作表',exact:true}).click();
   report.editedWorksheet = {version:2,cells:{B2:19,C2:'62.5%'},previewMatched:true};

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChartLine,
+  CodeSimple,
   Eye,
   ListBullets,
   PencilSimple,
@@ -241,6 +242,7 @@ export function DocumentComposer({
   onChange,
   formatting,
   richEditor,
+  insertTools,
   onRich,
   onReference,
   onOpenDocument,
@@ -250,6 +252,7 @@ export function DocumentComposer({
   readOnly: boolean;
   formatting?: DocumentFormat | null;
   richEditor?: ReactNode;
+  insertTools?: ReactNode;
   onRich?: () => void;
   onReference?: (id: string, version: number) => void;
   onOpenDocument?: (id: string, heading?: string) => void;
@@ -259,6 +262,8 @@ export function DocumentComposer({
   const layout = formatting?.layout ?? defaultLayout,
     text = body;
   const [mode, setMode] = useState<'edit' | 'preview' | 'chart'>('edit');
+  const [sourceMode, setSourceMode] = useState(false);
+  const activeRich = !!richEditor && !sourceMode;
   const [settings, setSettings] = useState(false);
   const [watermarkOpen, setWatermarkOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -298,13 +303,14 @@ export function DocumentComposer({
   return (
     <section className="office-composer" aria-label={t('文档内容与排版')}>
       <div className="office-toolbar" role="group" aria-label={t('文字格式')}>
+        {insertTools}
         {mode === 'edit' && onRich && !readOnly && (
           <button type="button" onClick={onRich}>
             {t('文字排版')}
           </button>
         )}
         {mode === 'edit' &&
-          !richEditor &&
+          !activeRich &&
           !readOnly &&
           actions.map(({ command, label, Icon }) => (
             <button
@@ -327,6 +333,14 @@ export function DocumentComposer({
             onClick={() => setSettings(!settings)}
           >
             <SlidersHorizontal size={18} />
+          </button>
+        )}
+        {richEditor && (
+          <button type="button" aria-pressed={sourceMode && mode === 'edit'}
+            aria-label={t(sourceMode ? '返回富文本编辑' : '编辑 Markdown 源码')}
+            title={t(sourceMode ? '返回富文本编辑' : '编辑 Markdown 源码')}
+            onClick={() => { setSourceMode(!sourceMode); setMode('edit'); }}>
+            <CodeSimple size={17} />
           </button>
         )}
         <button
@@ -436,9 +450,9 @@ export function DocumentComposer({
             }} />}
         </div>
       )}
-      {richEditor && <div hidden={mode !== 'edit'}>{richEditor}</div>}
+      {activeRich && <div hidden={mode !== 'edit'}>{richEditor}</div>}
       {mode === 'edit' ? (
-        !richEditor && (
+        !activeRich && (
           <textarea
             ref={box}
             className="document-watermark-surface"

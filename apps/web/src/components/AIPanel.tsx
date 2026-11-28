@@ -156,7 +156,7 @@ const tasks = [
   { id: 'embed' as const, label: specialistTaskLabels.embed, icon: <Hash size={18} />, placeholder: '输入要转换成向量的文字…', button: '生成向量', hint: '可复制浮点数组或 Base64 向量', chips: [] },
   { id: 'translate-audio' as const, label: specialistTaskLabels['translate-audio'], icon: <Translate size={18} />, placeholder: '', button: '确认翻译语音', hint: '确认后发送录音并返回译文与译音', chips: [] },
 ];
-const primaryTasks: readonly AIOperation[] = ['generate-image', 'speak', 'transcribe'];
+const workbenchTasks: readonly AIOperation[] = ['generate-image', 'edit-plan'];
 interface AIPanelDraft {
   prompt: string;
   operation: AIOperation;
@@ -1399,10 +1399,10 @@ export function AIPanel({
     imageParametersButton.current?.focus({ preventScroll: true });
   }
   const availableTasks = tasks.filter((item) =>
-    primaryTasks.includes(item.id) || operation === item.id || modelResponse?.operationStatus?.[item.id]?.available === true ||
-    modelResponse?.models.some((model) => model.enabled && model.runtimeOperations?.includes(item.id)),
+    workbenchTasks.includes(item.id) && (item.id === 'generate-image' || operation === item.id ||
+      modelResponse?.operationStatus?.[item.id]?.available === true ||
+      modelResponse?.models.some((model) => model.enabled && model.runtimeOperations?.includes(item.id))),
   );
-  const otherTasks = availableTasks.filter((item) => !primaryTasks.includes(item.id) && item.id !== 'embed');
   function taskOption(item: (typeof tasks)[number]) {
     return (
       <button
@@ -1897,13 +1897,7 @@ export function AIPanel({
                 <small>{t('文字交流、看图建议与实时通话')}</small>
               </span>
             </button>
-            {availableTasks.filter((item) => primaryTasks.includes(item.id)).map(taskOption)}
-            {otherTasks.length > 0 && (
-              <MotionDetails className="ai-other-tasks">
-                <summary>{t('更多任务')}</summary>
-                <div>{otherTasks.map(taskOption)}</div>
-              </MotionDetails>
-            )}
+            {availableTasks.map(taskOption)}
           </div>
         </Modal>
         <PanelSettingsPage

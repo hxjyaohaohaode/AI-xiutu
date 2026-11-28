@@ -495,6 +495,40 @@ try {
   await openProject(page);
   const original = await head();
 
+  await testCase('composer-dictation-stays-an-editable-draft', async () => {
+    const input = page.getByLabel('向智能体描述修改需求');
+    const primary = page.locator('.assistant-reference-prompt .prompt-bar__send');
+    assert.equal(await primary.getAttribute('data-action'), 'voice');
+    const before = { admissions: turnAdmissions, dispatches };
+    await page.evaluate(() => {
+      window.SpeechRecognition = class {
+        processLocally = false;
+        static async available() { return 'available'; }
+        start() {
+          if (!this.processLocally || !this.interimResults) throw new Error('On-device interim mode required');
+          this.onresult?.({ results: [Object.assign([{ transcript: '保留相片中' }], { isFinal: false })] });
+        }
+        stop() {
+          this.onresult?.({ results: [Object.assign([{ transcript: '保留相片中的色温' }], { isFinal: true })] });
+          this.onend?.();
+        }
+        abort() {}
+      };
+    });
+    await page.getByRole('button', { name: '语音输入', exact: true }).click();
+    await until(async () => (await input.inputValue()) === '保留相片中', 'Interim text in the composer');
+    assert.equal(await primary.isDisabled(), true);
+    await page.getByRole('button', { name: '结束语音输入', exact: true }).click();
+    await until(async () => (await input.inputValue()) === '保留相片中的色温', 'Final dictation stays in the input');
+    assert.equal(await input.isEditable(), true);
+    assert.equal(await primary.getAttribute('data-action'), 'send');
+    assert.deepEqual({ admissions: turnAdmissions, dispatches }, before);
+    await input.clear();
+    assert.equal(await primary.getAttribute('data-action'), 'voice');
+    await page.evaluate(() => { delete window.SpeechRecognition; });
+    return { editableDraft: true, interimText: true, autoSent: false };
+  });
+
   await testCase(
     'composer-composition-and-settings-preserve-unsent-drafts-without-admission',
     async () => {
@@ -1232,7 +1266,11 @@ try {
       const documentTitle = page.getByLabel('文档标题', { exact: true });
       const documentBody = page.getByLabel('文档内容', { exact: true });
       await documentTitle.fill(title);
-      await documentBody.fill(body);
+      const [firstParagraph, secondParagraph] = body.split('\n');
+      await documentBody.fill(firstParagraph);
+      await documentBody.press('End');
+      await documentBody.press('Enter');
+      await page.keyboard.insertText(secondParagraph);
       await page.locator('.document-save-state.is-dirty').waitFor();
       const banner = page.locator('.ai-activity-banner');
       await banner.getByText('AI 正在处理请求', { exact: true }).waitFor();
@@ -1251,7 +1289,7 @@ try {
       await banner.waitFor({ state: 'hidden' });
       assert.equal(await documentTitle.isVisible(), true, 'the receipt does not leave documents');
       assert.equal(await documentTitle.inputValue(), title);
-      assert.equal(await documentBody.inputValue(), body);
+      assert.deepEqual(await documentBody.locator('p').allTextContents(), [firstParagraph, secondParagraph]);
       assert.equal(await page.locator('.document-save-state.is-dirty').count(), 1);
       assert.equal(await page.getByRole('dialog', { name: '确认操作', exact: true }).count(), 0);
       const settled = await fixture.call('GET', `/v1/assistant-turns/${turn.id}`);
@@ -1478,6 +1516,7 @@ try {
       assert.equal(entry.spaceId, fixture.teamId);
       assert.equal(entry.operation, 'assistant-turn');
       const river = billing.getByRole('region', { name: '预占与结算变化', exact: true });
+      await billing.getByText('查看构成趋势', { exact: true }).click();
       await river.waitFor();
       assert.deepEqual(
         await river
@@ -1492,6 +1531,7 @@ try {
         assert.equal(await lane.getAttribute('aria-valuenow'), '1');
         assert.ok(await lane.getAttribute('aria-valuetext'));
       }
+      await billing.getByRole('button', { name: '用量明细', exact: true }).click();
       await billing.getByRole('button', { name: `展开记录 ${entry.id}`, exact: true }).click();
       const ledgerDetail = billing.locator('.usage-detail-inner');
       await ledgerDetail.getByText(turn.id, { exact: true }).waitFor();

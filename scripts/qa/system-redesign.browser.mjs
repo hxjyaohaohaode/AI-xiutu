@@ -1977,13 +1977,18 @@ async function accountAndOperationsReview(section, requestedPhone) {
         }
         if (id==='overview') {
           const {counts}=await (await overviewResponse).json();
-          assert.deepEqual(await main.locator('.ops-counts meter').evaluateAll(nodes=>nodes.map(node=>node.value)),
-            Object.values(counts),'every bar uses the actual operations count');
+          assert.deepEqual(await main.locator('.ops-overview-cards strong').evaluateAll(nodes=>nodes.map(node=>Number(node.textContent.replaceAll(',', '')))),
+            Object.values(counts),'every card uses the actual operations count');
+          const projects = main.locator('[data-ops-metric="projects"]');
+          await projects.click();
+          const breakdown = page.getByRole('dialog', { name: '项目', exact: true });
+          await breakdown.locator('.ops-breakdown-rows').waitFor();
+          await breakdown.getByRole('button', { name: '关闭窗口', exact: true }).click();
         }
         assert.equal(await main.locator('[role="alert"]:visible').count(),0,'operations '+id+' has no unresolved read error');
         await layout(page,(phone?'phone':'desktop')+': operations '+id);
         await capture(page,'operations/'+(phone?'phone':'desktop')+'-'+id+'.png');
-        if (phone) assert.equal(await mobileNavigation.locator('.choice-value').innerText(),await main.locator(':scope > h1').innerText());
+        if (phone) assert.equal(await mobileNavigation.locator('.choice-value').innerText(),await main.locator('.ops-page-heading > h1').innerText());
         else assert.equal(await page.locator('[data-ops-nav][aria-current="page"]').count(),1);
         operationsEvidence.push({phone,tab:id,readsOnly:true});
       }

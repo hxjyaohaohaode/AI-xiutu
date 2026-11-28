@@ -884,6 +884,10 @@ try {
       voice.send(JSON.stringify({ type: 'session.closed', usage: { seconds: 5 } }));
       await ongoing.waitFor({ state: 'hidden' });
       await openAssistant(page);
+      const composer = panel.getByRole('textbox', { name: '向智能体描述修改需求', exact: true });
+      assert.equal(await composer.inputValue(), supplement);
+      assert.equal(await panel.getByRole('button', { name: '发送协作请求', exact: true }).isVisible(), true);
+      await composer.fill('');
       await panel.getByRole('button', { name: '打开实时语音', exact: true }).click();
       await callWorkspace.getByRole('button', { name: '开始实时通话', exact: true }).waitFor();
       assert.equal(sockets.length, 2, 'ending and returning never prepare a replacement call');

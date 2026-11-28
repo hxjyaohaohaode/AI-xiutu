@@ -42,6 +42,7 @@ import { registerCollaboration } from './collaboration.js';
 import { registerRealtimeCollaboration } from './realtime-collaboration.js';
 import { registerResources } from './resources.js';
 import { registerUsage } from './usage.js';
+import { registerProviderUsage } from './provider-usage.js';
 import { registerUsageJobs } from './usage-jobs.js';
 import { registerMediaImport } from './media-import.js';
 import { registerAssistant, type AssistantDependencies } from './assistant/index.js';
@@ -512,6 +513,7 @@ export async function buildApp(options: BuildOptions = {}): Promise<FastifyInsta
   registerRealtimeCollaboration(app, db);
   registerResources(app, db);
   registerUsage(app, db, config.sessionSecret);
+  registerProviderUsage(app, db, options.assistant?.env, options.assistant?.fetcher);
   registerUsageJobs(app, db);
   const mediaRuntime = registerMediaImport(app, db, config);
   const assistantRuntime = registerAssistant(app, db, config, options.assistant);

@@ -86,7 +86,7 @@ export function Sidebar({
     >
       <div ref={main} className="sidebar-main" aria-label={t('空间与项目')}>
         <section className="sidebar-section">
-          <h3 className="nav-section-label">{t('我的空间')}</h3>
+          <h3 className="nav-section-label">{t('个人空间')}</h3>
           <button
             ref={!selectedProject ? initialFocus : undefined}
             type="button"
@@ -102,7 +102,7 @@ export function Sidebar({
         </section>
         <section className="sidebar-section">
           <div className="nav-section-heading">
-            <h3 className="nav-section-label">{t('共同创作')}</h3>
+            <h3 className="nav-section-label">{t('团队空间')}</h3>
             {!!teams.length && (
               <IconButton label={t('创建团队空间')} onClick={session.user ? onNewTeam : onAuth}>
                 <Plus size={17} />
@@ -157,8 +157,10 @@ export function Sidebar({
         </section>
         <section className="sidebar-section">
           <div className="nav-section-heading">
-            <h3 className="nav-section-label">{t('项目')}</h3>
-            {!!projects.length && (
+            <h3 className="nav-section-label sidebar-project-scope">
+              <span>{t('项目')}</span><strong title={selectedSpace?.name}>{selectedSpace?.name ?? t('个人空间')}</strong>
+            </h3>
+            {!!projects.length && (!selectedSpace || ['owner', 'admin', 'editor'].includes(selectedSpace.role)) && (
               <IconButton label={t('新建项目')} onClick={session.user ? onNewProject : onAuth}>
                 <Plus size={17} />
               </IconButton>
@@ -182,7 +184,7 @@ export function Sidebar({
                 </button>
               ))}
             </nav>
-          ) : (
+          ) : !selectedSpace || ['owner', 'admin', 'editor'].includes(selectedSpace.role) ? (
             <button
               className="sidebar-text-action"
               type="button"
@@ -191,7 +193,7 @@ export function Sidebar({
               <Plus size={17} />
               {t('新建项目')}
             </button>
-          )}
+          ) : <p className="quiet-copy">{t('这个空间还没有你可以打开的项目。')}</p>}
         </section>
         {sharedProjects.length > 0 && (
           <section className="sidebar-section">

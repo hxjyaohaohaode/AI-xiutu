@@ -464,7 +464,7 @@ export function AuthPanel({
       </span>
     ) : null;
   const phoneField = (
-    <div className="auth-field auth-phone-field">
+    <div className="auth-field auth-phone-field floating-field">
       <label htmlFor={fieldId('phone')}>{t('手机号')}</label>
       <input
         ref={phoneInput}
@@ -544,7 +544,7 @@ export function AuthPanel({
     </div>
   );
   const passwordField = (
-    <div className="auth-field auth-password-field">
+    <div className="auth-field auth-password-field floating-field">
       <label htmlFor={fieldId('password')}>{mode === 'reset' ? t('新密码') : t('密码')}</label>
       <div className="auth-password-row">
         <input
@@ -785,7 +785,7 @@ export function AuthPanel({
                   <>
                     {mode !== 'password' && codeField}
                     {mode === 'register' && (
-                      <div className="auth-field auth-name-field">
+                      <div className="auth-field auth-name-field floating-field">
                         <label htmlFor={fieldId('displayName')}>{t('怎么称呼你')}</label>
                         <input
                           id={fieldId('displayName')}
@@ -806,7 +806,7 @@ export function AuthPanel({
                     )}
                     {mode !== 'otp' && passwordField}
                     {mode === 'register' && inviteRequired && (
-                      <div className="auth-field auth-invite-field">
+                      <div className="auth-field auth-invite-field floating-field">
                         <label htmlFor={fieldId('inviteCode')}>
                           {t('注册邀请码')}
                           <small>{t('必填')}</small>

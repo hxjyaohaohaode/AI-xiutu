@@ -78,7 +78,15 @@ export function registerAssistant(
     fetcher: dependencies.fetcher,
   });
   const bridge = attachVoiceBridge(app, db, config, service);
+  let connectionTimer: NodeJS.Timeout | undefined;
+  app.addHook('onReady', async () => {
+    if (!connection.snapshot().enabled) return;
+    void connection.check();
+    connectionTimer = setInterval(() => void connection.check(), 20_000);
+    connectionTimer.unref();
+  });
   app.addHook('onClose', async () => {
+    clearInterval(connectionTimer);
     await service.waitForIdle();
   });
   const grantDto = (row: Record<string, any>) => ({

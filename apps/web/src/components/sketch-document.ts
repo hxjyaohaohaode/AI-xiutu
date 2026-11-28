@@ -1,6 +1,6 @@
 import { sketchFontCss, type SketchFont } from './sketch-typography';
 
-export type SketchPoint = { x: number; y: number };
+export type SketchPoint = { x: number; y: number; pressure?: number };
 export type SketchShape =
   'rectangle' | 'rounded' | 'ellipse' | 'triangle' | 'diamond' | 'line' | 'arrow';
 export type SketchIcon = 'star' | 'heart' | 'check' | 'pin' | 'bolt' | 'speech';
@@ -30,7 +30,7 @@ export type SketchItem = (
   | { kind: 'text'; at: SketchPoint; text: string; color: string; size: number; runs?: SketchTextRun[]; layout?: SketchTextLayout }
   | { kind: 'icon'; at: SketchPoint; icon: SketchIcon; color: string; size: number }
   | { kind: 'image'; at: SketchPoint; image: HTMLCanvasElement; size: number; name: string }
-) & { angle?: number; opacity?: number };
+) & { angle?: number; opacity?: number; hidden?: boolean };
 
 const shortEdge = (context: CanvasRenderingContext2D) =>
   Math.min(context.canvas.width, context.canvas.height);
@@ -95,6 +95,7 @@ function textGeometry(context: CanvasRenderingContext2D, item: SketchText, paint
 }
 
 export function paintSketchItem(item: SketchItem, context: CanvasRenderingContext2D) {
+  if (item.hidden) return;
   context.save();
   context.globalAlpha = item.opacity ?? 1;
   if (item.angle) {
@@ -112,7 +113,26 @@ export function paintSketchItem(item: SketchItem, context: CanvasRenderingContex
     context.globalCompositeOperation = item.erase ? 'destination-out' : 'source-over';
     context.lineWidth = item.width;
     context.beginPath();
-    if (item.points.length === 1) {
+    if (item.points.some((point) => point.pressure !== undefined)) {
+      const points = item.points.map((point) => ({
+        ...pixel(context, point), radius: item.width * (.15 + .35 * (point.pressure ?? .6)),
+      }));
+      for (const [index, point] of points.entries()) {
+        context.moveTo(point.x + point.radius, point.y);
+        context.arc(point.x, point.y, point.radius, 0, 2 * Math.PI);
+        const previous = points[index - 1];
+        if (!previous) continue;
+        const distance = Math.hypot(point.x - previous.x, point.y - previous.y);
+        if (!distance) continue;
+        const nx = (previous.y - point.y) / distance, ny = (point.x - previous.x) / distance;
+        context.moveTo(previous.x - nx * previous.radius, previous.y - ny * previous.radius);
+        context.lineTo(point.x - nx * point.radius, point.y - ny * point.radius);
+        context.lineTo(point.x + nx * point.radius, point.y + ny * point.radius);
+        context.lineTo(previous.x + nx * previous.radius, previous.y + ny * previous.radius);
+        context.closePath();
+      }
+      context.fill();
+    } else if (item.points.length === 1) {
       context.arc(first.x, first.y, item.width / 2, 0, Math.PI * 2);
       context.fill();
     } else {
@@ -276,7 +296,7 @@ export function sketchItemAt(
   const p = pixel(context, point);
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i]!;
-    if (item.kind === 'stroke' && item.erase) continue;
+    if (item.hidden || (item.kind === 'stroke' && item.erase)) continue;
     const box = sketchBounds(context, item);
     if (
       p.x >= box.x - 5 &&
@@ -342,6 +362,7 @@ export function resizeSketchItem(
     y: (box.y + box.height * (1 - corner.y)) / context.canvas.height,
   };
   const stretch = (point: SketchPoint) => ({
+    ...point,
     x: anchor.x + (point.x - anchor.x) * scale,
     y: anchor.y + (point.y - anchor.y) * scale,
   });
@@ -366,7 +387,7 @@ export function resizeSketchItem(
 }
 
 export function moveSketchItem(item: SketchItem, offset: SketchPoint): SketchItem {
-  const move = (p: SketchPoint) => ({ x: p.x + offset.x, y: p.y + offset.y });
+  const move = (p: SketchPoint) => ({ ...p, x: p.x + offset.x, y: p.y + offset.y });
   if (item.kind === 'stroke') return { ...item, points: item.points.map(move) };
   if (item.kind === 'shape') return { ...item, from: move(item.from), to: move(item.to) };
   return { ...item, at: move(item.at) };

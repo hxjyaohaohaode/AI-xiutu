@@ -227,6 +227,8 @@ export async function runUsagePresentationChecks({ page, until, artifacts }) {
     await page.setViewportSize(viewports[0]);
     const dashboard = page.locator('.usage-dashboard');
     await dashboard.waitFor();
+    const summary = dashboard.locator('.usage-section-switch button').first();
+    if (await summary.getAttribute('aria-pressed') !== 'true') await summary.click();
     assert.equal(
       await dashboard.locator('.usage-totals button').nth(2).getAttribute('aria-pressed'),
       'true',

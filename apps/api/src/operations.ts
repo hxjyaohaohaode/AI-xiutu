@@ -212,6 +212,18 @@ export function registerOperations(
       capabilities: capabilities(),
     };
   });
+  app.get('/v1/ops/overview/breakdown', async (req) => {
+    requireOperator(req);
+    const { metric } = z.object({ metric: z.enum(['spaces', 'projects', 'assets', 'artworks', 'jobs']) }).strict().parse(req.query);
+    const queries = {
+      spaces: 'SELECT kind, count(*)::integer AS count FROM spaces GROUP BY kind ORDER BY kind',
+      projects: 'SELECT s.kind, count(*)::integer AS count FROM projects p JOIN spaces s ON p.space_id=s.id WHERE p.deleted_at IS NULL GROUP BY s.kind ORDER BY s.kind',
+      assets: 'SELECT s.kind, count(*)::integer AS count FROM assets a JOIN projects p ON a.project_id=p.id JOIN spaces s ON p.space_id=s.id WHERE a.deleted_at IS NULL GROUP BY s.kind ORDER BY s.kind',
+      artworks: 'SELECT s.kind, count(*)::integer AS count FROM artworks a JOIN projects p ON a.project_id=p.id JOIN spaces s ON p.space_id=s.id GROUP BY s.kind ORDER BY s.kind',
+      jobs: 'SELECT state AS kind, count(*)::integer AS count FROM ai_jobs GROUP BY state ORDER BY state',
+    };
+    return { groups: (await db.query(queries[metric])).rows };
+  });
   registerAccountLifecycle(app, db);
   app.get('/v1/ops/users', async (req) => {
     const actor = requireOperator(req);
@@ -315,7 +327,7 @@ export function registerOperations(
     const actor = requireOperator(req);
     const p = z.object({ id }).parse(req.params);
     const body = z
-      .object({ status: z.enum(['active', 'banned']), reason })
+      .object({ status: z.enum(['active', 'banned']), expectedStatus: z.enum(['pending', 'active', 'banned']).optional(), reason })
       .strict()
       .parse(req.body);
     if (actor.id === p.id) throw new HttpError(400, 'SELF_STATUS_CHANGE', '不能在此停用自己的账号');
@@ -325,6 +337,8 @@ export function registerOperations(
       if (!old) throw new HttpError(404, 'USER_NOT_FOUND', '账号不存在');
       if (old.status === 'closed')
         throw new HttpError(409, 'ACCOUNT_CLOSED', '账号已注销，无法恢复');
+      if (body.expectedStatus && old.status !== body.expectedStatus)
+        throw new HttpError(409, 'ACCOUNT_STATUS_CHANGED', '账号状态已变化，请刷新后重试');
       if (old.status === 'pending' && body.status === 'active')
         throw new HttpError(409, 'VERIFICATION_REQUIRED', '待验证账号必须自行完成短信注册');
       if ((await tx.query('SELECT user_id FROM operator_users WHERE user_id=$1', [p.id])).rowCount)

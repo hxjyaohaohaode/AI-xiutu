@@ -293,7 +293,7 @@ export function MediaImportDialog({
   const progress = job ? Math.round((job.uploadedBytes / job.size) * 100) : 0;
   return (
     <Modal
-      title={t('导入原件')}
+      title={t('导入原片')}
       subtitle={project.title}
       onClose={onClose}
       canClose={() => !cancelLock.current && !openLock.current}
@@ -302,6 +302,7 @@ export function MediaImportDialog({
       <div className="media-import" data-motion="media-import">
         {caps?.available ? (
           <>
+            <p className="media-import-purpose">{t('保存原片和母版，同时生成可在工作台编辑的预览。')}</p>
             <div className="media-import-limits">
               <span>
                 {t('静态栅格最多')}
@@ -324,9 +325,14 @@ export function MediaImportDialog({
                 </span>
               )}
             </div>
-            <div className="media-import-limits" aria-label={t('格式像素上限')}>
-              <span>RAW · {(caps.maxRawPixels / 1e6).toLocaleString(getLocale())} MP</span>
-              <span>HDR · {(caps.maxHdrPixels / 1e6).toLocaleString(getLocale())} MP</span>
+            <details className="media-import-formats">
+              <summary>{t('支持的格式与上限')}</summary>
+              <p>{caps.rasterFormats.map((format) => format.toUpperCase()).join(' · ')}</p>
+              <div className="media-import-limits" aria-label={t('格式像素上限')}>
+              {caps.nativeReady && <>
+                <span>RAW · {(caps.maxRawPixels / 1e6).toLocaleString(getLocale())} MP</span>
+                <span>EXR / Radiance HDR · {(caps.maxHdrPixels / 1e6).toLocaleString(getLocale())} MP</span>
+              </>}
               <span>
                 PSD ·{' '}
                 {(caps.maxPsdPixels / 1e6).toLocaleString(getLocale(), {
@@ -334,7 +340,9 @@ export function MediaImportDialog({
                 })}{' '}
                 MP
               </span>
-            </div>
+              </div>
+              <p>{t('PSD 预览使用合成图，原始文件随导入保留。')}</p>
+            </details>
           </>
         ) : (
           !caps && !error && <Busy label={t('正在读取原件导入能力')} />
@@ -411,7 +419,11 @@ export function MediaImportDialog({
                 <small>
                   {file
                     ? `${(file.size / 1024 ** 2).toFixed(2)} MiB`
-                    : t('JPEG、TIFF、PNG、RAW、PSD、HDR 等，按实际解码能力验证')}
+                    : caps?.available
+                      ? [...caps.rasterFormats.map((value) => value.toUpperCase()), 'PSD',
+                        ...(caps.nativeReady ? ['RAW', 'EXR', 'HDR'] : []),
+                        ...(caps.heicPq?.available || caps.heicHlg?.available ? ['HEIC'] : [])].join(' · ')
+                      : t('正在读取原件导入能力')}
                 </small>
               </span>
             </button>

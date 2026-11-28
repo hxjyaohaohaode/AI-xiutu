@@ -350,6 +350,10 @@
   font-weight: 400;
   letter-spacing: 0;
 }
+.project-rich-document .ProseMirror [role='heading'] > .doc-syntax {
+  font-size: 0;
+  color: transparent;
+}
 .studio-view.documents-view .project-rich-document .ProseMirror p.doc-h1,
 .project-rich-document .ProseMirror p.doc-h1 {
   margin: 1.1em 0 0.35em;

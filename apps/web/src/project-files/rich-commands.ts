@@ -270,9 +270,11 @@ export function richDecorations() {
           if (node.type.name !== 'paragraph') return;
           const block = blockStyleOf(node.textContent);
           if (block.style === 'paragraph') return;
+          const heading = /^h([1-6])$/.exec(block.style);
           decorations.push(
             Decoration.node(offset, offset + node.nodeSize, {
               class: `doc-block doc-${block.style}${block.checked ? ' doc-checked' : ''}`,
+              ...(heading?.[1] ? { role: 'heading', 'aria-level': heading[1] } : {}),
             }),
           );
           const start = offset + 1;
@@ -294,6 +296,7 @@ export function richDecorations() {
                     : block.style === 'ordered'
                       ? 'doc-number'
                       : 'doc-syntax',
+                ...(heading ? { 'aria-hidden': 'true' } : {}),
               }),
             );
         });

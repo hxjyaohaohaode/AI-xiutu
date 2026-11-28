@@ -2042,16 +2042,19 @@ try {
     );
     await changeView(a.page, 'usage', '用量');
     await a.page.getByRole('region', { name: '用量与额度历史' }).waitFor();
+    await a.page.getByRole('button', { name: '用量明细', exact: true }).click();
     await a.page.locator('.usage-table tbody tr').first().waitFor();
     const csv = await downloadBytes(a.page, () =>
       a.page.getByRole('button', { name: '导出CSV', exact: true }).click(),
     );
     assert.ok(csv.toString('utf8').includes('CI fixture negative adjustment'));
     assert.ok(csv.toString('utf8').includes('-5'));
+    await a.page.getByRole('button', { name: '服务报价', exact: true }).click();
     await a.page.getByRole('button', { name: '查看模型公开费率', exact: true }).click();
     const prices = a.page.getByRole('dialog', { name: '模型公开费率' });
     await prices.getByRole('cell', { name: 'gpt-5.4-mini', exact: true }).first().waitFor();
     await prices.getByRole('button', { name: '关闭窗口', exact: true }).click();
+    await a.page.getByRole('button', { name: '用量明细', exact: true }).click();
     await a.page.screenshot({ path: join(artifacts, 'usage-ledger.png') });
     return { privateMemory: true, realLedgerCsv: true };
   });
@@ -2550,6 +2553,9 @@ try {
   await caseRun('phone-document-list-keeps-unsaved-draft-and-cas-save', async () => {
     await a.page.setViewportSize({ width: 390, height: 844 });
     await changeView(a.page, 'docs', '文档');
+    const compactSpace = a.page.getByRole('button', { name: '打开空间与项目', exact: true }).locator('.compact-space-kind');
+    await compactSpace.waitFor();
+    assert.equal(await compactSpace.getAttribute('data-space-kind'), 'team');
     const list = a.page.getByRole('complementary', { name: '项目文档列表', exact: true });
     const receipt = a.page.locator('.document-editor-label');
     const waitForSavedVersion = async (version) => {
@@ -2568,6 +2574,7 @@ try {
       return document;
     };
     await a.page.getByLabel('文档标题', { exact: true }).fill(title);
+    await a.page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
     await a.page.getByLabel('文档内容', { exact: true }).fill(initialBody);
     const [createdResponse] = await Promise.all([
       a.page.waitForResponse(
@@ -2766,6 +2773,7 @@ try {
     await navigation.locator('button[data-view="usage"]').click();
     await navigation.waitFor({ state: 'hidden' });
     const usage = page.getByRole('region', { name: '用量与额度历史', exact: true });
+    await usage.locator('.usage-filter-disclosure > summary').click();
     const usageFilter = usage.getByLabel('开始日期', { exact: true });
     const usageCapacity = usage.locator('.usage-capacity');
     await usageCapacity.waitFor();
@@ -2813,6 +2821,7 @@ try {
     await settings.waitFor({ state: 'hidden' });
     await changeView(page, 'usage', '用量');
     await usageCapacity.waitFor();
+    await usage.locator('.usage-filter-disclosure > summary').click();
     const lightUsageFilter = await surfaceEvidence(usageFilter, 'var(--surface-secondary)');
     assertSurface(lightUsageFilter, 'light usage date filter');
     const lightUsage = await surfaceEvidence(usageCapacity, 'transparent');
@@ -3288,7 +3297,7 @@ try {
   for (const [index, page] of pages.entries())
     if (!page.isClosed())
       await page.screenshot({ path: join(artifacts, `failure-${index}.png`) }).catch(() => {});
-  process.stderr.write(`Browser verification failed in ${activeCase}: ${error.message}\n`);
+  process.stderr.write(`Browser verification failed in ${activeCase}: ${error.stack ?? error}\n`);
   process.exitCode = 1;
 } finally {
   report.finishedAt = new Date().toISOString();
