@@ -62,6 +62,7 @@ jobs:
       - run: npm ci
       - name: Run all discovered tests against the isolated native database
         run: |
+          set -o pipefail
           mkdir -p artifacts/frontend-contracts
           npm test 2>&1 | tee artifacts/frontend-contracts/all-tests.log
       - name: Preserve complete regression output, including failures and skips
