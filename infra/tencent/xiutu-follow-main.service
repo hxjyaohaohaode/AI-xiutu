@@ -7,6 +7,6 @@ Requires=docker.service
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/xiutu-follow-main
-TimeoutStartSec=22min
+TimeoutStartSec=55min
 TimeoutStopSec=3min
 KillMode=mixed

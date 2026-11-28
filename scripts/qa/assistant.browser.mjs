@@ -1266,7 +1266,11 @@ try {
       const documentTitle = page.getByLabel('文档标题', { exact: true });
       const documentBody = page.getByLabel('文档内容', { exact: true });
       await documentTitle.fill(title);
-      await documentBody.fill(body);
+      const [firstParagraph, secondParagraph] = body.split('\n');
+      await documentBody.fill(firstParagraph);
+      await documentBody.press('End');
+      await documentBody.press('Enter');
+      await page.keyboard.insertText(secondParagraph);
       await page.locator('.document-save-state.is-dirty').waitFor();
       const banner = page.locator('.ai-activity-banner');
       await banner.getByText('AI 正在处理请求', { exact: true }).waitFor();
@@ -1285,7 +1289,7 @@ try {
       await banner.waitFor({ state: 'hidden' });
       assert.equal(await documentTitle.isVisible(), true, 'the receipt does not leave documents');
       assert.equal(await documentTitle.inputValue(), title);
-      assert.equal(await documentBody.textContent(), body);
+      assert.deepEqual(await documentBody.locator('p').allTextContents(), [firstParagraph, secondParagraph]);
       assert.equal(await page.locator('.document-save-state.is-dirty').count(), 1);
       assert.equal(await page.getByRole('dialog', { name: '确认操作', exact: true }).count(), 0);
       const settled = await fixture.call('GET', `/v1/assistant-turns/${turn.id}`);

@@ -3269,9 +3269,16 @@ export function App({
             <div className="workspace" ref={workspaceSurface}>
               <header className="floating-topbar" data-motion="topbar">
                 <div className="workspace-identity">
-                  <IconButton label={t('打开空间与项目')} onClick={() => setSidebarOpen(true)}>
+                  <IconButton label={t('打开空间与项目')}
+                    aria-description={currentSpace?.name}
+                    onClick={() => setSidebarOpen(true)}>
                     <List size={21} />
                     <BrandMark className="compact-navigation-mark" logoUrl={brandLogoUrl(config?.brand)} />
+                    {currentSpace && (
+                      <span className="compact-space-kind" data-space-kind={currentSpace.kind} aria-hidden="true">
+                        {t(currentSpace.kind === 'team' ? '团队' : '个人')}
+                      </span>
+                    )}
                   </IconButton>
                   <button
                     type="button"

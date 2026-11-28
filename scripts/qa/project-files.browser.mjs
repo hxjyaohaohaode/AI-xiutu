@@ -309,6 +309,7 @@ try {
   const firstVersion=(await fixture.db.query('SELECT body FROM document_versions WHERE document_id=$1 AND version=1',[source.id])).rows[0];
   assert.equal(firstVersion.body,body);
   await worksheet.getByRole('button',{name:'正文',exact:true}).click();
+  await page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
   assert.equal(await page.getByRole('textbox',{name:'文档内容',exact:true}).inputValue(),editedBody);
   await page.locator('.document-editor').getByRole('button',{name:'工作表',exact:true}).click();
   report.editedWorksheet = {version:2,cells:{B2:19,C2:'62.5%'},previewMatched:true};

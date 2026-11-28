@@ -29,6 +29,7 @@
 .workspace-current-space > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace-current-space > span { color: var(--muted); font-size: 10px; }
 .workspace-current-space > strong { font-size: 12px; font-weight: 620; }
+.compact-space-kind { display: none; }
 .sidebar-project-scope { min-width: 0; display: grid; gap: 4px; }
 .sidebar-project-scope strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 @media (max-width: 660px) {
@@ -753,6 +754,28 @@
   .sidebar-navigation-modal .sidebar-text-action {
     font-size: 11px;
   }
+}
+@media (max-width: 439px) {
+  .workspace-current-space { display: none; }
+  .studio-workspace .workspace-identity > .icon-button:has(.compact-space-kind) {
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    padding: 2px;
+  }
+  .compact-space-kind {
+    display: block;
+    max-inline-size: 100%;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9px;
+    line-height: 1;
+  }
+  .compact-space-kind[data-space-kind='team'] { color: var(--accent-ink); }
 }
 @media (max-width: 359px) {
   .studio-workspace .floating-topbar {

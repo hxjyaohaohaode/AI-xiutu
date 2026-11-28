@@ -2552,6 +2552,9 @@ try {
 
   await caseRun('phone-document-list-keeps-unsaved-draft-and-cas-save', async () => {
     await a.page.setViewportSize({ width: 390, height: 844 });
+    const compactSpace = a.page.getByRole('button', { name: '打开空间与项目', exact: true }).locator('.compact-space-kind');
+    assert.equal(await compactSpace.getAttribute('data-space-kind'), 'team');
+    assert.equal(await compactSpace.isVisible(), true);
     await changeView(a.page, 'docs', '文档');
     const list = a.page.getByRole('complementary', { name: '项目文档列表', exact: true });
     const receipt = a.page.locator('.document-editor-label');
@@ -2818,6 +2821,7 @@ try {
     await settings.waitFor({ state: 'hidden' });
     await changeView(page, 'usage', '用量');
     await usageCapacity.waitFor();
+    await usage.locator('.usage-filter-disclosure > summary').click();
     const lightUsageFilter = await surfaceEvidence(usageFilter, 'var(--surface-secondary)');
     assertSurface(lightUsageFilter, 'light usage date filter');
     const lightUsage = await surfaceEvidence(usageCapacity, 'transparent');
