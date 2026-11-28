@@ -56,6 +56,7 @@ import {
   writeOfficeBlock,
   type DocumentFormat,
   type OfficeChartSnapshot,
+  type OfficeBlock,
 } from '@ai-xiutu/contracts';
 import { documentSchema, readRichDocument, validatedRichContent } from '@ai-xiutu/contracts/rich-document';
 import { t, useLocale } from '../i18n';
@@ -64,6 +65,7 @@ import { mountChart } from './chart-view';
 import { watermarkBackground } from './document-watermark';
 import {
   blockStyleOf,
+  insertOfficeAtParagraph,
   blockStyles,
   changeIndent,
   clearFormatting,
@@ -89,6 +91,7 @@ export type DocumentLinkSource = { id: string; title: string } & Partial<RichDoc
 export type HeadingArrival = { address: string; request: number };
 type Content = RichDocumentContent;
 type Props = Content & { readOnly: boolean; onChange: (next: Content) => boolean;
+  onInsertReady?: (insert: ((block: OfficeBlock) => boolean) | null) => void;
   onReference?: (id: string, version: number) => void;
   /** Only project documents already visible through the scoped API. */
   documents?: readonly DocumentLinkSource[];
@@ -354,11 +357,13 @@ export function RichDocumentEditor(props: Props) {
       );
     }
     view.current = v;
+    latest.current.onInsertReady?.(block => insertOfficeAtParagraph(v, block));
     latest.current.live?.onAttach(v);
     last.current = latest.current;
     redraw((n) => n + 1);
     return () => {
       view.current = null;
+      latest.current.onInsertReady?.(null);
       latest.current.live?.onAttach(null);
       v.destroy();
     };

@@ -4,6 +4,7 @@ import { documentFonts, officeCharts } from './document-format.js';
 export const slideSize = { width: 1600, height: 900 } as const;
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const elementId = z.uuid();
+const documentSource = z.object({ documentId: elementId, version: z.number().int().positive() }).strict();
 const box = z.object({
   id: elementId,
   x: z.number().int().min(0).max(slideSize.width),
@@ -93,10 +94,7 @@ export const officeChartSnapshotSchema = z
       .min(1)
       .max(256),
     textCells: z.array(z.number().int().min(0).max(4111)).max(4096).optional(),
-    source: z
-      .object({ documentId: elementId, version: z.number().int().positive() })
-      .strict()
-      .optional(),
+    source: documentSource.optional(),
   })
   .strict()
   .refine(
@@ -126,6 +124,7 @@ const slideElement = z.discriminatedUnion('kind', [
 export const presentationSchema = z
   .object({
     version: z.literal(1),
+    source: documentSource.optional(),
     slides: z
       .array(
         z

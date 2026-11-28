@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { randomUUID } from 'node:crypto';
-import { writeOfficeBlock } from '@ai-xiutu/contracts';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  readOfficeBlock,
+  readPresentation,
+  writeOfficeBlock,
+  writePresentation,
+} from '@ai-xiutu/contracts';
 import { collaborationFixture } from './collaboration-fixture.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -99,5 +104,125 @@ test(
       body: reference,
     });
     assert.equal(foreign.json().error.code, 'OFFICE_CHART_SOURCE_UNAVAILABLE');
+    const slide = { id: randomUUID(), name: 'Findings', background: '#FFFFFF', elements: [] };
+    const from = (documentId: string, version: number) =>
+      writePresentation({ version: 1, source: { documentId, version }, slides: [slide] });
+    const other = await f.call('POST', '/v1/projects/' + f.privateProjectId + '/documents', {
+      title: 'Another project',
+      body: 'Private',
+    });
+    assert.equal(other.statusCode, 201);
+    for (const origin of [
+      from(randomUUID(), 1),
+      from(id, 999),
+      from(other.json().document.id, 1),
+    ]) {
+      const result = await f.call('POST', '/v1/projects/' + f.projectId + '/documents', {
+        title: 'Invalid origin',
+        body: origin,
+      });
+      assert.equal(result.statusCode, 400);
+    }
+    const derived = await f.call('POST', '/v1/projects/' + f.projectId + '/documents', {
+      title: 'Derived',
+      body: from(id, 1),
+    });
+    assert.equal(derived.statusCode, 201);
+  },
+);
+
+test(
+  'an authorized project copy keeps its media and current source links and preserves historical chart values',
+  { skip: !databaseUrl },
+  async (t) => {
+    const f = await collaborationFixture(databaseUrl!);
+    t.after(() => f.close());
+    const route = '/v1/projects/' + f.projectId;
+    await f.db.query(
+      "UPDATE spaces SET sharing_policy=jsonb_set(sharing_policy,'{allowCopy}','true') WHERE id=$1",
+      [f.teamId],
+    );
+    const wave = Buffer.from(
+      'UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==',
+      'base64',
+    );
+    const originalAudio = (
+      await f.db.query(
+        "INSERT INTO office_audio(project_id,author_id,name,mime,sha256,bytes,contents) VALUES($1,$2,'scene.wav','audio/wav',$3,$4,$5) RETURNING id",
+        [
+          f.projectId,
+          f.actors.owner.id,
+          createHash('sha256').update(wave).digest('hex'),
+          wave.length,
+          wave,
+        ],
+      )
+    ).rows[0]!.id;
+    const sheet = (
+      await f.call('POST', route + '/documents', { title: 'Attendance', body: 'First count' })
+    ).json().document;
+    const current = await f.call('PATCH', '/v1/documents/' + sheet.id, {
+      expectedVersion: 1,
+      body: 'Final count',
+    });
+    assert.equal(current.statusCode, 200);
+    const chart = (version: number, value: string) =>
+      writeOfficeBlock({
+        kind: 'chart',
+        chart: {
+          title: 'Visits',
+          kind: 'bar',
+          headers: ['Day', 'Visitors'],
+          rows: [['Sat', value]],
+          source: { documentId: sheet.id, version },
+        },
+      });
+    const body = [
+      writeOfficeBlock({ kind: 'image', assetId: f.assetId, title: 'Scene' }),
+      writeOfficeBlock({ kind: 'audio', id: originalAudio, title: 'Recording' }),
+      chart(1, '18'),
+      chart(2, '21'),
+    ].join('\n');
+    const brief = (await f.call('POST', route + '/documents', { title: 'Brief', body })).json()
+      .document;
+    const deck = await f.call('POST', route + '/documents', {
+      title: 'Deck',
+      body: writePresentation({
+        version: 1,
+        source: { documentId: brief.id, version: 1 },
+        slides: [{ id: randomUUID(), name: 'Summary', background: '#FFFFFF', elements: [] }],
+      }),
+    });
+    assert.equal(deck.statusCode, 201);
+    const copy = await f.call('POST', route + '/copy', { idempotencyKey: randomUUID() });
+    assert.equal(copy.statusCode, 201, copy.body);
+    const group = await f.db.query<{ id: string; title: string; body: string }>(
+      'SELECT id,title,body FROM documents WHERE project_id=$1',
+      [copy.json().project.id],
+    );
+    const docs = new Map(group.rows.map((doc) => [doc.title, doc]));
+    const newBrief = docs.get('Brief')!;
+    const [image, audio, archived, live] = newBrief.body.split('\n').map(readOfficeBlock);
+    assert.ok(image?.kind === 'image' && image.assetId !== f.assetId);
+    assert.ok(audio?.kind === 'audio' && audio.id !== originalAudio);
+    const copiedAudio = await f.call('GET', '/v1/office-audio/' + audio.id);
+    assert.deepEqual(copiedAudio.rawPayload, wave);
+    assert.equal(
+      (await f.call('GET', '/v1/office-audio/' + audio.id, undefined, 'viewer')).statusCode,
+      404,
+    );
+    assert.ok(archived?.kind === 'chart' && live?.kind === 'chart');
+    assert.equal(archived.chart.source, undefined);
+    assert.deepEqual(archived.chart.rows, [['Sat', '18']]);
+    assert.deepEqual(live.chart.source, { documentId: docs.get('Attendance')!.id, version: 1 });
+    assert.deepEqual(readPresentation(docs.get('Deck')!.body)?.source, {
+      documentId: newBrief.id,
+      version: 1,
+    });
+    const resaved = await f.call('PATCH', '/v1/documents/' + newBrief.id, {
+      expectedVersion: 1,
+      body: newBrief.body + '\nReviewed',
+    });
+    assert.equal(resaved.statusCode, 200, resaved.body);
   },
 );

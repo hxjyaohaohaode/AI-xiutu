@@ -434,6 +434,26 @@ try {
   };
   report.workspaceFiles = await verifyWorkspaceFileFlow({ page: owner, openDocument, getDocument, download, checkViewports, artifacts, until });
 
+  await openDocument(owner, sheetTitle);
+  await owner.getByRole('button', { name: '制作汇报演示', exact: true }).click();
+  const reportTitle = sheetTitle + ' · 汇报演示';
+  const derived = await until(() => getDocument(reportTitle), doc => !!readPresentation(doc?.body ?? '')?.source, 'Created linked presentation');
+  assert.equal(readPresentation(derived.body).source.documentId, savedSheet.id);
+  await until(() => owner.url(), url => url.includes('document=' + derived.id), 'Saved document address');
+  await owner.reload();
+  await owner.getByRole('region', { name: '演示编辑器' }).waitFor();
+  assert.equal(await owner.getByLabel('文档标题', { exact: true }).inputValue(), reportTitle);
+  await checkViewports(owner, owner.locator('.presentation-editor .slide-canvas'), 'brief-canvas');
+  await owner.getByRole('combobox', { name: '下载文件', exact: true }).click();
+  const pageDownload = owner.waitForEvent('download');
+  await owner.getByRole('option', { name: '独立网页 (.html)', exact: true }).click();
+  const htmlPath = resolve(artifacts, 'brief.html');
+  await (await pageDownload).saveAs(htmlPath);
+  const exported = await readFile(htmlPath, 'utf8');
+  assert.ok(exported.includes('data:image/svg+xml'));
+  assert.ok(!exported.includes('/v1/') && !exported.includes(savedSheet.id));
+  report.brief = { restoredDocument: true, privateReferencesExcluded: true, editablePresentation: true };
+
   assert.deepEqual(report.pageErrors, []);
   assert.deepEqual(report.externalRequests, []);
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');

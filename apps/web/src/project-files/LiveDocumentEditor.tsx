@@ -4,11 +4,9 @@ import { getVersion, receiveTransaction, sendableSteps } from 'prosemirror-colla
 import {
   documentFormatSchema,
   formatMatchesBody,
-  writeOfficeBlock,
   type OfficeBlock,
 } from '@ai-xiutu/contracts';
 import {
-  documentSchema,
   liveMaxSteps,
   restoreDocumentStep,
   validatedRichContent,
@@ -17,6 +15,7 @@ import {
 import { api, ApiError, errorMessage, jsonRequest, withRequestDeadline } from '../lib/api';
 import type { ProjectDocument } from '../lib/types';
 import { t, useLocale } from '../i18n';
+import { insertOfficeAtParagraph } from './rich-commands';
 import { ExportContent } from './ExportContent';
 import { OfficeInsert } from './OfficeInsert';
 import {
@@ -311,15 +310,7 @@ export function LiveDocumentEditor(props: {
   }, [exitDeadline, state, leave]);
   function insertBlock(block: OfficeBlock) {
     const editor = view.current;
-    if (!editor || !editor.editable) return false;
-    const before = editor.state.doc;
-    editor.dispatch(
-      editor.state.tr.insert(
-        before.content.size,
-        documentSchema.nodes.office_block!.create({ data: writeOfficeBlock(block) }),
-      ),
-    );
-    return before !== editor.state.doc;
+    return !!editor && insertOfficeAtParagraph(editor, block);
   }
   const readOnly =
     props.readOnly || state === 'blocked' || state === 'reset' || !!recovery || !!exitDeadline;

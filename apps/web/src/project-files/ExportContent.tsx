@@ -79,6 +79,7 @@ export function ExportContent({
         options={[
           { value: 'docx', label: 'Word (.docx)' },
           { value: 'pptx', label: 'PowerPoint (.pptx)' },
+          ...(formats?.includes('html') ? [{ value: 'html' as const, label: t('独立网页 (.html)') }] : []),
           ...(captureCover
             ? [{ value: 'pptx-cover' as const, label: t('PowerPoint · 含当前画面') }]
             : []),

@@ -2,12 +2,13 @@ import { ArrowUpRight } from '@phosphor-icons/react';
 import { StudioGlyph } from '../components/StudioGlyph';
 import { t, useI18n } from '../i18n';
 
-/** Every first-use action opens the real editor, drawing board or assistant. */
+/** First-use actions lead into the corresponding project or local tool. */
 export function StudioWelcome({
   onImport,
   onDraw,
   onAI,
   onCollage,
+  onBrief,
   accountState = 'guest',
   onSignIn,
   onRegister,
@@ -16,6 +17,7 @@ export function StudioWelcome({
   onDraw: () => void;
   onAI: () => void;
   onCollage: () => void;
+  onBrief?: () => void;
   accountState?: 'loading' | 'guest' | 'signed-in';
   onSignIn?: () => void;
   onRegister?: () => void;
@@ -28,8 +30,13 @@ export function StudioWelcome({
       data-account-state={accountState}
     >
       <div className="welcome-introduction">
-        <h1 id="studio-welcome-title">{t('编辑图片')}</h1>
+        <h1 id="studio-welcome-title">{t('创作工作台')}</h1>
         <div className="welcome-alternatives">
+          {onBrief && <button type="button" onClick={onBrief} data-action="open-project-brief">
+            <StudioGlyph name="docs" size={20} />
+            <span>{t('项目简报')}</span>
+            <ArrowUpRight size={16} />
+          </button>}
           <button type="button" onClick={onDraw}>
             <StudioGlyph name="paint" size={20} />
             <span>{t('绘制草图')}</span>

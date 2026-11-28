@@ -2,7 +2,7 @@ import { documentFormatSchema, formatMatchesBody, defaultLayout, isPresentationB
 import { officeLayout } from './office-layout';
 import { calculatedTable, chartSvg, contentBlocks, isolatedOfficeChart, readProjectSheet, snapshotSvg } from '@ai-xiutu/contracts/office-data';
 
-export type FileFormat = 'docx' | 'pptx' | 'xlsx' | 'svg' | 'png';
+export type FileFormat = 'docx' | 'pptx' | 'xlsx' | 'svg' | 'png' | 'html';
 
 async function chartFile(svgText: string, format: 'svg' | 'png') {
   const vector = new Blob([svgText], { type: 'image/svg+xml' });
@@ -30,9 +30,11 @@ export async function exportContent(
   }
   if (isPresentationBody(body)) {
     const deck = readPresentation(body);
+    if (deck && format === 'html') return (await import('./presentation-webpage')).presentationWebpage(title, deck);
     if (!deck || format !== 'pptx') throw new Error('请选择 PowerPoint 格式导出此演示。');
     return (await import('./presentation-export')).exportPresentation(title, deck);
   }
+  if (format === 'html') throw new Error('请先从文档制作汇报演示，再导出网页。');
   const sheet = readProjectSheet(body)?.table;
   const blocks = sheet ? [format === 'xlsx' ? sheet : calculatedTable(sheet)] :
     contentBlocks(body, format === 'xlsx' || format === 'svg' || format === 'png');

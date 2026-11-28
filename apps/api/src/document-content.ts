@@ -3,6 +3,9 @@ import {
   officeBlockPrefix,
   readOfficeBlock,
   readPresentation,
+  writeOfficeBlock,
+  writePresentation,
+  type OfficeChartSnapshot,
 } from '@ai-xiutu/contracts';
 import type { Queryable } from '@ai-xiutu/db';
 import { HttpError } from './core.js';
@@ -25,6 +28,67 @@ export const isOfficeProse = (body: string) =>
     body,
   );
 
+// A project copy has its own current documents at V1. Older chart snapshots
+// retain their values without claiming that the new V1 is their source.
+export function copyOfficeDocument(
+  body: string,
+  assets: Map<string, string>,
+  audio: Map<string, string>,
+  documents: Map<string, { id: string; version: number }>,
+) {
+  function source(ref: OfficeChartSnapshot['source']) {
+    if (!ref) return undefined;
+    const copy = documents.get(ref.documentId);
+    return copy?.version === ref.version ? { documentId: copy.id, version: 1 } : undefined;
+  }
+  function copiedMedia(ids: Map<string, string>, id: string) {
+    const copied = ids.get(id);
+    if (!copied) throw new HttpError(409, 'COPY_SOURCE_CHANGED', '源资源已改变，请刷新');
+    return copied;
+  }
+  function chart(value: OfficeChartSnapshot) {
+    return { ...value, source: source(value.source) };
+  }
+  const deck = readPresentation(body);
+  if (deck) {
+    const copied = writePresentation({
+      ...deck,
+      source: source(deck.source),
+      slides: deck.slides.map((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) =>
+          el.kind === 'image'
+            ? { ...el, assetId: copiedMedia(assets, el.assetId) }
+            : el.kind === 'chart'
+              ? { ...el, chart: chart(el.chart) }
+              : el,
+        ),
+      })),
+    });
+    if (!copied) throw new HttpError(409, 'COPY_SOURCE_CHANGED', '源资源已改变，请刷新');
+    return copied;
+  }
+  if (!body.includes(officeBlockPrefix)) return body;
+  return body
+    .split(/(\r\n|\n|\r)/)
+    .map((line) => {
+      const block = readOfficeBlock(line);
+      if (block?.kind === 'image')
+        return writeOfficeBlock({ ...block, assetId: copiedMedia(assets, block.assetId) });
+      if (block?.kind === 'audio')
+        return writeOfficeBlock({ ...block, id: copiedMedia(audio, block.id) });
+      if (block?.kind === 'chart') return writeOfficeBlock({ ...block, chart: chart(block.chart) });
+      if (block?.kind === 'reference') {
+        const ref = source(block);
+        return writeOfficeBlock(
+          ref ? { ...block, ...ref } : { kind: 'note', text: block.title + ' · V' + block.version },
+        );
+      }
+      return line;
+    })
+    .join('');
+}
+
 export async function validateDocumentContent(tx: Queryable, projectId: string, body: string) {
   const assets = new Set<string>();
   const audio = new Set<string>();
@@ -34,6 +98,7 @@ export async function validateDocumentContent(tx: Queryable, projectId: string, 
   if (isPresentationBody(body)) {
     const presentation = readPresentation(body);
     if (!presentation) throw new HttpError(400, 'PRESENTATION_INVALID', '演示的画布或内容格式无效');
+    if (presentation.source) addSource(presentation.source);
     for (const page of presentation.slides)
       for (const element of page.elements) {
         if (element.kind === 'image') assets.add(element.assetId);
@@ -73,6 +138,6 @@ export async function validateDocumentContent(tx: Queryable, projectId: string, 
       [refs.map((r) => r.id), refs.map((r) => r.version), projectId],
     );
     if (visible.rowCount !== refs.length)
-      throw new HttpError(400, 'OFFICE_CHART_SOURCE_UNAVAILABLE', '有图表的来源版本不在当前项目中');
+      throw new HttpError(400, 'OFFICE_CHART_SOURCE_UNAVAILABLE', '有引用的来源版本不在当前项目中');
   }
 }

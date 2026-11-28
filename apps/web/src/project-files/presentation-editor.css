@@ -2,7 +2,15 @@
 .presentation-preview {
   min-inline-size: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
+}
+.documents-view .document-editor:has(.presentation-editor) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.presentation-editor > *, .presentation-editor .slide-workspace > * { min-inline-size: 0; }
+@media (max-height: 500px) {
+  .studio-view.documents-view .document-editor:has(.presentation-editor) > footer { position: static; }
 }
 .slide-insert,
 .slide-inspector {

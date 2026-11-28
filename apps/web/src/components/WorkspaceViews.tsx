@@ -7,6 +7,9 @@ import { defaultLayout, documentLinkTarget, withDocumentLayout, sameDocumentForm
   writeOfficeBlock, type OfficeBlock, type DocumentFormat } from '@ai-xiutu/contracts';
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
+import { presentationFromBrief } from '../project-files/brief-presentation';
+import { chartSourceUpdates } from '../project-files/chart-source-updates';
+import { rememberOfficeLocation } from '../project-files/office-location';
 import { PresentationEditor } from '../project-files/PresentationEditor';
 import { OfficeInsert } from '../project-files/OfficeInsert';
 import { OfficeReferenceDialog } from '../project-files/OfficeReferenceDialog';
@@ -1123,6 +1126,8 @@ export function DocumentsView({
   onUseDocument,
   captureCover,
   onEditImage,
+  requestedDocumentId,
+  onDocumentOpened,
 }: {
   actorId: string | null;
   project: Project;
@@ -1132,6 +1137,8 @@ export function DocumentsView({
   captureCover?: CaptureProjectCover;
   /** Opens a photo from the file center in the image editor (the app's own import flow). */
   onEditImage?: (file: File) => Promise<boolean>;
+  requestedDocumentId?: string;
+  onDocumentOpened?: () => void;
 }) {
   const canEdit = !!actorId && workspacePermissions(project.role).edit;
   const ownerKey = JSON.stringify([actorId, project.id]);
@@ -1171,6 +1178,13 @@ export function DocumentsView({
   const [sheetSource, setSheetSource] = useState(false);
   const projectSheet = useMemo(() => formatting?.paragraphs.length ? null : readProjectSheet(body), [body, formatting]);
   const presentation = useMemo(() => readPresentation(body), [body]);
+  const chartUpdates = useMemo(() => chartSourceUpdates(body, docs), [body, docs]);
+  const linkedDeck = useMemo(() => !presentation && selected ? docs.flatMap(doc => {
+    const source = readPresentation(doc.body)?.source;
+    return source?.documentId === selected.id ? [{ doc, version: source.version }] : [];
+  }).sort((a, b) => b.version - a.version || b.doc.updatedAt.localeCompare(a.doc.updatedAt))[0] : undefined,
+  [docs, selected, presentation]);
+  const latestSource = presentation?.source && docs.find(doc => doc.id === presentation.source!.documentId && doc.version > presentation.source!.version);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<'save' | 'read' | null>(null);
   const busy = pending !== null;
@@ -1184,6 +1198,7 @@ export function DocumentsView({
   const activeOwner = useRef<string | null>(ownerKey);
   activeOwner.current = ownerKey;
   const currentDraft = useRef<DocumentContent>({ title, body, formatting });
+  const insertInRichText = useRef<((block: OfficeBlock) => boolean) | null>(null);
   currentDraft.current = { title, body, formatting };
   const confirmation = useConfirmation();
   const documentScope = useRef({ selectedId: selected?.id, version: selected?.version, canEdit });
@@ -1418,7 +1433,7 @@ export function DocumentsView({
     setError(null);
   }
 
-  async function choose(doc: ProjectDocument | null, imported?: DocumentContent, saveImmediately = true) {
+  async function choose(doc: ProjectDocument | null, imported?: DocumentContent, saveImmediately = true, justSaved?: ProjectDocument) {
     if (saveLock.current || pendingSave || (!doc && !canEdit)) return false;
     if (livePending) {
       setError('共编的本机修改还在同步。请先退出共编并保留草稿，再切换文档。');
@@ -1428,13 +1443,15 @@ export function DocumentsView({
       setError('请先恢复或丢弃本页保留的草稿，再切换文档；可以先导出一份。');
       return false;
     }
-    if (dirty && autoSave && selected && !conflict && !newerVersion &&
+    if (justSaved && (documentDrafts.get(actorId, project.id) || currentDraft.current.body !== justSaved.body ||
+        currentDraft.current.title.trim() !== justSaved.title || !sameDocumentFormat(currentDraft.current.formatting, justSaved.formatting))) return false;
+    if (!justSaved && dirty && autoSave && selected && !conflict && !newerVersion &&
         retainedDraft?.saveState === 'idle' && title.trim()) {
       const saved = await persistCurrentDraft();
       if (!saved || activeOwner.current !== ownerKey || documentDrafts.get(actorId, project.id)) return false;
       if (doc?.id === saved.id) doc = saved;
     } else if (
-      dirty &&
+      !justSaved && dirty &&
       !(await confirmDiscard(
         uncertainCreation
           ? '上次新建结果尚未确认。建议先导出草稿；切换会丢弃本页文字，但不会取消已经提交的保存请求。确定切换吗？'
@@ -1604,6 +1621,22 @@ export function DocumentsView({
   );
   const newerVersion =
     selected && docs.some((doc) => doc.id === selected.id && doc.version > selected.version);
+  const openingRequested = useRef<string | null>(null);
+  useEffect(() => {
+    if (!requestedDocumentId) { openingRequested.current = null; return; }
+    if (loading || renderedOwner !== ownerKey || openingRequested.current === requestedDocumentId) return;
+    openingRequested.current = requestedDocumentId;
+    const target = docs.find(doc => doc.id === requestedDocumentId);
+    if (!target) {
+      setError('链接的文档不存在，或你没有访问权限。');
+      onDocumentOpened?.();
+      return;
+    }
+    void choose(target).finally(onDocumentOpened);
+  }, [requestedDocumentId, loading, docs, ownerKey, renderedOwner]);
+  useEffect(() => {
+    if (selected && !requestedDocumentId && renderedOwner === ownerKey) rememberOfficeLocation(project.id, selected.id);
+  }, [project.id, selected?.id, requestedDocumentId, ownerKey, renderedOwner]);
   const flushOfficeDraft = useRef(persistCurrentDraft);
   flushOfficeDraft.current = persistCurrentDraft;
   useEffect(() => {
@@ -1625,6 +1658,19 @@ export function DocumentsView({
   }
   function openReference(id: string, version: number) {
     setReference({ id, version });
+  }
+  async function makePresentation() {
+    if (!selected || !canEdit || live || recoveryDraft || conflict || newerVersion ||
+        saveLock.current || uncertainCreation || pendingSave) return;
+    try {
+      const source = dirty ? await persistCurrentDraft() : selected;
+      if (!source || activeOwner.current !== ownerKey || documentDrafts.get(actorId, project.id) ||
+          documentScope.current.selectedId !== source.id || !documentScope.current.canEdit) return;
+      const next = presentationFromBrief(source);
+      const suffix = t('汇报演示') + (linkedDeck ? ' V' + source.version : '');
+      const name = source.title.slice(0, 117 - suffix.length) + ' · ' + suffix;
+      if (await choose(null, { title: name, body: next }, true, source)) setAutoSave(true);
+    } catch (cause) { setError(errorMessage(cause)); }
   }
   // Internal `doc:` links resolve only against this project's scoped document list.
   async function openLinkedDocument(id: string, heading?: string) {
@@ -1660,6 +1706,7 @@ export function DocumentsView({
   const previousLink = linkTrail.at(-1);
   const linkBack = previousLink && previousLink.to === selected?.id ? docs.find((doc) => doc.id === previousLink.from) : undefined;
   function insertOfficeBlock(block: OfficeBlock) {
+    if (insertInRichText.current) return insertInRichText.current(block);
     const current = currentDraft.current;
     const body = current.body + (current.body ? '\n\n' : '') + writeOfficeBlock(block) + '\n';
     if (!updateDraft({ ...current, body, formatting: rebaseDocumentFormat(current.body, body, current.formatting) })) return false;
@@ -1826,13 +1873,15 @@ export function DocumentsView({
             placeholder={t('从模板新建')} value=""
             disabled={busy || !!pendingSave || !!recoveryDraft}
             options={[
+              { value: 'report', label: t('项目简报') },
               { value: 'brief', label: t('创作简报') },
               { value: 'meeting', label: t('会议笔记') },
             ]}
             onValueChange={(value) => {
-              const headings = value === 'brief' ? ['创作目标', '素材与参考', '交付要求'] : ['讨论事项', '结论', '待办'];
+              const headings = value === 'report' ? ['主要结论', '数据与配图', '后续行动'] :
+                value === 'brief' ? ['创作目标', '素材与参考', '交付要求'] : ['讨论事项', '结论', '待办'];
               void choose(null, {
-                title: t(value === 'brief' ? '创作简报' : '会议笔记'),
+                title: t(value === 'report' ? '项目简报' : value === 'brief' ? '创作简报' : '会议笔记'),
                 body: headings.map((heading) => `## ${t(heading)}\n\n`).join('\n'),
               }, false);
             }} />}
@@ -1995,6 +2044,24 @@ export function DocumentsView({
               onClick={() => void choose(linkBack).then((ok) => { if (ok) setLinkTrail((trail) => trail.slice(0, -1)); })}>
               <ArrowLeft size={15} aria-hidden />{t('返回 {v0}', { v0: linkBack.title })}
             </button>}
+            {presentation?.source && <button type="button" className="text-button document-link-back"
+              onClick={() => openReference(presentation.source!.documentId, presentation.source!.version)}>
+              <FileText size={15} aria-hidden />{t('查看来源文档 V{v0}', { v0: presentation.source.version })}
+            </button>}
+            {latestSource && <button type="button" className="text-button document-link-back" disabled={busy || pendingSave}
+              onClick={() => void openLinkedDocument(latestSource.id)}>{t('打开新版来源 V{v0}', { v0: latestSource.version })}</button>}
+            {!live && chartUpdates && canEdit && <aside className="document-source-update">
+              <span>{chartUpdates.details}</span>
+              <button type="button" className="text-button" disabled={busy || pendingSave || !!newerVersion || conflict} onClick={() => {
+                try {
+                  const next = chartUpdates.apply();
+                  if (updateDraft({ ...currentDraft.current, body: next, formatting: presentation ? null : rebaseDocumentFormat(body, next, formatting) })) {
+                    setEditorSession(n => n + 1);
+                    setError(null);
+                  }
+                } catch (cause) { setError(errorMessage(cause)); }
+              }}><ArrowClockwise size={15} aria-hidden />{t('更新引用的图表')}</button>
+            </aside>}
             {backlinks.length > 0 && (
               <nav className="document-backlinks" aria-label={t('反向链接')}>
                 <span>{t('{v0} 份文档链接到这里', { v0: backlinks.length })}</span>
@@ -2028,7 +2095,7 @@ export function DocumentsView({
               {projectSheet && <button type="button" className="text-button document-format-toggle"
                 onClick={() => setSheetSource(false)}>{t('工作表')}</button>}
               <DocumentComposer key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
-                insertTools={!projectSheet && canEdit ? <OfficeInsert projectId={project.id}
+                insertTools={!projectSheet && canEdit ? <OfficeInsert key={editorSession} projectId={project.id} captureCover={captureCover}
                   documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} /> : undefined}
                 onReference={openReference}
                 onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)}
@@ -2037,6 +2104,7 @@ export function DocumentsView({
                 onRich={!showFormatting && !formatting?.paragraphs.length && !projectSheet ? () => setShowFormatting(true) : undefined}
                 richEditor={(showFormatting || !!formatting?.paragraphs.length) && <Suspense fallback={<Busy label={t('读取中')} />}>
                   <RichDocumentEditor body={body} formatting={formatting} readOnly={!canEdit || pending === 'read'} onReference={openReference}
+                    onInsertReady={insert => { insertInRichText.current = insert; }}
                     documents={linkTargets} onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)} focusHeading={jumpHeading}
                     onChange={next => updateDraft({...next, title:currentDraft.current.title})}/>
                 </Suspense> || undefined}
@@ -2062,6 +2130,14 @@ export function DocumentsView({
                 {body.length.toLocaleString(getLocale())} {t('字')}
               </span>}
               <div className="document-draft-editor-actions">
+                {linkedDeck && <button type="button" className="text-button" disabled={busy || pendingSave}
+                  onClick={() => void openLinkedDocument(linkedDeck.doc.id)}>{t('打开关联演示')}</button>}
+                {selected && canEdit && !presentation && body.trim() && (!linkedDeck || dirty || linkedDeck.version !== selected.version) &&
+                  <button type="button" className="button button-secondary"
+                    disabled={busy || pendingSave || uncertainCreation || !!recoveryDraft || conflict || !!newerVersion}
+                    onClick={() => void makePresentation()}>
+                    {t(linkedDeck ? '从当前版本另建演示' : dirty ? '保存并制作演示' : '制作汇报演示')}
+                  </button>}
                 {onUseDocument && selected && canEdit && !dirty && (
                   <button type="button" className="text-button" disabled={busy || pendingSave}
                     onClick={() => onUseDocument(selected)}>{t('用此文档与 AI 创作')}</button>
@@ -2073,7 +2149,7 @@ export function DocumentsView({
                   </button>
                 )}
                 <ExportContent key={selected?.id ?? ownerKey} title={title} body={body} formatting={formatting}
-                  formats={presentation ? ['pptx'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
+                  formats={presentation ? ['pptx', 'html'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
                   captureCover={presentation ? undefined : captureCover} />
                 {dirty && retainedDraft && (
                   <button type="button" className="button button-secondary" onClick={exportDraft}>

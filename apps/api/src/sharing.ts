@@ -1,4 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import { copyOfficeDocument } from './document-content.js';
+import { rebaseDocumentFormat } from '@ai-xiutu/contracts';
 import { z } from 'zod';
 import { transaction, audit, emit, type Database } from '@ai-xiutu/db';
 import { parseEditorRecipe } from '@ai-xiutu/editor';
@@ -322,16 +325,33 @@ export function registerSharing(app: FastifyInstance, db: Database): void {
       const docs = (
         await tx.query('SELECT * FROM documents WHERE project_id=$1 ORDER BY id FOR SHARE', [p.id])
       ).rows;
+      const copiedAudio = await tx.query<{ original_id: string; copied_id: string }>(
+        `WITH copied AS (
+           INSERT INTO office_audio(project_id,author_id,name,mime,sha256,bytes,contents)
+           SELECT $2,$3,name,mime,sha256,bytes,contents FROM office_audio WHERE project_id=$1
+           RETURNING id,sha256
+         )
+         SELECT a.id AS original_id,copied.id AS copied_id
+         FROM office_audio a JOIN copied USING(sha256) WHERE a.project_id=$1`,
+        [p.id, row.id, user.id],
+      );
+      const audioMap = new Map(copiedAudio.rows.map((a) => [a.original_id, a.copied_id]));
+      const documentMap = new Map(
+        docs.map((d) => [String(d.id), { id: randomUUID(), version: Number(d.version) }]),
+      );
       for (const d of docs) {
+        const bodyCopy = copyOfficeDocument(d.body, assetMap, audioMap, documentMap);
+        const formatting =
+          bodyCopy === d.body ? d.formatting : rebaseDocumentFormat(d.body, bodyCopy, d.formatting);
         const doc = (
           await tx.query(
-            'INSERT INTO documents(project_id,title,body,author_id,formatting) VALUES($1,$2,$3,$4,$5) RETURNING id',
-            [row.id, d.title, d.body, user.id, d.formatting],
+            'INSERT INTO documents(id,project_id,title,body,author_id,formatting) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',
+            [documentMap.get(d.id)!.id, row.id, d.title, bodyCopy, user.id, formatting],
           )
         ).rows[0]!;
         await tx.query(
           'INSERT INTO document_versions(document_id,version,title,body,author_id,formatting) VALUES($1,1,$2,$3,$4,$5)',
-          [doc.id, d.title, d.body, user.id, d.formatting],
+          [doc.id, d.title, bodyCopy, user.id, formatting],
         );
       }
       if (grant)

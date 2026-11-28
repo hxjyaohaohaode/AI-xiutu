@@ -1,6 +1,16 @@
-import { slideSize, type PresentationDoc } from '@ai-xiutu/contracts';
-import { snapshotSvg } from '@ai-xiutu/contracts/office-data';
+import { slideSize, type OfficeChartSnapshot, type PresentationDoc } from '@ai-xiutu/contracts';
+import { chartSeries, chartThemeStyles, snapshotSvg, snapshotTable } from '@ai-xiutu/contracts/office-data';
 import { loadOfficePicture, officePng } from './office-images';
+
+function nativeSeries(chart: OfficeChartSnapshot) {
+  if ((chart.kind !== 'bar' && chart.kind !== 'line') ||
+      Object.keys(chart.options ?? {}).some(key => key !== 'animation')) return null;
+  const series = chartSeries(snapshotTable(chart));
+  if (!series.length || series.length + 1 !== chart.headers.length ||
+      series.some(column => column.percent !== series[0]!.percent)) return null;
+  const labels = chart.rows.map(row => row[0]!);
+  return { percent: series[0]!.percent, values: series.map(column => ({ name: column.name, labels, values: column.values })) };
+}
 
 export async function exportPresentation(title: string, presentation: PresentationDoc) {
   const { default: PptxGenJS } = await import('pptxgenjs');
@@ -46,6 +56,20 @@ export async function exportPresentation(title: string, presentation: Presentati
       } else {
         let image;
         if (element.kind === 'chart') {
+          // Standard, unrotated charts can carry an editable workbook. Preserve the
+          // reference rendering for custom designs the Office chart model cannot express.
+          const series = element.rotation === 0 && nativeSeries(element.chart);
+          if (series) {
+            slide.addChart(element.chart.kind === 'bar' ? deck.ChartType.bar : deck.ChartType.line, series.values, {
+              x, y, w, h, barDir: 'col', barGrouping: 'clustered',
+              showTitle: true, title: element.chart.title, titleAlign: 'left', titleFontSize: 14,
+              showLegend: true, legendPos: 't', legendFontSize: 10, catAxisLabelFontSize: 10, valAxisLabelFontSize: 10,
+              chartColors: chartThemeStyles.studio.colors.map(color => color.slice(1)),
+              valAxisLabelFormatCode: series.percent ? '0.##%' : 'General',
+              chartArea: { fill: { color: 'FFFFFF' } },
+            });
+            continue;
+          }
           image = await officePng(
             new Blob([snapshotSvg(element.chart)], { type: 'image/svg+xml' }),
           );

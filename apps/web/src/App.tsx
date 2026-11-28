@@ -37,6 +37,7 @@ import { FloatingNotice } from './components/FloatingNotice';
 import { PhotoTrashDialog } from './resources/PhotoTrashDialog';
 import { pruneLocalPhotoTrash, removeLocalPhoto, storeLocalPhoto, type LocalPhotoTrashEntry } from './resources/localPhotoTrash';
 import { checkpointPhotoRecipe, readPhotoDraft, removePhotoDraft, writePhotoDraft, type LocalPhotoDraft } from './editor/localPhotoDraft';
+import { readOfficeLocation } from './project-files/office-location';
 import { secureUuid } from './lib/uuid';
 import { t, useLocale } from './i18n';
 import { createSampleRecipe, getSampleImage, type SampleSettings } from './about/sample';
@@ -334,6 +335,13 @@ export function App({
     authExitGuard.current = guard;
   }, []);
   const postLoginRoute = useRef<SiteRoute>('studio');
+  const briefLoginIntent = useRef<number | null>(null);
+  const [officeEntry, setOfficeEntry] = useState(() => typeof location === 'undefined' ? null : readOfficeLocation(location.hash));
+  useEffect(() => {
+    const read = () => setOfficeEntry(readOfficeLocation(location.hash));
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
   const registeredActor = useRef<string | null>(null);
   const accountReturnFocus = useRef<HTMLElement | null>(null);
   const rawEditor = useEditor();
@@ -642,18 +650,18 @@ export function App({
     };
   }, []);
   useEffect(() => {
-    if (!active || siteRoute !== 'studio' || booting || editor.file || opening ||
+    if (!active || siteRoute !== 'studio' || booting || editor.file || opening || view !== 'editor' || readOfficeLocation(location.hash) ||
       entryRequest?.mode === 'sample' || attemptedPhotoRecovery.current.has(localPhotoOwner)) return;
     attemptedPhotoRecovery.current.add(localPhotoOwner);
     const owner = sessionFence.snapshot();
     const request = projectRequest.current;
     const fileRequest = filePickerRequest.current;
     void readPhotoDraft(localPhotoOwner).then((draft) => {
-      if (draft && sessionFence.isCurrent(owner) && activeRef.current &&
+      if (draft && sessionFence.isCurrent(owner) && activeRef.current && navigationScope.current.view === 'editor' && !readOfficeLocation(location.hash) &&
         projectRequest.current === request && filePickerRequest.current === fileRequest)
         return restorePhotoDraft(draft, fileRequest);
     }).catch(() => {});
-  }, [active, siteRoute, booting, localPhotoOwner, editor.file, opening, entryRequest?.mode]);
+  }, [active, siteRoute, booting, localPhotoOwner, editor.file, opening, view, entryRequest?.mode]);
   const visualScope = JSON.stringify([session.user?.id, project?.id, artwork?.id, sourceIdentity]);
   const visualScopeRef = useRef(visualScope);
   visualScopeRef.current = visualScope;
@@ -898,15 +906,22 @@ export function App({
 
   function closeAuth(intent: number) {
     if (intent !== authIntent.current || dialogRef.current !== 'auth') return;
+    const resumeBrief = briefLoginIntent.current === intent && authCompleted.current && !!sessionRef.current.user;
+    briefLoginIntent.current = null;
     const destination = postAuthDialog.current ?? (pendingImport ? 'importSettings' : null);
     postAuthDialog.current = null;
     setDialog(destination);
     entryAuth.current = false;
     // A reset whose response was lost may already have revoked this session.
     if (!authCompleted.current) {
+      setOfficeEntry(null);
       void reconcileSession();
       postLoginRoute.current = 'studio';
       onEntryCancel?.();
+    } else if (resumeBrief) {
+      setDialog(null);
+      onEntryComplete?.();
+      void openBriefWorkspace();
     } else if (destination === 'accountReady') {
       onPageNavigate?.('welcome', true);
     } else if (postLoginRoute.current !== 'studio') {
@@ -1335,7 +1350,7 @@ export function App({
     setAiOpen(false);
     setCollaborationOpen(false);
   }
-  async function loadProject(next: Project) {
+  async function loadProject(next: Pick<Project, 'id'>, destination: 'works' | 'docs' = 'works') {
     if (editor.file && artworkRef.current && artworkRef.current.projectId !== next.id &&
         isEditorDirty() && !(await confirmNavigation(t('当前作品有未保存修改。切换项目会将它保留为本地草稿，继续吗？'))))
       return;
@@ -1355,6 +1370,7 @@ export function App({
       );
       if (req !== projectRequest.current) return;
       setProject(result.project);
+      if (destination === 'docs') setSpaceId(result.project.spaceId);
       setAssets(result.assets);
       setArtworks(result.artworks);
       setArtwork(null);
@@ -1362,10 +1378,11 @@ export function App({
       setRevision(null);
       setSavedRecipe(null);
       setLibraryTab('project');
-      setView('works');
+      setView(destination);
       setSidebarOpen(false);
       setAiOpen(false);
       setCollaborationOpen(false);
+      return true;
     } catch (e) {
       notify(errorMessage(e), 'error');
     } finally {
@@ -2366,6 +2383,50 @@ export function App({
     finally { if (personalProjectLoad.current?.promise === promise) personalProjectLoad.current = null; }
   }
 
+  async function openBriefWorkspace() {
+    if (sessionFence.busy) return;
+    if (!sessionRef.current.user) {
+      openAuth();
+      briefLoginIntent.current = authIntent.current;
+      return;
+    }
+    if (projectIdRef.current || currentSpace?.kind === 'team') {
+      await changeView('docs');
+      return;
+    }
+    const owner = sessionFence.snapshot(), context = projectRequest.current;
+    const viewAtStart = navigationScope.current.view;
+    try {
+      const personal = await ensurePersonalCreativeProject();
+      if (sessionFence.isCurrent(owner) && context === projectRequest.current && navigationScope.current.view === viewAtStart)
+        await loadProject(personal, 'docs');
+    } catch (cause) { if (sessionFence.isCurrent(owner)) notify(errorMessage(cause), 'error'); }
+  }
+
+  useEffect(() => {
+    if (!officeEntry || !active || booting || siteRoute !== 'studio') return;
+    if (!session.user) {
+      if (dialogRef.current !== 'auth') openAuth('password', true);
+      return;
+    }
+    let current = true;
+    const enter = projectIdRef.current === officeEntry.projectId
+      ? changeView('docs') : loadProject({ id: officeEntry.projectId }, 'docs');
+    void enter.then(opened => {
+      if (current && !opened) {
+        setOfficeEntry(null);
+        if (readOfficeLocation(location.hash)) history.replaceState(history.state, '', '#/studio');
+      }
+    });
+    return () => { current = false; };
+  }, [active, booting, siteRoute, officeEntry, session.user?.id]);
+  const previousOfficeView = useRef(view);
+  useEffect(() => {
+    if (previousOfficeView.current === 'docs' && view !== 'docs' && readOfficeLocation(location.hash))
+      history.replaceState(history.state, '', '#/studio');
+    previousOfficeView.current = view;
+  }, [view]);
+
   function showMediaImport(destination: Project, file: File | null = null) {
     const actor = sessionFence.snapshot().actor;
     if (!actor) return;
@@ -2467,14 +2528,14 @@ export function App({
     setAsset(null);
     setRevision(null);
     setSavedRecipe(null);
-    setView('editor');
+    setView(view === 'docs' ? 'docs' : 'editor');
     if (startImport) {
       importAfterProject.current = false;
       showMediaImport(result.project);
     } else if (saveAfterProject.current) {
       saveAfterProject.current = false;
       await saveToProject(result.project);
-    } else notify(t('项目已创建，打开照片开始创作。'), 'success');
+    } else notify(view === 'docs' ? t('项目已创建') : t('项目已创建，打开照片开始创作。'), 'success');
   }
   async function createTeam(name: string) {
     const owner = sessionFence.snapshot();
@@ -2519,6 +2580,8 @@ export function App({
       !(await confirmNavigation(t('文档还有未保存的修改，确定离开文档吗？')))
     )
       return false;
+    if (view === 'docs' && next !== 'docs' && readOfficeLocation(location.hash))
+      history.replaceState(history.state, '', '#/studio');
     setView(next);
     if (next !== 'editor') closeCollage();
     setCollaborationOpen(false);
@@ -3582,6 +3645,7 @@ export function App({
                           onCollage={() => void openCollage()}
                           onDraw={() => setDialog('drawing')}
                           accountState={booting ? 'loading' : session.user ? 'signed-in' : 'guest'}
+                          onBrief={() => void openBriefWorkspace()}
                           onSignIn={() => openAuth()}
                           onRegister={() => openAuth('register')}
                           comparing={comparing}
@@ -3633,6 +3697,8 @@ export function App({
                             actorId={session.user?.id ?? null}
                             project={project}
                             refreshToken={refreshToken}
+                            requestedDocumentId={officeEntry?.projectId === project.id ? officeEntry.documentId : undefined}
+                            onDocumentOpened={() => setOfficeEntry(null)}
                             onDirtyChange={setDocumentDirty}
                             captureCover={coverForProject(project.id)}
                             onEditImage={(file) => importFile(file)}
@@ -3685,6 +3751,9 @@ export function App({
                     <div className="content-view studio-view asset-library library-hub">
                       <header className="view-heading">
                         <div className="library-heading-lead">{libraryNavigation}</div>
+                        {project && <button type="button" className="text-button" onClick={() => void changeView('docs')}>
+                          <StudioGlyph name="docs" size={17} />{t('项目简报')}
+                        </button>}
                       </header>
                       {(['project', 'all', 'memory'] as const).map((tab) => (
                         <AssetLibrary

@@ -263,6 +263,8 @@
   background: transparent;
 }
 .documents-view .document-link-back { align-self: start; }
+.document-source-update { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem 1rem; padding:.5rem .7rem; border-inline-start:3px solid var(--accent,currentColor); font-size:.85rem; }
+.document-source-update span { white-space:pre-line; overflow-wrap:anywhere; }
 .documents-view .document-open-files-compact { display: none; }
 @media (width < 760px) {
   .documents-view .document-open-files-compact { display: inline-flex; }

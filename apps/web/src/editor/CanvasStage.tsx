@@ -342,6 +342,7 @@ export function CanvasStage({
   onImport,
   onAI,
   onCollage,
+  onBrief,
   onDraw,
   accountState,
   onSignIn,
@@ -365,6 +366,7 @@ export function CanvasStage({
   onImport: (files?: File[]) => void;
   onAI: () => void;
   onCollage: () => void;
+  onBrief?: () => void;
   onDraw: () => void;
   accountState?: 'loading' | 'guest' | 'signed-in';
   onSignIn?: () => void;
@@ -2391,6 +2393,7 @@ export function CanvasStage({
             onDraw={onDraw}
             onAI={onAI}
             onCollage={onCollage}
+            onBrief={onBrief}
             accountState={accountState}
             onSignIn={onSignIn}
             onRegister={onRegister}

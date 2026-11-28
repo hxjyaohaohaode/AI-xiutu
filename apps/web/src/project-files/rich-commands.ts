@@ -1,8 +1,19 @@
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import type { Node as RichNode, MarkType } from 'prosemirror-model';
-import { addressDocumentHeadings, documentHeading, documentIndents } from '@ai-xiutu/contracts';
+import { addressDocumentHeadings, documentHeading, documentIndents, writeOfficeBlock, type OfficeBlock } from '@ai-xiutu/contracts';
 import { documentSchema } from '@ai-xiutu/contracts/rich-document';
+
+export function insertOfficeAtParagraph(view: EditorView, block: OfficeBlock) {
+  if (!view.editable) return false;
+  const { doc, selection } = view.state;
+  const position = selection.$to.depth ? selection.$to.after(1) : selection.to;
+  const node = documentSchema.nodes.office_block!.create({ data: writeOfficeBlock(block) });
+  const transaction = view.state.tr.insert(position, node);
+  transaction.setSelection(TextSelection.near(transaction.doc.resolve(position + node.nodeSize)));
+  view.dispatch(transaction.scrollIntoView());
+  return doc !== view.state.doc;
+}
 
 /**
  * Block styles are stored as Markdown-compatible line prefixes so the plain-text

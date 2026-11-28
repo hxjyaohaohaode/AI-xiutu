@@ -163,6 +163,10 @@ Audit metadata contains identifiers and the edited flag, not private body text.
 - Freeform presentations use a versioned `office-deck-v1` body with 1600 × 900 coordinates. Structured worksheet bodies support an optional, versioned formula map. Canvas and sheet saves use the same `expectedVersion` flow as ordinary file saves. Live step updates apply to prose documents.
 - `GET /v1/events?spaceId=UUID&after=0&waitMs=0` -> `{events:[{seq,type,projectId,entityId,createdAt}],nextCursor}`. Max 20s long-poll, bounded batch. Each poll requires a current session and current membership. Events are persistence notifications.
 
+An editable presentation can optionally store `source: {documentId, version}` in its `office-deck-v1` body. Saving validates that the exact immutable source revision belongs to the same authorized project. Charts independently pin the revision of their own data. Updating their snapshots uses the destination document's normal expected-version save. A private studio link identifies a project and document and opens through ordinary membership checks. Standalone HTML export packages the selected content and has no runtime dependency on that link.
+
+An authorized full project copy gives documents, images and project audio their own destination IDs. References to a source document's current revision point to the new copy at V1. Older chart snapshots keep their recorded values and older document references retain their title and version as a note.
+
 ## Sharing
 
 - `GET /v1/spaces/:id/sharing-policy` -> `{policy:{allowReference,allowCopy,maxActiveGrants,maxCopyAssets,allowDocumentLinks?}}`. `allowDocumentLinks` (absent = false, schema v33) enables read-only document links for the space.

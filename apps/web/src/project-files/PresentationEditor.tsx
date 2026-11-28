@@ -258,7 +258,7 @@ export function PresentationEditor({
   }
   function updateSlide(value: PresentationSlide) {
     return commit({
-      version: 1,
+      ...document,
       slides: document.slides.map((item) => (item.id === slide.id ? value : item)),
     });
   }
@@ -286,7 +286,7 @@ export function PresentationEditor({
     }
     const slides = [...document.slides];
     slides.splice(slides.indexOf(slide) + 1, 0, next);
-    if (commit({ version: 1, slides })) {
+    if (commit({ ...document, slides })) {
       setPageId(next.id);
       setSelectedId(null);
     }
@@ -295,7 +295,7 @@ export function PresentationEditor({
     if (document.slides.length === 1) return;
     const index = document.slides.indexOf(slide);
     const slides = document.slides.filter((item) => item.id !== slide.id);
-    if (commit({ version: 1, slides })) {
+    if (commit({ ...document, slides })) {
       setPageId(slides[Math.max(0, index - 1)]!.id);
       setSelectedId(null);
     }
@@ -306,7 +306,7 @@ export function PresentationEditor({
       j = i + direction;
     if (!slides[j]) return;
     [slides[i], slides[j]] = [slides[j]!, slides[i]!];
-    commit({ version: 1, slides });
+    commit({ ...document, slides });
   }
   function removeElement(id: string) {
     if (updateSlide({ ...slide, elements: slide.elements.filter((item) => item.id !== id) }))
