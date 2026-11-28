@@ -1,11 +1,13 @@
 import * as XLSX from 'xlsx';
+import { zipSync } from 'fflate';
+import { readZip } from './archives';
 import { decodeText } from './convert';
 import { LIMITS } from './kinds';
 
 /**
  * Read-only workbook preview: every visible sheet as rows of display text
- * (the formatted value Excel shows), parsed with a row cap so a 200 MB export
- * opens in seconds. Saving into the project still goes through the strict
+ * (the formatted value Excel shows), parsed with a bounded preview window.
+ * Saving into the project still goes through the strict
  * importer on the range the user selects.
  */
 export interface SheetPreview {
@@ -14,34 +16,63 @@ export interface SheetPreview {
   columns: number;
   /** Rows in the source sheet when more were present than were read. */
   totalRows?: number;
+  partial?: boolean;
+  totalColumns?: number;
   merges: { s: { r: number; c: number }; e: { r: number; c: number } }[];
 }
 
 const maxColumns = 1024;
+const sheetByteBudget = 64 * 1024 ** 2;
+const csvByteBudget = 8 * 1024 ** 2;
+const maxCells = 500_000;
 
-export function readSheets(name: string, bytes: Uint8Array, maxRows = LIMITS.sheetRows): SheetPreview[] {
+function completeDelimitedRows(text: string, separator: string) {
+  let quoted = false, start = true, last = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '"' && text[i + 1] === '"') i++;
+      else if (char === '"') quoted = false;
+    } else if (start && char === '"') { quoted = true; start = false; }
+    else if (char === '\n' || char === '\r') { last = i + 1; start = true; }
+    else start = char === separator;
+  }
+  return text.slice(0, last);
+}
+
+export function readSheets(name: string, bytes: Uint8Array, maxRows = LIMITS.sheetRows, partial = false): SheetPreview[] {
   const lower = name.toLowerCase();
   const options = { dense: true, sheetRows: maxRows + 1, cellText: true, cellDates: false, cellFormula: false, cellStyles: false, cellHTML: false } as const;
   let book: XLSX.WorkBook;
   if (/\.(csv|tsv)$/.test(lower)) {
     const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : '';
-    const text = utf16 ? new TextDecoder(utf16).decode(bytes) : decodeText(bytes);
-    book = XLSX.read(text, { ...options, type: 'string', raw: true, ...(lower.endsWith('.tsv') ? { FS: '\t' } : {}) });
+    const raw = utf16 ? new TextDecoder(utf16).decode(bytes) : decodeText(bytes);
+    const separator = lower.endsWith('.tsv') ? '\t' : ',';
+    const text = partial ? completeDelimitedRows(raw, separator) : raw;
+    if (!text) throw new Error('预览窗口中没有完整的一行，请拆分后打开。');
+    book = XLSX.read(text, { ...options, type: 'string', raw: true, FS: separator });
   } else book = XLSX.read(bytes, { ...options, type: 'array' });
-  const visible = book.SheetNames.filter((_, i) => !book.Workbook?.Sheets?.[i]?.Hidden);
-  return visible.slice(0, 64).map((sheetName) => {
+  const visible = book.SheetNames.filter((_, i) => !book.Workbook?.Sheets?.[i]?.Hidden).slice(0, 64);
+  const cellsPerSheet = Math.floor(maxCells / Math.max(1, visible.length));
+  return visible.map((sheetName) => {
     const sheet = book.Sheets[sheetName]!;
-    const rows = (XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: '', blankrows: true }) as unknown[][])
-      .slice(0, maxRows)
-      .map((row) => row.slice(0, maxColumns).map((v) => (v == null ? '' : String(v))));
+    const range = sheet['!ref'] ? XLSX.utils.decode_range(sheet['!ref']) : null;
+    const columns = Math.min(maxColumns, (range?.e.c ?? -1) + 1);
+    const rowLimit = columns ? Math.min(maxRows, Math.floor(cellsPerSheet / columns), (range?.e.r ?? -1) + 1) : 0;
+    const rows = rowLimit > 0 ? (XLSX.utils.sheet_to_json<string[]>(sheet, {
+      header: 1, raw: false, defval: '', blankrows: true, range: { s: { r: 0, c: 0 }, e: { r: rowLimit - 1, c: columns - 1 } },
+    }) as unknown[][]).map((row) => row.map((v) => (v == null ? '' : String(v)))) : [];
     while (rows.length && rows[rows.length - 1]!.every((v) => !v)) rows.pop();
-    const full = sheet['!fullref'] ? XLSX.utils.decode_range(sheet['!fullref']) : null;
-    const totalRows = full && full.e.r + 1 > rows.length ? full.e.r + 1 : undefined;
+    const full = sheet['!fullref'] ? XLSX.utils.decode_range(sheet['!fullref']) : range;
+    const totalRows = !partial && full && full.e.r + 1 > rowLimit ? full.e.r + 1 : undefined;
+    const totalColumns = full && full.e.c + 1 > columns ? full.e.c + 1 : undefined;
     return {
       name: sheetName,
       rows,
-      columns: Math.min(maxColumns, rows.reduce((n, r) => Math.max(n, r.length), 0)),
+      columns,
       ...(totalRows ? { totalRows } : {}),
+      ...(totalColumns ? { totalColumns } : {}),
+      ...(partial ? { partial: true } : {}),
       merges: (sheet['!merges'] ?? []).slice(0, 2000),
     };
   });
@@ -68,20 +99,22 @@ export function rangeCsv(rows: string[][], r0: number, c0: number, r1: number, c
   return out.join('\n');
 }
 
-/** Parses in a Web Worker so the page stays responsive on large workbooks. */
-export async function parseSheetsInWorker(name: string, blob: Blob): Promise<SheetPreview[]> {
-  if (blob.size > LIMITS.sheetBytes) throw new Error('表格超过 300 MB，无法在浏览器中预览。');
-  const buffer = await blob.arrayBuffer();
-  if (typeof Worker === 'undefined') return readSheets(name, new Uint8Array(buffer));
-  const worker = new Worker(new URL('./sheet-worker.ts', import.meta.url), { type: 'module' });
-  try {
-    return await new Promise<SheetPreview[]>((resolve, reject) => {
-      worker.onmessage = (event: MessageEvent<{ ok: true; sheets: SheetPreview[] } | { ok: false; message: string }>) =>
-        event.data.ok ? resolve(event.data.sheets) : reject(new Error(event.data.message));
-      worker.onerror = (event) => reject(new Error(event.message || '表格解析失败。'));
-      worker.postMessage({ name, buffer }, [buffer]);
-    });
-  } finally {
-    worker.terminate();
+export async function readSheetBlob(name: string, blob: Blob) {
+  if (/\.(csv|tsv)$/i.test(name)) return readSheets(name, new Uint8Array(await blob.slice(0, csvByteBudget).arrayBuffer()), LIMITS.sheetRows, blob.size > csvByteBudget);
+  if (/\.(xlsx|xlsm|xlsb)$/i.test(name)) {
+    const { items } = await readZip(blob, '');
+    const parts: Record<string, Uint8Array> = Object.create(null);
+    let total = 0;
+    for (const item of items) {
+      if (!/^(?:\[Content_Types\]\.xml|_rels\/\.rels|xl\/(?:workbook|styles|sharedStrings|metadata|calcChain)\.(?:xml|bin)|xl\/_rels\/workbook\.(?:xml|bin)\.rels|xl\/worksheets\/[^/]+\.(?:xml|bin)|xl\/theme\/[^/]+\.xml)$/.test(item.path)) continue;
+      if (item.unavailable || Object.hasOwn(parts, item.path) || total + item.size > sheetByteBudget)
+        throw new Error('工作簿的数据部件无法读取或超过 64 MiB，请拆分工作表后打开。');
+      parts[item.path] = new Uint8Array(await (await item.blob()).arrayBuffer());
+      total += item.size;
+    }
+    if (!parts['xl/workbook.xml'] && !parts['xl/workbook.bin']) throw new Error('文件中没有有效的 Excel 工作簿。');
+    return readSheets(name, zipSync(parts, { level: 0 }));
   }
+  if (blob.size > sheetByteBudget) throw new Error('此表格格式超过 64 MiB 的预览限额，请拆分或另存为 XLSX。');
+  return readSheets(name, new Uint8Array(await blob.arrayBuffer()));
 }

@@ -916,12 +916,17 @@ li[aria-selected='true'] > .fc-node {
   min-height: 0;
   overflow: hidden;
 }
+.fc-more { justify-self: center; margin: 0.5rem auto 1rem; display: flex; }
+.fc-paper .office-prose { min-width: 0; overflow-wrap: anywhere; }
+.fc-paper figure.office-embed { margin-inline: 0; padding: 0; background: transparent; }
+.fc-paper .office-embed img { max-width: 100%; height: auto; }
+.fc-action-compact { display: none; }
 .fc-swap {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  animation: fc-swap-next 320ms var(--fc-ease) both;
+  animation: fc-swap-next 220ms var(--fc-ease) both;
 }
 .fc-swap.from-prev {
   animation-name: fc-swap-prev;
@@ -1029,13 +1034,6 @@ li[aria-selected='true'] > .fc-node {
   background: var(--fc-raised);
   border-radius: 0.6rem;
   box-shadow: 0 1px 3px rgb(var(--color-shadow, 35 45 27) / 8%), 0 12px 32px rgb(var(--color-shadow, 35 45 27) / 6%);
-}
-.fc-rich {
-  padding: 0;
-}
-.fc-rich .project-rich-document .doc-page {
-  border: 0;
-  box-shadow: none;
 }
 .fc-deck .fc-note {
   max-width: none;
@@ -2000,6 +1998,8 @@ li[aria-selected='true'] > .fc-node {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .fc-actions .fc-action-full { display: none; }
+  .fc-actions .fc-action-compact { display: inline; }
   .fc-body.is-browsing {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -2114,8 +2114,8 @@ li[aria-selected='true'] > .fc-node {
 @keyframes fc-drop-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes fc-slide-in { from { opacity: 0; transform: translateX(16px); } }
 @keyframes fc-zoom-in { from { opacity: 0; transform: scale(0.97); } }
-@keyframes fc-swap-next { from { opacity: 0; transform: translateX(18px); } }
-@keyframes fc-swap-prev { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes fc-swap-next { from { opacity: 0; transform: translateX(10px) scale(.995); } }
+@keyframes fc-swap-prev { from { opacity: 0; transform: translateX(-10px) scale(.995); } }
 @keyframes fc-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes fc-spin { to { transform: rotate(360deg); } }
 @keyframes fc-float { 50% { transform: translateY(-4px); } }

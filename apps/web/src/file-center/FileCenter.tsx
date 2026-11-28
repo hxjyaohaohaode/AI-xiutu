@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   UploadSimple,
@@ -58,6 +59,7 @@ import {
 import { droppedItems, mergeable, mergeDocuments, zipSelection } from './pack';
 import { useThumb, clearThumbs } from './thumbs';
 import { Viewer, type ImportPlan, type Meta } from './Viewers';
+import { Skeleton } from './Skeleton';
 import './file-center.css';
 
 const kindIcons: Record<FileKind, typeof FileText> = {
@@ -201,15 +203,18 @@ function FolderTree({ nodes, folder, onFolder, depth = 0 }: { nodes: TreeNode[];
 export function FileCenter({
   onClose,
   onImport,
+  onAppend,
   onEditImage,
 }: {
   onClose: () => void;
   onImport?: (draft: DocumentDraft) => Promise<boolean>;
+  onAppend?: (draft: DocumentDraft) => boolean;
   /** Opens a photo in the image editor (the regular upload pipeline, with its size limits). */
   onEditImage?: (file: File) => Promise<boolean>;
 }) {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState('');
+  const [archiveNotice, setArchiveNotice] = useState('');
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState(() => readPref('fc-view', 'grid', ['grid', 'list'] as const));
@@ -227,45 +232,30 @@ export function FileCenter({
   const [source, setSource] = useState(false);
   const [details, setDetails] = useState(() => readPref('fc-details', 'closed', ['open', 'closed'] as const) === 'open');
   const [working, setWorking] = useState(false);
+  const [pageSize, setPageSize] = useState(160);
+  const [expanded, setExpanded] = useState<Map<string, string>>(() => new Map());
+  const archiveLoad = useRef<AbortController | null>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const folderPicker = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => clearThumbs(), []);
+  useEffect(() => () => { archiveLoad.current?.abort(); clearThumbs(); }, []);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialog.current?.focus();
     return () => previous?.focus?.();
   }, []);
 
-  async function expandAll(list: Item[]) {
-    const out: Item[] = [];
-    let skipped = 0;
-    for (const item of list) {
-      if (!isArchive(item.kind) || item.unavailable) {
-        out.push(item);
-        continue;
-      }
-      try {
-        setBusy(t('正在读取 {v0}', { v0: item.name }));
-        const archive = await expandArchive(item);
-        skipped += archive.skipped;
-        out.push(...archive.items);
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause));
-        out.push(item);
-      }
-    }
+  function open(next: Item[]) {
+    if (working) return;
+    archiveLoad.current?.abort();
+    archiveLoad.current = null;
     setBusy('');
-    if (skipped) setError(`有 ${skipped} 个路径不安全或超出数量上限的条目未展开。`);
-    return out;
-  }
-
-  async function open(list: Item[]) {
+    setArchiveNotice('');
     setError('');
-    if (!list.length) return;
-    const next = await expandAll(list);
+    if (!next.length) return;
     setItems(next);
+    setExpanded(new Map());
     setChecked(new Set());
     setCategory('all');
     setQuery('');
@@ -274,11 +264,35 @@ export function FileCenter({
   }
 
   async function expandNested(item: Item) {
-    const extra = await expandAll([item]);
-    if (extra.length === 1 && extra[0] === item) return;
-    setItems((current) => current.flatMap((i) => (i.id === item.id ? extra : [i])));
-    setViewing(null);
-    setFolder(item.kind === 'gzip' ? dirOf(item.path) : archiveRoot(item.path));
+    if (archiveLoad.current || !isArchive(item.kind)) return;
+    const enter = (path: string) => { setViewing(null); setFolder(path); setCategory('all'); setQuery(''); };
+    const cached = expanded.get(item.id);
+    if (cached !== undefined) return enter(cached);
+    const controller = new AbortController();
+    archiveLoad.current = controller;
+    setBusy(t('正在读取 {v0}', { v0: item.name }));
+    setArchiveNotice('');
+    setError('');
+    const base = archiveRoot(item.path);
+    let path = base;
+    for (let suffix = 2; items.some((entry) => entry.path === path || entry.path.startsWith(`${path}/`)); suffix++)
+      path = `${base} (${suffix})`;
+    try {
+      const result = await expandArchive(item, controller.signal, path);
+      if (controller.signal.aborted) return;
+      if (!result.items.length) throw new Error('压缩包中没有可以列出的文件。');
+      const destination = item.kind === 'gzip' ? dirOf(item.path) : path;
+      setExpanded((previous) => new Map(previous).set(item.id, destination));
+      setItems((previous) => [...previous, ...result.items]);
+      enter(destination);
+      if (result.skipped || result.truncated) setArchiveNotice(result.truncated
+        ? t('归档条目达到目录上限，已显示前 {v0} 项。', { v0: result.items.length })
+        : t('已跳过 {v0} 个路径不安全或超出数量限制的条目。', { v0: result.skipped }));
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      if (archiveLoad.current === controller) { archiveLoad.current = null; setBusy(''); }
+    }
   }
 
   const tree = useMemo(() => buildTree(items.map((i) => i.path)), [items]);
@@ -292,6 +306,7 @@ export function FileCenter({
   }, [items]);
   const flat = category !== 'all' || !!query.trim();
   const needle = query.trim().toLocaleLowerCase();
+  useEffect(() => setPageSize(160), [folder, category, needle, mode, sort]);
   const visible = useMemo(() => {
     const list = items.filter((item) => {
       if (category !== 'all' && categoryOf(item.kind) !== category) return false;
@@ -326,7 +341,7 @@ export function FileCenter({
   const navList = position >= 0 ? visible : items;
   const navIndex = current ? navList.findIndex((i) => i.id === current.id) : -1;
   function go(step: 1 | -1) {
-    if (navIndex < 0 || navList.length < 2) return;
+    if (navIndex < 0 || navList.length < 2 || busy || working) return;
     setDirection(step);
     setViewing(navList[(navIndex + step + navList.length) % navList.length]!.id);
   }
@@ -363,18 +378,20 @@ export function FileCenter({
       setWorking(false);
     }
   }
-  const importDraft = (draft: DocumentDraft) =>
-    run(async () => {
-      if (onImport && (await onImport(draft))) onClose();
-    });
-
   const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(target.tagName) || !!target.closest('[role="grid"]'));
 
   const Icon = current ? kindIcons[current.kind] : FileIcon;
   const browsing = items.length > 1 || (items.length === 1 && !current);
+  function closePreview() {
+    archiveLoad.current?.abort();
+    archiveLoad.current = null;
+    setBusy('');
+    setViewing(null);
+    dialog.current?.focus({ preventScroll: true });
+  }
 
-  return (
+  return createPortal(
     <div className="fc-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={dialog}
@@ -384,9 +401,18 @@ export function FileCenter({
         aria-modal="true"
         aria-label={t('文件中心')}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
+          if (e.key === 'Tab') {
+            const controls = [...(dialog.current?.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), input:not([hidden]):not(:disabled), select:not(:disabled), a[href], [tabindex="0"]',
+            ) ?? [])].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]'));
+            const first = controls[0], last = controls.at(-1);
+            if (e.shiftKey ? e.target === first || e.target === dialog.current : e.target === last) {
+              e.preventDefault();
+              (e.shiftKey ? last : first)?.focus();
+            }
+          } else if (e.key === 'Escape') {
             e.stopPropagation();
-            if (current && browsing) setViewing(null);
+            if (current && browsing) closePreview();
             else onClose();
           } else if (current && !isTyping(e.target) && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
             e.preventDefault();
@@ -439,14 +465,12 @@ export function FileCenter({
               e.target.value = '';
             }} />
         </header>
-        {(error || busy) && (
+        {(error || archiveNotice) && (
           <p className={'fc-banner' + (busy && !error ? ' is-busy' : '')} role={error ? 'alert' : 'status'}>
-            {error ? t(error) : busy}
-            {error && (
-              <button type="button" aria-label={t('关闭提示')} onClick={() => setError('')}>
+            {error ? t(error) : archiveNotice}
+              <button type="button" aria-label={t('关闭提示')} onClick={() => { setError(''); setArchiveNotice(''); }}>
                 <X size={14} />
               </button>
-            )}
           </p>
         )}
 
@@ -456,7 +480,7 @@ export function FileCenter({
               <Books size={38} weight="duotone" />
             </div>
             <h3>{busy ? t('正在整理文件') : t('拖入文件、文件夹或压缩包')}</h3>
-            <p>{t('文件只在这台设备的浏览器里读取，不会上传；大文件和压缩包按需读取，可以直接浏览数 GB 的资料。')}</p>
+            <p>{t('预览在此设备上进行。选择导入或追加时，内容才会进入项目文档。')}</p>
             <div className="fc-drop-actions">
               <button type="button" className="fc-primary" onClick={() => filePicker.current?.click()}>
                 <UploadSimple size={16} />
@@ -485,7 +509,7 @@ export function FileCenter({
         ) : (
           <div className={'fc-body' + (browsing ? ' is-browsing' : '')}>
             {browsing && (
-              <nav className="fc-rail" aria-label={t('分类')}>
+              <nav className="fc-rail" aria-label={t('分类')} inert={!!current}>
                 <ul className="fc-cats">
                   {categories
                     .filter((c) => c === 'all' || counts[c])
@@ -515,7 +539,7 @@ export function FileCenter({
               </nav>
             )}
             {browsing && (
-              <section className="fc-main" aria-label={t('文件')}>
+              <section className="fc-main" aria-label={t('文件')} inert={!!current}>
                 <div className="fc-toolbar">
                   {checked.size ? (
                     <div className="fc-selection" role="toolbar" aria-label={t('所选文件')}>
@@ -604,7 +628,7 @@ export function FileCenter({
                           </button>
                         </div>
                       ))}
-                      {visible.map((item, i) => (
+                      {visible.slice(0, pageSize).map((item, i) => (
                         <Card key={item.id} item={item} index={i + subfolders.length} checked={checked.has(item.id)}
                           onOpen={() => { setDirection(1); setViewing(item.id); }} onCheck={(shift) => check(item, shift)} />
                       ))}
@@ -639,12 +663,13 @@ export function FileCenter({
                           <span role="gridcell" className="fc-row-date" />
                         </div>
                       ))}
-                      {visible.map((item) => (
+                      {visible.slice(0, pageSize).map((item) => (
                         <Row key={item.id} item={item} checked={checked.has(item.id)} showPath={flat}
                           onOpen={() => { setDirection(1); setViewing(item.id); }} onCheck={(shift) => check(item, shift)} />
                       ))}
                     </div>
                   )}
+                  {visible.length > pageSize && <button type="button" className="fc-ghost fc-more" onClick={() => setPageSize(pageSize + 160)}>{t('显示更多文件')}</button>}
                 </div>
               </section>
             )}
@@ -653,7 +678,7 @@ export function FileCenter({
               <section className={'fc-viewer' + (browsing ? ' is-overlay' : '') + (details ? ' with-details' : '')} aria-label={current.name}>
                 <header className="fc-viewer-head">
                   {browsing && (
-                    <button type="button" className="fc-icon" aria-label={t('返回文件列表')} onClick={() => setViewing(null)}>
+                    <button type="button" className="fc-icon" aria-label={t('返回文件列表')} onClick={closePreview}>
                       <ArrowLeft size={18} />
                     </button>
                   )}
@@ -704,10 +729,21 @@ export function FileCenter({
                         <span>{t('在修图中打开')}</span>
                       </button>
                     )}
+                    {plan?.as === 'document' && onAppend && (
+                      <button type="button" className="fc-ghost fc-append" disabled={working} onClick={() => void run(async () => {
+                        if (onAppend(await plan.build())) onClose();
+                        else throw new Error('未能追加到本文，请先核对当前文档及剩余篇幅。');
+                      })}>
+                        <PencilSimple size={16} /><span>{t('追加到本文')}</span>
+                      </button>
+                    )}
                     {plan && onImport && (
-                      <button type="button" className="fc-primary" disabled={working} onClick={() => void run(async () => importDraft(await plan.build()))}>
+                      <button type="button" className="fc-primary" aria-label={t(importLabels[plan.as])} disabled={working} onClick={() => void run(async () => {
+                        if (await onImport(await plan.build())) onClose();
+                      })}>
                         <ArrowSquareIn size={16} />
-                        <span>{t(importLabels[plan.as])}</span>
+                        <span className="fc-action-full">{t(importLabels[plan.as])}</span>
+                        <span className="fc-action-compact" aria-hidden>{t('导入')}</span>
                       </button>
                     )}
                   </div>
@@ -715,7 +751,7 @@ export function FileCenter({
                 <div className="fc-viewer-body">
                   <div className="fc-stage">
                     <div key={current.id} className={'fc-swap ' + (direction === 1 ? 'from-next' : 'from-prev')}>
-                      <Viewer
+                      {busy ? <Skeleton shape="list" label={busy} /> : <Viewer
                         item={current}
                         source={source}
                         onMeta={(m) => setMeta((prev) => ({ ...prev, ...m }))}
@@ -723,7 +759,7 @@ export function FileCenter({
                         onSourceable={setSourceable}
                         onExpand={() => void expandNested(current)}
                         onSwipe={navList.length > 1 ? go : undefined}
-                      />
+                      />}
                     </div>
                     {navList.length > 1 && ['image', 'svg', 'psd', 'tiff', 'heic'].includes(current.kind) && (
                       <>
@@ -773,6 +809,7 @@ export function FileCenter({
         )}
         {dragging && <div className="fc-drop-overlay">{t('松开以打开')}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,11 +1,13 @@
 import { strFromU8, unzipSync } from 'fflate';
 import {
   documentFormatSchema,
+  writeOfficeBlock,
   writePresentation,
   type DocumentFormat,
   type PresentationDoc,
 } from '@ai-xiutu/contracts';
-import { readZip } from './archives';
+import { readZip, type Item } from './archives';
+import { imageInfo } from './image-info';
 import { LIMITS, baseName, codeLanguages, extensionOf, fileKind } from './kinds';
 
 export { LIMITS, baseName, codeLanguages, extensionOf, fileKind, formatBytes, type FileKind } from './kinds';
@@ -22,11 +24,20 @@ export type Parts = Record<string, Uint8Array>;
 /** Reads the named parts of a ZIP-based package (DOCX, PPTX, ODF, EPUB) from a Blob. */
 export async function zipParts(blob: Blob, wanted: (path: string) => boolean, maxPart = 48 * 1024 * 1024): Promise<Parts> {
   const { items } = await readZip(blob, '');
-  const parts: Parts = {};
+  return readPackageParts(items, wanted, maxPart);
+}
+
+async function readPackageParts(items: Item[], wanted: (path: string) => boolean, maxPart: number, signal?: AbortSignal): Promise<Parts> {
+  const parts: Parts = Object.create(null);
+  let total = 0;
   for (const item of items) {
+    signal?.throwIfAborted();
     const path = item.path.replace(/^\//, '');
     if (!wanted(path) || item.size > maxPart || item.unavailable) continue;
-    parts[path] = new Uint8Array(await (await item.blob()).arrayBuffer());
+    if (total + item.size > 96 * 1024 ** 2) throw new Error('文档内的可预览内容超过 96 MiB，请按章节拆分后再打开。');
+    if (Object.hasOwn(parts, path)) throw new Error('文件包包含重复部件，无法可靠读取。');
+    parts[path] = new Uint8Array(await (await item.blob(signal)).arrayBuffer());
+    total += item.size;
   }
   return parts;
 }
@@ -161,10 +172,68 @@ export function docxDocument(name: string, bytes: Uint8Array): DocumentDraft {
   return docxFromParts(name, files, Object.keys(files).filter((f) => f.startsWith('word/media/')).length);
 }
 export async function docxFromBlob(name: string, blob: Blob): Promise<DocumentDraft> {
-  const [files, paths] = await Promise.all([zipParts(blob, docxWanted), zipPaths(blob)]);
-  return docxFromParts(name, files, paths.filter((f) => f.startsWith('word/media/')).length);
+  const { items } = await readZip(blob, '');
+  const files = await readPackageParts(items, docxWanted, 48 * 1024 ** 2);
+  return docxFromParts(name, files, items.filter((item) => item.path.startsWith('word/media/')).length);
 }
-function docxFromParts(name: string, files: Parts, images: number): DocumentDraft {
+
+/** Produces a structural reading preview and a separate editable text draft. Local pictures never become project asset IDs. */
+export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal) {
+  const { items } = await readZip(blob, '');
+  const media = items.filter((item) => /^word\/media\//.test(item.path));
+  const relationshipPart = 'word/_rels/document.xml.rels';
+  const files = await readPackageParts(items, (path) => docxWanted(path) || path === relationshipPart, 48 * 1024 ** 2, signal);
+  const drawings = new Map<number, string[]>();
+  const draft = docxFromParts(name, files, media.length, drawings);
+  const images = new Map<string, Blob>();
+  const ids = new Map<string, string>();
+  if (!drawings.size || !files[relationshipPart]) return { draft, preview: draft, images };
+
+  const partByPath = new Map(media.map((item) => [item.path, item]));
+  const byId = new Map<string, Item>();
+  for (const match of strFromU8(files[relationshipPart]).matchAll(/<(?:\w+:)?Relationship\s[^>]*>/g)) {
+    const attr = (key: string) => new RegExp(`\\s${key}="([^"]+)"`).exec(match[0])?.[1];
+    if (!attr('Type')?.endsWith('/image') || attr('TargetMode')?.toLowerCase() === 'external') continue;
+    const target = xmlText(attr('Target') ?? '').replace(/^\/word\//, '');
+    const id = attr('Id');
+    if (!id || !/^media\/[\w. -]+$/.test(target)) continue;
+    const item = partByPath.get('word/' + target);
+    if (item) byId.set(id, item);
+  }
+
+  let bytes = 0;
+  for (const rid of new Set([...drawings.values()].flat())) {
+    signal?.throwIfAborted();
+    if (images.size >= 16) break;
+    const item = byId.get(rid);
+    if (!item || item.unavailable || item.size > 12 * 1024 ** 2 || bytes + item.size > 48 * 1024 ** 2) continue;
+    if (!/\.(png|jpe?g|gif|webp)$/i.test(item.name)) continue;
+    const file = await item.blob(signal);
+    const header = imageInfo(new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer()));
+    if (!header || !['PNG', 'JPEG', 'GIF', 'WebP'].includes(header.format) || !header.width || !header.height || header.width * header.height > 24_000_000) continue;
+    const id = crypto.randomUUID();
+    ids.set(rid, id);
+    images.set(id, new Blob([file], { type: `image/${header.format.toLowerCase()}` }));
+    bytes += item.size;
+  }
+  if (!images.size) return { draft, preview: draft, images };
+  const original = draft.body.split('\n');
+  const remap = new Map<number, number>();
+  const lines: string[] = [];
+  const end = Math.max(original.length - 1, ...drawings.keys());
+  for (let line = 0; line <= end; line++) {
+    remap.set(line, lines.length);
+    lines.push(original[line] ?? '');
+    for (const rid of drawings.get(line) ?? []) {
+      const assetId = ids.get(rid);
+      if (assetId) lines.push(writeOfficeBlock({ kind: 'image', assetId, title: '' }));
+    }
+  }
+  const formatting = draft.formatting && { ...draft.formatting, paragraphs: draft.formatting.paragraphs.map((p) => ({ ...p, line: remap.get(p.line)! })) };
+  return { draft, preview: { ...draft, body: lines.join('\n'), formatting }, images };
+}
+
+function docxFromParts(name: string, files: Parts, images: number, drawings?: Map<number, string[]>): DocumentDraft {
   const documentXml = files['word/document.xml'];
   if (!documentXml) throw new Error('这不是有效的 Word 文档。');
   const xml = strFromU8(documentXml);
@@ -206,6 +275,11 @@ function docxFromParts(name: string, files: Parts, images: number): DocumentDraf
   };
   for (const block of body.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g)) {
     const chunk = block[0];
+    const refs: string[] = [];
+    if (drawings && drawings.size < 200) for (const match of chunk.matchAll(/\br:(?:embed|id)="([\w.-]+)"/g)) {
+      refs.push(match[1]!);
+      if (refs.length === 16) break;
+    }
     if (chunk.startsWith('<w:tbl>')) {
       const rows = [...chunk.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)].map((row) =>
         [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((cell) =>
@@ -220,6 +294,7 @@ function docxFromParts(name: string, files: Parts, images: number): DocumentDraf
         for (const row of rows.slice(1)) lines.push('| ' + pad(row).join(' | ') + ' |');
         lines.push('');
       }
+      if (refs?.length) drawings!.set(Math.max(0, lines.length - 1), refs);
       ordered = 0;
       continue;
     }
@@ -229,6 +304,7 @@ function docxFromParts(name: string, files: Parts, images: number): DocumentDraf
     const isNumbered = list && numbered.get(/<w:numId w:val="(\d+)"/.exec(chunk)?.[1] ?? '') === true;
     if (!runs.length) {
       lines.push('');
+      if (refs?.length) drawings!.set(lines.length - 1, refs);
       ordered = 0;
       continue;
     }
@@ -238,6 +314,7 @@ function docxFromParts(name: string, files: Parts, images: number): DocumentDraf
       ordered = 0;
       pushParagraph('', runs);
     }
+    if (refs?.length) drawings!.set(lines.length - 1, refs);
   }
   while (lines.length && lines.at(-1) === '') lines.pop();
   const text = lines.join('\n');

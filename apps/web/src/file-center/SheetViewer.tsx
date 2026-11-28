@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { numericCell } from '@ai-xiutu/contracts/office-data';
 import { t } from '../i18n';
 import { columnName, type SheetPreview } from './sheet-preview';
@@ -6,8 +6,7 @@ import { columnName, type SheetPreview } from './sheet-preview';
 /**
  * Excel-style read-only grid: column letters and row numbers stay pinned, the
  * name box and formula bar show the active cell, sheet tabs sit at the bottom
- * and the status bar sums the selection. Only visible cells are rendered, so a
- * sheet with 200 000 rows scrolls smoothly.
+ * and the status bar sums the selection. Only visible cells are rendered.
  */
 
 const ROW = 26;
@@ -128,16 +127,23 @@ export function SheetViewer({
   const activeValue = sheet.rows[anchor.r]?.[anchor.c] ?? '';
   const format = (n: number) => (Math.abs(n) >= 1e15 ? n.toExponential(4) : Number(n.toFixed(6)).toLocaleString());
 
-  const cells = [];
-  for (let r = firstRow; r <= lastRow; r++)
+  const gridId = useId();
+  const cellId = (r: number, c: number) => `${gridId}-${r}-${c}`;
+  const visibleRows = [];
+  for (let r = firstRow; r <= lastRow; r++) {
+    const cells = [];
     for (let c = firstCol; c <= lastCol; c++) {
       const v = sheet.rows[r]?.[c] ?? '';
       const numeric = !!v && numericCell(v.replace(/,/g, '')) !== null;
       cells.push(
         <div
           key={r + ':' + c}
+          id={cellId(r, c)}
+          role="gridcell"
+          aria-colindex={c + 1}
+          aria-selected={inSel(r, c)}
           className={'fc-cell' + (inSel(r, c) ? ' is-sel' : '') + (r === anchor.r && c === anchor.c ? ' is-active' : '') + (numeric ? ' is-num' : '') + (r === 0 ? ' is-head' : '')}
-          style={{ top: r * ROW, left: c * COL }}
+          style={{ top: 0, left: c * COL }}
           onPointerDown={(e) => {
             dragging.current = true;
             pick(r, c, e.shiftKey);
@@ -149,6 +155,8 @@ export function SheetViewer({
         </div>,
       );
     }
+    visibleRows.push(<div key={r} role="row" aria-rowindex={r + 1} style={{ position: 'absolute', top: r * ROW, left: 0 }}>{cells}</div>);
+  }
 
   return (
     <div className="fc-sheet" onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)}>
@@ -173,9 +181,10 @@ export function SheetViewer({
         aria-label={sheet.name}
         aria-rowcount={rows}
         aria-colcount={cols}
+        aria-activedescendant={anchor.r >= firstRow && anchor.r <= lastRow && anchor.c >= firstCol && anchor.c <= lastCol ? cellId(anchor.r, anchor.c) : undefined}
         onScroll={measure}
         onKeyDown={(e) => {
-          const step: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], Enter: [1, 0], Tab: [0, 1] };
+          const step: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], Enter: [1, 0] };
           const d = step[e.key];
           if (!d) return;
           e.preventDefault();
@@ -185,7 +194,7 @@ export function SheetViewer({
       >
         <div className="fc-grid-fixed">
           <div ref={cellLayer} className="fc-cells" style={{ transform: `translate(${HEAD - view.left}px, ${ROW - view.top}px)` }}>
-            {cells}
+            {visibleRows}
           </div>
           <div ref={colLayer} className="fc-col-heads" style={{ transform: `translateX(${-view.left}px)` }}>
             {Array.from({ length: lastCol - firstCol + 1 }, (_, i) => firstCol + i).map((c) => (
@@ -215,6 +224,8 @@ export function SheetViewer({
         </div>
         <div className="fc-sheet-status" aria-live="polite">
           {sheet.totalRows && <span className="fc-warn">{t('共 {v0} 行，预览前 {v1} 行', { v0: sheet.totalRows.toLocaleString(), v1: sheet.rows.length.toLocaleString() })}</span>}
+          {sheet.totalColumns && <span className="fc-warn">{t('预览前 {v0} 列', { v0: sheet.columns.toLocaleString() })}</span>}
+          {sheet.partial && <span className="fc-warn">{t('只读取文件开头的完整行')}</span>}
           {stats && stats.count > 1 && <span>{t('计数')} {stats.count.toLocaleString()}</span>}
           {stats && stats.numbers > 1 && (
             <>

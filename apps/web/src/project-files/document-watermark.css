@@ -1,0 +1,7 @@
+.document-watermark-surface {
+  background-size: min(100%, 42rem) auto;
+  background-position: center top;
+  background-repeat: repeat-y;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}

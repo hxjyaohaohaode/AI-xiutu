@@ -22,6 +22,7 @@ import { OfficeInsert } from './OfficeInsert';
 import {
   receivedDocumentStep,
   RichDocumentEditor,
+  type HeadingArrival,
   type RichDocumentContent,
 } from './RichDocumentEditor';
 
@@ -77,6 +78,7 @@ export function LiveDocumentEditor(props: {
   readOnly: boolean;
   sources: ProjectDocument[];
   onOpenDocument?: (id: string, heading?: string) => void;
+  focusHeading?: HeadingArrival;
   onReference: (id: string, version: number) => void;
   onCloud: (document: ProjectDocument) => void;
   onPending: (pending: boolean) => void;
@@ -380,8 +382,9 @@ export function LiveDocumentEditor(props: {
           onChange={() => true}
           readOnly={readOnly}
           onReference={props.onReference}
-          documents={props.sources.filter((doc) => doc.id !== props.document.id).map((doc) => ({ id: doc.id, title: doc.title }))}
+          documents={props.sources.filter((doc) => doc.id !== props.document.id)}
           onOpenDocument={props.onOpenDocument}
+          focusHeading={props.focusHeading}
           live={{
             version: snapshot.version,
             clientId: props.actorId + '/' + tag.current,

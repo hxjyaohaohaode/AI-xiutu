@@ -19,9 +19,10 @@ import {
   LIMITS,
 } from '../src/file-center/convert';
 import { readGzip, readRar, readTar, readTarGz, readZip, safeEntryPath } from '../src/file-center/archives';
+import { rarError, runRarOperation, type RarRunner } from '../src/file-center/rar-reader';
 import { imageInfo, readExif } from '../src/file-center/image-info';
 import { categoryOf, extensionOf } from '../src/file-center/kinds';
-import { columnName, rangeCsv, readSheets } from '../src/file-center/sheet-preview';
+import { columnName, rangeCsv, readSheetBlob, readSheets } from '../src/file-center/sheet-preview';
 import { mergeDocuments, zipSelection } from '../src/file-center/pack';
 import { looksLikeText, sniffEncoding } from '../src/file-center/TextViewer';
 
@@ -203,20 +204,29 @@ function storedRar(files: [string, string][]) {
 test('RAR: lists and extracts members through the UnRAR WebAssembly build', async () => {
   const require = createRequire(import.meta.url);
   const wasmPath = require.resolve('node-unrar-js/esm/js/unrar.wasm');
-  const wasm = async () => {
-    const b = readFileSync(wasmPath);
-    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-  };
+  const createModule = require('node-unrar-js/dist/js/unrar.js');
+  const wasmBinary = readFileSync(wasmPath);
   const rar = storedRar([
     ['notes/readme.md', '# RAR 内容'],
     ['data.csv', 'a,b\n1,2'],
+    ['data.csv', 'a,b\n3,4'],
+    ['empty.txt', ''],
   ]);
-  const { items } = await readRar(new Blob([rar]), 'pack', wasm);
-  assert.deepEqual(items.map((i) => i.path), ['pack/notes/readme.md', 'pack/data.csv']);
+  const run: RarRunner = async (archive, op) => {
+    const input = new Uint8Array(await archive.arrayBuffer());
+    try {
+      return runRarOperation(await createModule({ wasmBinary }), input.length,
+        (start, end) => input.slice(start, end), op);
+    } catch (error) { throw new Error(rarError(error)); }
+  };
+  const { items } = await readRar(new Blob([rar]), 'pack', undefined, run);
+  assert.deepEqual(items.map((i) => i.path), ['pack/notes/readme.md', 'pack/data.csv', 'pack/data.csv', 'pack/empty.txt']);
   assert.equal(items[0]!.kind, 'markdown');
   assert.equal(await text(await items[0]!.blob()), '# RAR 内容');
   assert.equal(await text(await items[1]!.blob()), 'a,b\n1,2');
-  await assert.rejects(readRar(new Blob([strToU8('Rar!garbage')]), 'x', wasm), /RAR/);
+  assert.equal(await text(await items[2]!.blob()), 'a,b\n3,4');
+  assert.equal(await text(await items[3]!.blob()), '');
+  await assert.rejects(readRar(new Blob([strToU8('Rar!garbage')]), 'x', undefined, run), /RAR/);
 });
 
 test('entry paths: absolute, drive-letter, backslash and parent segments are refused', () => {
@@ -323,6 +333,15 @@ test('sheet preview: every visible sheet as display text, row cap and Excel colu
   assert.deepEqual(readSheets('gb.csv', gbk)[0]!.rows, [['区域', '数'], ['东', '1']]);
   assert.deepEqual([columnName(0), columnName(25), columnName(26), columnName(701), columnName(702)], ['A', 'Z', 'AA', 'ZZ', 'AAA']);
   assert.equal(rangeCsv([['a', 'b,c'], ['"q"', '']], 0, 0, 1, 1), 'a,"b,c"\n"""q""",');
+});
+
+test('Excel package preview retains calculation metadata while reading only its data parts', async () => {
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['区域', '收入'], ['华中', 12345]]), '明细表');
+  const bytes = new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+  const [sheet] = await readSheetBlob('large.xlsx', new Blob([bytes]));
+  assert.equal(sheet!.name, '明细表');
+  assert.equal(sheet!.rows[1]![1], '12345');
 });
 
 test('merge and pack: one document per selection, and a zip of the originals', async () => {

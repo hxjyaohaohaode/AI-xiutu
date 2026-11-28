@@ -220,3 +220,32 @@
     max-height: 23dvh;
   }
 }
+.office-watermark-toggle { align-self: end; }
+.office-watermark-settings {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.office-watermark-settings > label:first-child { flex: 1 1 9rem; }
+.office-watermark-settings input { width: 100%; min-width: 0; }
+.office-preview-link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  border: 0;
+  background: transparent;
+}
+.documents-view .document-link-back { align-self: start; }
+.documents-view .document-open-files-compact { display: none; }
+@media (width < 760px) {
+  .documents-view .document-open-files-compact { display: inline-flex; }
+}

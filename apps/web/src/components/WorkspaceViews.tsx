@@ -1,6 +1,9 @@
 import { DocumentComposer } from '../project-files/DocumentComposer';
 import { DocumentHistory } from '../project-files/DocumentHistory';
-import { defaultLayout, withDocumentLayout, sameDocumentFormat, readPresentation, rebaseDocumentFormat, writePresentation,
+import type { HeadingArrival } from '../project-files/RichDocumentEditor';
+import type { DocumentDraft } from '../file-center/convert';
+import { appendDocumentDraft } from '../file-center/document-draft';
+import { defaultLayout, documentLinkTarget, withDocumentLayout, sameDocumentFormat, readPresentation, rebaseDocumentFormat, writePresentation,
   writeOfficeBlock, type OfficeBlock, type DocumentFormat } from '@ai-xiutu/contracts';
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
@@ -1149,7 +1152,10 @@ export function DocumentsView({
   const [livePending, setLivePending] = useState(false);
   const [autoSave, setAutoSave] = useState(false);
   const [reference, setReference] = useState<{ id: string; version: number } | null>(null);
-  const [jumpHeading, setJumpHeading] = useState<string | undefined>();
+  const [jumpHeading, setJumpHeading] = useState<HeadingArrival>();
+  const [linkTrail, setLinkTrail] = useState<{ from: string; to: string }[]>([]);
+  const linkRequest = useRef(0);
+  const followingLink = useRef(false);
   const live = !!selected && selected.id === liveId;
   const [creating, setCreating] = useState(false);
   const [mobileList, setMobileList] = useState(true);
@@ -1240,6 +1246,9 @@ export function DocumentsView({
     setLivePending(false);
     setAutoSave(false);
     setReference(null);
+    setFileCenter(false);
+    setJumpHeading(undefined);
+    setLinkTrail([]);
     setCreating(false);
     setMobileList(true);
     setDocs([]);
@@ -1449,6 +1458,7 @@ export function DocumentsView({
     }
     setSelected(doc);
     setLiveId(null);
+    setJumpHeading(undefined);
     setCreating(!doc);
     setMobileList(false);
     setTitle(next.title);
@@ -1618,9 +1628,11 @@ export function DocumentsView({
   }
   // Internal `doc:` links resolve only against this project's scoped document list.
   async function openLinkedDocument(id: string, heading?: string) {
+    if (followingLink.current) return;
+    const arrival = heading ? { address: heading, request: ++linkRequest.current } : undefined;
     if (selected?.id === id) {
-      setJumpHeading(undefined);
-      queueMicrotask(() => setJumpHeading(heading));
+      if (arrival) setShowFormatting(true);
+      setJumpHeading(arrival);
       return;
     }
     const doc = docs.find((item) => item.id === id);
@@ -1628,18 +1640,39 @@ export function DocumentsView({
       setError('链接的文档不存在，或你没有访问权限。');
       return;
     }
-    setJumpHeading(undefined);
-    if (await choose(doc)) setJumpHeading(heading);
+    followingLink.current = true;
+    try {
+      if (!await choose(doc) || activeOwner.current !== ownerKey) return;
+      if (selected) setLinkTrail((trail) => [...trail.slice(-19), { from: selected.id, to: id }]);
+      if (arrival) setShowFormatting(true);
+      setJumpHeading(arrival);
+    } finally {
+      followingLink.current = false;
+    }
   }
   const backlinks = selected
-    ? docs.filter((doc) => doc.id !== selected.id && !!doc.formatting && JSON.stringify(doc.formatting).includes('"doc:' + selected.id))
+    ? docs.filter((doc) => doc.id !== selected.id && doc.formatting?.paragraphs.some((p) => p.runs.some((run) => {
+        const link = run.link && documentLinkTarget(run.link);
+        return link && link.kind === 'document' && link.id === selected.id;
+      })))
     : [];
-  const linkTargets = docs.filter((doc) => doc.id !== selected?.id).map((doc) => ({ id: doc.id, title: doc.title }));
+  const linkTargets = docs.filter((doc) => doc.id !== selected?.id);
+  const previousLink = linkTrail.at(-1);
+  const linkBack = previousLink && previousLink.to === selected?.id ? docs.find((doc) => doc.id === previousLink.from) : undefined;
   function insertOfficeBlock(block: OfficeBlock) {
     const current = currentDraft.current;
     const body = current.body + (current.body ? '\n\n' : '') + writeOfficeBlock(block) + '\n';
     if (!updateDraft({ ...current, body, formatting: rebaseDocumentFormat(current.body, body, current.formatting) })) return false;
     setShowFormatting(true);
+    return true;
+  }
+  function appendFile(draft: DocumentDraft) {
+    if (!canEdit || !actorId || live || saveLock.current || pendingSave || activeOwner.current !== ownerKey ||
+      documentScope.current.selectedId !== selected?.id || (!selected && !creating)) return false;
+    const current = currentDraft.current;
+    const combined = appendDocumentDraft(current, draft);
+    if (!combined || !updateDraft({ ...current, ...combined })) return false;
+    if (combined.formatting?.paragraphs.length) setShowFormatting(true);
     return true;
   }
   if (!actorId || renderedOwner !== ownerKey)
@@ -1796,10 +1829,11 @@ export function DocumentsView({
             {t('打开文件')}
           </button>
           {fileCenter && (
-            <Suspense fallback={null}>
+            <Suspense fallback={<FeatureSkeleton profile="documents" label={t('正在打开文件中心')} />}>
               <FileCenter
                 onClose={() => setFileCenter(false)}
                 onEditImage={canEdit ? onEditImage : undefined}
+                onAppend={canEdit && !live && !presentation && !projectSheet && (selected || creating) ? appendFile : undefined}
                 onImport={canEdit ? async (draft) => {
                   const ok = await choose(null, { title: draft.title, body: draft.body, ...(draft.formatting ? { formatting: draft.formatting } : {}) });
                   if (ok) setFileCenter(false);
@@ -1880,6 +1914,9 @@ export function DocumentsView({
               >
                 <ArrowLeft size={16} /> {t('文档列表')}
               </button>
+              <button type="button" className="text-button document-open-files-compact" onClick={() => setFileCenter(true)}>
+                <FolderOpen size={16} aria-hidden /> {t('打开文件')}
+              </button>
               <FileText size={16} />
               <span>{selected ? t('版本 {v0}', { v0: selected.version }) : t('新建文档')}</span>
               {selected && canEdit && !live && (
@@ -1944,6 +1981,10 @@ export function DocumentsView({
               maxLength={120}
               required
             />
+            {linkBack && <button type="button" className="text-button document-link-back" disabled={busy || livePending}
+              onClick={() => void choose(linkBack).then((ok) => { if (ok) setLinkTrail((trail) => trail.slice(0, -1)); })}>
+              <ArrowLeft size={15} aria-hidden />{t('返回 {v0}', { v0: linkBack.title })}
+            </button>}
             {backlinks.length > 0 && (
               <nav className="document-backlinks" aria-label={t('反向链接')}>
                 <span>{t('{v0} 份文档链接到这里', { v0: backlinks.length })}</span>
@@ -1954,7 +1995,7 @@ export function DocumentsView({
             )}
             {live && selected ? <Suspense fallback={<Busy label={t('正在连接共编')} />}>
               <LiveDocumentEditor key={ownerKey + selected.id} document={selected} actorId={actorId} projectId={project.id}
-                sources={docs} onReference={openReference} onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)}
+                sources={docs} onReference={openReference} onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)} focusHeading={jumpHeading}
                 readOnly={!canEdit} onCloud={updateLiveDocument} onPending={setLivePending}
                 onClose={recovery => {
                   if (recovery && !updateDraft({ ...recovery, title: currentDraft.current.title })) return false;
@@ -1980,6 +2021,7 @@ export function DocumentsView({
                 documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} />}
               <DocumentComposer key={editorSession} body={body} title={title} formatting={formatting}
                 onReference={openReference}
+                onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)}
                 readOnly={!canEdit || pending === 'read'}
                 onChange={(value, nextFormat) => updateDraft({ title: currentDraft.current.title, body:value, formatting:nextFormat })}
                 onRich={!showFormatting && !formatting?.paragraphs.length && !projectSheet ? () => setShowFormatting(true) : undefined}
