@@ -1196,3 +1196,24 @@
 }
 .ai-photo-workflows select { min-inline-size: 0; max-inline-size: 100%; }
 .ai-photo-workflows p { margin: .35rem 0; }
+.assistant-inline-search {
+  display: flex; align-items: center; gap: 8px; margin-block: 0 7px;
+  padding-inline: 9px 4px; border-radius: 12px; color: var(--accent-ink);
+  background: var(--accent-soft); animation: assistant-search-enter 150ms var(--ease-enter, ease) both;
+}
+.assistant-inline-search input {
+  flex: 1; min-width: 0; width: 100%; height: 38px; padding: 0;
+  color: var(--ink); border: 0; box-shadow: none; outline: 0; background: transparent;
+}
+.assistant-inline-search:focus-within { background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface)); }
+.assistant-settings-scope { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.assistant-settings-scope > span { min-width: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; color: var(--muted); }
+.assistant-dictation[aria-pressed='true'] { color: var(--accent-ink); background: var(--accent-soft); }
+.assistant-reference-prompt .comment-dictation-error {
+  position: absolute; bottom: calc(100% + 5px); inset-inline-end: 0; z-index: 4;
+  max-width: min(100%, 360px); padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--surface-raised); color: var(--ink);
+}
+.assistant-reference-prompt .comment-dictation-error > button { display: block; }
+@keyframes assistant-search-enter { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .assistant-inline-search { animation: none; } }

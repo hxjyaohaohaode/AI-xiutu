@@ -253,6 +253,22 @@
   display: block;
 }
 .drawing-modal .drawing-surface { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; margin: 0; overflow: hidden; }
+.drawing-modal .drawing-surface[data-grid] canvas {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.drawing-modal .drawing-layers {
+  position: absolute; inset: min(115px, 42%) 10px 60px auto; z-index: 3; width: min(220px, 58vw);
+  overflow: auto; overscroll-behavior: contain; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-raised); box-shadow: var(--shadow-md); padding: 6px;
+}
+.drawing-layers ol { display: grid; gap: 3px; padding: 0; margin: 0; list-style: none; }
+.drawing-layers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px; }
+.drawing-layers li > button:first-child {
+  text-align: start; border: 0; background: transparent; border-radius: 7px;
+  color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.drawing-layers li > button[aria-pressed='true'] { background: var(--accent-soft); }
 .drawing-modal .modal-header { position: absolute; inset: 7px 7px auto auto; z-index: 5; padding: 0; }
 .drawing-modal .modal-header .icon-button { background: var(--surface); }
 .drawing-modal .drawing-tool-area {

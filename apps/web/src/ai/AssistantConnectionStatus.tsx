@@ -7,6 +7,7 @@ export interface AssistantConnection {
   state: 'unconfigured' | 'not_checked' | 'reachable' | 'unreachable' | 'catalog_denied' | 'provider_error';
   httpStatus: number | null;
   checkedAt: string | null;
+  lastReachableAt?: string | null;
   retryAfterMs: number;
   stale: boolean;
 }
@@ -29,7 +30,7 @@ export function AssistantConnectionStatus({ initial }: { initial: AssistantConne
       setChecking(true);
       let interval = 5_000;
       try {
-        const current = await withRequestDeadline(controller.signal, 6_000, (signal) =>
+        const current = await withRequestDeadline(controller.signal, 9_000, (signal) =>
           api<AssistantConnection>('/assistant/connection', { signal, cache: 'no-store' }));
         if (controller.signal.aborted) return;
         setValue(current);
@@ -44,25 +45,27 @@ export function AssistantConnectionStatus({ initial }: { initial: AssistantConne
           canCheckAt = Date.now() + interval;
           setCooldown(interval > 0);
           window.clearTimeout(timer);
-          timer = window.setTimeout(() => setCooldown(false), interval);
+          timer = window.setTimeout(() => {
+            setCooldown(false);
+            timer = window.setTimeout(refresh, 1500);
+          }, Math.min(300_000, Math.max(5000, interval + 250)));
         }
       }
     }
     const refresh = () => { void check(); };
     retry.current = refresh;
     refresh();
-    const polling = window.setInterval(refresh, 60_000);
     window.addEventListener('online', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       controller.abort();
-      window.clearInterval(polling);
       window.clearTimeout(timer);
       window.removeEventListener('online', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [initial.enabled]);
   if (!initial.enabled) return null;
+  if (!failed && value.state === 'reachable') return <span data-assistant-connection="reachable" hidden />;
   const label = failed ? '暂时无法读取模型连接状态'
     : value.state === 'reachable' ? '已连接 OpenAI 模型目录'
     : value.state === 'unreachable' ? '服务器暂时连不上 OpenAI'

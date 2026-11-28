@@ -1,5 +1,12 @@
 # 智能体运行时与办公编辑：对标调研与采纳记录（2026-11-28）
 
+## 工作区批注复查
+
+- ChatGPT 用麦克风把录音变成可继续编辑的草稿，实时对话有单独的入口。Codex 用运行 ID 请求中断，并等待服务端报告终态。映间的编辑区采用同一路径，听写结果保留在输入框，主按钮按草稿和执行状态切换，暂停请求沿用服务端运行回执。[ChatGPT 听写](https://help.openai.com/en/articles/12168547-voice-dictation-faq) · [语音对话](https://help.openai.com/en/articles/20001274-chatgpt-voice) · [Codex app server](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)
+- DeepSeek Harness 通过插件扩展工具和会话能力，Claude Code 将项目规则、个人规则和运行权限分别管理。工作台设置明确标出当前会话和个人默认值，公开检索保留独立的实际查询授权。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md) · [Claude Code 记忆](https://code.claude.com/docs/en/memory) · [Claude Code 权限](https://code.claude.com/docs/en/permissions)
+- Google Docs 提供模板与文档内导航，WPS 使用可跳转的标题层级。PowerPoint 与 Canva 提供按对象选择和排列的图层入口。新建办公文档直接显示排版工具和模板正文。草图图层列表纳入选择、显隐、顺序和历史操作。[Google Docs 模板](https://support.google.com/docs/answer/148833) · [WPS 导航窗格](https://www.wps.cn/learning/course/detail/id/332155.html) · [PowerPoint 选择窗格](https://support.microsoft.com/en-us/powerpoint/use-the-selection-pane-to-manage-objects-in-documents) · [Canva 图层](https://www.canva.com/en_gb/help/finding-and-arranging-layers/)
+- Google Drive 按文件类型说明预览，ColorOS 17 和 HyperOS 4 的官方材料提供同一相册内的智能编辑参考。本轮让入口先说明原片保存范围，展示部署实测能力后再选择文件。输入焦点和浮层采用短过渡和低干扰反馈。[Google Drive 文件预览](https://support.google.com/drive/answer/37603) · [ColorOS 17](https://www.coloros.com/version/coloros17/) · [HyperOS 4](https://www.mi.com/global/event/2026/hyperos-2026/) · [Apple HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+
 本轮调研用于决定**做什么、按什么方式做**。每项结论都标出来源类型：一手资料（官方工程文章、官方帮助、官方开发者文档）或二手报道。二手报道只用来了解“有这项功能”，不作为实现细节的依据。凡是没有一手资料能确认的功能，这里不写成已对标。
 
 ## 1. 智能体工程（prompt / context / harness / loop）

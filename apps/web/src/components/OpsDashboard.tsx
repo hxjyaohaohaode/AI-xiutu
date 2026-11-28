@@ -2,9 +2,10 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { getLocale, t } from '../i18n';
 import { ChoiceSelect } from './ChoiceSelect';
 import { secureUuid } from '../lib/uuid';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  ArrowUpRight,
   ChartBar,
   UsersThree,
   GearSix,
@@ -18,7 +19,7 @@ import {
   ChatCircleDots,
 } from '@phosphor-icons/react';
 import { api, ApiError, errorMessage, formatDate, jsonRequest, settingsErrorMessage } from '../lib/api';
-import { Busy, IconButton, InlineError } from './Ui';
+import { Busy, IconButton, InlineError, Modal } from './Ui';
 import { StatusMark } from './StatusMark';
 import { CheckControl } from './CheckControl';
 import { SquishSwitch } from './control-motion';
@@ -33,6 +34,8 @@ import { specialistTaskLabels } from '../ai/SpecialistOptions';
 import { QuotaManager } from './QuotaManager';
 import { SupportOps } from './SupportOps';
 import { UsageDashboard } from '../usage/UsageDashboard';
+import { useUsageResource } from '../usage/useUsageResource';
+import { MotionDetails } from '../motion/Presence';
 import { AssistantOpsPanel } from './AssistantOpsPanel';
 import { UnknownJobsPanel } from './UnknownJobsPanel';
 import { opsModelFields, auditLabels } from './ops-model-fields';
@@ -128,6 +131,29 @@ type Overview = {
   pointTotals: Record<string, number>;
   capabilities: Record<string, unknown>;
 };
+const overviewMetrics = {
+  users: '注册用户', spaces: '创作空间', projects: '项目', assets: '素材', artworks: '作品', jobs: 'AI任务',
+} as const;
+type OverviewMetric = keyof typeof overviewMetrics;
+
+function OverviewBreakdown({ metric, close }: { metric: Exclude<OverviewMetric, 'users'>; close: () => void }) {
+  const snapshot = useUsageResource<{ groups: { kind: string; count: number }[] }>(
+    `/ops/overview/breakdown?metric=${metric}`, 'ops-overview', '',
+  );
+  const labels: Record<string, string> = {
+    personal: '个人空间', team: '团队空间', queued: '等待中', running: '执行中', completed: '已完成',
+    failed: '失败', cancelled: '已取消', unknown: '结果待核验',
+  };
+  return <Modal title={t(overviewMetrics[metric])} className="studio-dialog ops-breakdown" onClose={close}>
+    {snapshot.loading && <Busy label={t('正在读取')} />}
+    <InlineError message={snapshot.error} />
+    {snapshot.data?.groups.length ? <dl className="ops-breakdown-rows">
+      {snapshot.data.groups.map(({ kind, count }) => <div key={kind}>
+        <dt>{t(labels[kind] ?? kind)}</dt><dd>{count.toLocaleString(getLocale())}</dd>
+      </div>)}
+    </dl> : snapshot.data && <p className="quiet-copy">{t('暂无记录')}</p>}
+  </Modal>;
+}
 type OpsReadResult =
   | { tab: 'overview'; overview: Overview }
   | { tab: 'users'; users: OpsAccount[]; canManageAccounts: boolean }
@@ -164,6 +190,10 @@ export function OpsDashboard({
   const [busy, setBusy] = useState(false);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<OpsAccount[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const selectedUser = users.find((user) => user.id === selectedUserId);
+  const [accountFormOpen, setAccountFormOpen] = useState(false);
+  const [metric, setMetric] = useState<Exclude<OverviewMetric, 'users'> | null>(null);
   const [canManageAccounts, setCanManageAccounts] = useState(false);
   const [query, setQuery] = useState('');
   const [config, setConfig] = useState<Config | null>(null);
@@ -191,6 +221,7 @@ export function OpsDashboard({
   const [planDraft, setPlanDraft] = useState<Omit<Plan, 'id' | 'version'>>(emptyPlan);
   const [planEditing, setPlanEditing] = useState<Pick<Plan, 'id' | 'version'> | null>(null);
   const [planBenefits, setPlanBenefits] = useState('');
+  const [planFormOpen, setPlanFormOpen] = useState(false);
   const modelForm = useRef<HTMLFormElement>(null);
   const [modelEdit, setModelEdit] = useState<(ModelConfig & { baseId?: string }) | null>(null);
   const modelFields = modelEdit
@@ -363,19 +394,13 @@ export function OpsDashboard({
     field?.reportValidity();
     return false;
   }
-  const countLabels: Record<string, string> = {
-    users: '注册用户',
-    spaces: '创作空间',
-    projects: '项目',
-    assets: '素材',
-    artworks: '作品',
-    jobs: 'AI任务',
-  };
-  const counts = Object.entries(overview?.counts ?? {});
-  const countScale = Math.max(1, ...counts.map(([, value]) => value));
   function selectTab(next: OpsTab) {
     if (next === tab) return;
     logoUploadOwner.current++;
+    setSelectedUserId(null);
+    setMetric(null);
+    setAccountFormOpen(false);
+    setPlanFormOpen(false);
     if (next === 'audit') setAuditPages([null]);
     reader.cancel();
     setLoading(true);
@@ -417,13 +442,15 @@ export function OpsDashboard({
         data-read-state={loading ? 'loading' : readReady ? 'ready' : 'error'}
         aria-busy={loading}
       >
-        <h1 className="sr-only">{t(tabs.find((item) => item.id === tab)?.label ?? '')}</h1>
-        <div className="ops-content-actions">
-          <ThemeSwitch />
-          <IconButton label={t('刷新管理数据')} onClick={() => void load()}>
-            <ArrowClockwise size={21} />
-          </IconButton>
-        </div>
+        <header className="ops-page-heading">
+          <h1>{t(tabs.find((item) => item.id === tab)?.label ?? '')}</h1>
+          <div className="ops-content-actions">
+            <ThemeSwitch />
+            <IconButton label={t('刷新管理数据')} onClick={() => void load()}>
+              <ArrowClockwise size={21} />
+            </IconButton>
+          </div>
+        </header>
         <InlineError message={tab === 'models' && modelEdit ? null : error} />
         {success && (
           <div className="success-note" role="status">
@@ -436,6 +463,7 @@ export function OpsDashboard({
             onSubmit={(event) => {
               event.preventDefault();
               setSuccess('');
+              setSelectedUserId(null);
               void load(query, '已更新搜索结果');
             }}
           >
@@ -469,20 +497,16 @@ export function OpsDashboard({
           <>
             {tab === 'overview' && overview && (
               <>
-                <dl
-                  className="ops-counts"
-                  style={{ '--ops-count-digits': countScale.toLocaleString(getLocale()).length } as CSSProperties}
-                >
-                  {counts.map(([key, value]) => (
-                    <div className="ops-count-row" key={key}>
-                      <dt>{t(countLabels[key] ?? key)}</dt>
-                      <dd>
-                        <meter min={0} max={countScale} value={value} aria-hidden="true" />
-                        <strong>{value.toLocaleString(getLocale())}</strong>
-                      </dd>
-                    </div>
+                <div className="ops-overview-cards">
+                  {(Object.keys(overviewMetrics) as OverviewMetric[]).map((key) => (
+                    <button type="button" key={key} onClick={() => key === 'users' ? selectTab('users') : setMetric(key)}>
+                      <span>{t(overviewMetrics[key])}</span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                      <strong>{overview.counts[key]?.toLocaleString(getLocale()) ?? '—'}</strong>
+                    </button>
                   ))}
-                </dl>
+                </div>
+                {metric && <OverviewBreakdown key={metric} metric={metric} close={() => setMetric(null)} />}
                 <section className="surface ops-section">
                   <h2>{t('服务能力')}</h2>
                   <div className="capability-list">
@@ -512,10 +536,16 @@ export function OpsDashboard({
             {tab === 'users' && (
               <>
                 <div className="surface ops-section">
-                  <h2>{t('用户列表')}</h2>
+                  <div className="section-heading">
+                    <h2>{t('用户列表')}</h2>
+                    <button type="button" className="button button-secondary" onClick={() => {
+                      setReason(''); setError(null); setAccountFormOpen(true);
+                    }}><Plus size={17} />{t('创建待验证用户')}</button>
+                  </div>
                   <div className="ops-user-list">
                     {users.map((user) => (
-                      <div className="ops-user-row" key={user.id}>
+                      <button type="button" className="ops-user-row" key={user.id}
+                        onClick={() => { setReason(''); setError(null); setSelectedUserId(user.id); }}>
                         <div className="comment-avatar">{user.displayName.slice(0, 1)}</div>
                         <div>
                           <strong>{user.displayName}</strong>
@@ -528,37 +558,31 @@ export function OpsDashboard({
                           {t(user.status === 'closed' ? '已注销' : user.status === 'active'
                             ? '正常' : user.status === 'banned' ? '已限制' : '待短信验证')}
                         </span>
-                        <OpsAccountActions
-                          user={user}
-                          canManageAccounts={canManageAccounts}
-                          reason={reason}
-                          disabled={busy}
-                          action={action}
-                        />
-                      </div>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </button>
                     ))}
                   </div>
                   {!users.length && <p className="quiet-copy">{t('没有符合条件的用户。')}</p>}
-                  {reasonField}
-                  <p className="fine-print">
-                    {t('填写操作依据后可限制或恢复普通账号。账号管理员还可以调整运营权限或注销账号。')}
-                  </p>
                 </div>
+                {accountFormOpen && <Modal title={t('创建待验证用户')} profile="detail"
+                  className="studio-dialog ops-side-detail" onClose={() => setAccountFormOpen(false)} canClose={() => !actionPending.current}>
                 <form
-                  className="surface ops-section stack-form"
+                  className="stack-form"
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (!validateReason(e)) return;
                     void action(
-                      () =>
-                        api(
+                      async () => {
+                        await api(
                           '/ops/users',
                           jsonRequest('POST', { phone, displayName: name, reason }),
-                        ),
+                        );
+                        setPhone(''); setName(''); setReason(''); setAccountFormOpen(false);
+                      },
                       t('待验证用户已创建'),
                     );
                   }}
                 >
-                  <h2>{t('创建待验证用户')}</h2>
                   <div className="field-grid">
                     <label>
                       {t('手机号')}
@@ -580,6 +604,8 @@ export function OpsDashboard({
                     </label>
                   </div>
 
+                  {reasonField}
+                  <InlineError message={error} />
                   <button
                     className="button button-secondary"
                     disabled={busy || reason.trim().length < 3}
@@ -587,6 +613,7 @@ export function OpsDashboard({
                     {t('创建邀请账号')}
                   </button>
                 </form>
+                </Modal>}
               </>
             )}
             {tab === 'config' && config && (
@@ -804,9 +831,12 @@ export function OpsDashboard({
                 <section className="surface ops-section">
                   <div className="section-heading">
                     <h2>{t('套餐目录')}</h2>
-                    <button type="button" className="button button-secondary" onClick={() => selectTab('support')}>
-                      {t('管理赞赏码')}
-                    </button>
+                    <div className="ops-heading-actions">
+                      <button type="button" className="text-button" onClick={() => selectTab('support')}>{t('管理赞赏码')}</button>
+                      <button type="button" className="button button-primary" onClick={() => {
+                        setPlanEditing(null); setPlanDraft(emptyPlan); setPlanBenefits(''); setReason(''); setError(null); setPlanFormOpen(true);
+                      }}><Plus size={17} />{t('创建权益套餐')}</button>
+                    </div>
                   </div>
 
                   {plans.map((plan) => (
@@ -830,15 +860,19 @@ export function OpsDashboard({
                         setPlanEditing({ id, version });
                         setPlanDraft({ name, units, priceCents, expiresAfterDays, active, kind, description, benefits });
                         setPlanBenefits(benefits.join('\n'));
+                        setReason(''); setError(null); setPlanFormOpen(true);
                       }}>{t('编辑套餐')}</button>
                     </div>
                   ))}
                   {!plans.length && (
-                    <p className="quiet-copy">{t('还没有套餐，以下方表单创建第一项。')}</p>
+                    <p className="quiet-copy">{t('还没有权益套餐。')}</p>
                   )}
                 </section>
+                {planFormOpen && <Modal title={t(planEditing ? '编辑权益套餐' : '创建权益套餐')}
+                  className="studio-dialog ops-side-detail" profile="detail" canClose={() => !actionPending.current}
+                  onClose={() => setPlanFormOpen(false)}>
                 <form
-                  className="surface ops-section stack-form"
+                  className="stack-form"
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (!validateReason(e)) return;
@@ -850,10 +884,10 @@ export function OpsDashboard({
                       setPlanEditing(null);
                       setPlanDraft(emptyPlan);
                       setPlanBenefits('');
+                      setPlanFormOpen(false);
                     }, t(planEditing ? '套餐新版本已保存' : '套餐目录已创建'));
                   }}
                 >
-                  <h2>{t(planEditing ? '编辑权益套餐' : '创建权益套餐')}</h2>
                   <label>
                     {t('套餐名称')}
                     <input
@@ -892,20 +926,6 @@ export function OpsDashboard({
                         required
                       />
                     </label>
-                    <label>
-                      {t('有效天数（空为不自动到期）')}
-                      <input
-                        type="number"
-                        min="1"
-                        value={planDraft.expiresAfterDays ?? ''}
-                        onChange={(e) =>
-                          setPlanDraft({
-                            ...planDraft,
-                            expiresAfterDays: e.target.value ? Number(e.target.value) : null,
-                          })
-                        }
-                      />
-                    </label>
                   </div>
                   <div className="field-grid">
                     <label>{t('套餐类型')}
@@ -918,26 +938,38 @@ export function OpsDashboard({
                       disabled={busy} label={t('在用户端展示')}
                       onCheckedChange={(active) => setPlanDraft({ ...planDraft, active })} />
                   </div>
-                  <label>{t('套餐说明')}
-                    <textarea rows={2} value={planDraft.description} maxLength={400}
-                      onChange={(e) => setPlanDraft({ ...planDraft, description: e.target.value })} />
-                  </label>
-                  <label>{t('套餐权益（每行一项）')}
-                    <textarea rows={3} value={planBenefits} maxLength={1212}
-                      onChange={(e) => setPlanBenefits(e.target.value)} />
-                  </label>
+                  <MotionDetails className="ops-plan-options">
+                    <summary>{t('有效期与权益说明')}</summary>
+                    <div className="stack-form">
+                      <label>{t('有效天数（空为不自动到期）')}
+                        <input type="number" min={1} max={3650} value={planDraft.expiresAfterDays ?? ''}
+                          onChange={(e) => setPlanDraft({ ...planDraft, expiresAfterDays: e.target.value ? Number(e.target.value) : null })} />
+                      </label>
+                      <label>{t('套餐说明')}
+                        <textarea rows={2} value={planDraft.description} maxLength={400}
+                          onChange={(e) => setPlanDraft({ ...planDraft, description: e.target.value })} />
+                      </label>
+                      <label>{t('套餐权益（每行一项）')}
+                        <textarea rows={3} value={planBenefits} maxLength={1212}
+                          onChange={(e) => setPlanBenefits(e.target.value)} />
+                      </label>
+                    </div>
+                  </MotionDetails>
                   {reasonField}
+                  <InlineError message={error} />
                   <div className="dialog-actions">
                     {planEditing && <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
                       setPlanEditing(null);
                       setPlanDraft(emptyPlan);
                       setPlanBenefits('');
+                      setPlanFormOpen(false);
                     }}>{t('取消编辑')}</button>}
                     <button className="button button-primary" disabled={busy}>
                       {t(planEditing ? '保存套餐' : '创建套餐')}
                     </button>
                   </div>
                 </form>
+                </Modal>}
               </>
             )}
             {tab === 'models' && (
@@ -1381,6 +1413,23 @@ export function OpsDashboard({
             )}
           </>
         ) : null}
+        {tab === 'users' && selectedUser && <Modal title={selectedUser.displayName} profile="detail"
+          subtitle={selectedUser.phoneMasked || undefined} className="studio-dialog ops-side-detail"
+          onClose={() => setSelectedUserId(null)} canClose={() => !actionPending.current}>
+          <div className="stack-form">
+            <div className="ops-account-summary">
+              <span className="soft-tag">{t(selectedUser.managesAccounts ? '账号管理员' : selectedUser.isOperator ? '运营者' : '用户')}</span>
+              <span className="soft-tag">{t(selectedUser.status === 'closed' ? '已注销' : selectedUser.status === 'active' ? '正常'
+                : selectedUser.status === 'banned' ? '已限制' : '待短信验证')}</span>
+            </div>
+            {!selectedUser.managesAccounts && selectedUser.status !== 'closed' &&
+              (!selectedUser.isOperator || canManageAccounts) && reasonField}
+            <InlineError message={error} />
+            {success && <p role="status">{t(success)}</p>}
+            <OpsAccountActions user={selectedUser} canManageAccounts={canManageAccounts}
+              reason={reason} disabled={busy || loading || !readReady} action={action} />
+          </div>
+        </Modal>}
       </main>
     </div>
   );

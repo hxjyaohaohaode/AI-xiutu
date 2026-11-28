@@ -131,6 +131,7 @@ membership; private downloads keep normal asset ACL.
 - `GET /v1/usage?scope=space&spaceId=UUID` requires current membership. Normal callers cannot pass actorId or read a foreign personal wallet.
 - Space reports also accept `memberId=UUID`. Current members can select themselves. Space owners and administrators can select a member's historical usage, including movements recorded before departure. The response adds `filterActorId` when filtered.
 - `GET /v1/ops/usage?spaceId?&actorId?` is operator-only and may aggregate all spaces. It returns billing/model metadata, not prompts/output/images.
+- `GET /v1/ops/openai-usage` requires account administration. It reads the current UTC date and 29 preceding dates from the official organization costs and completions usage endpoints. The response includes `start`, `end`, `checkedAt`, and independent `costs` and `completions` results. Success includes costs by currency and day, and total text requests and tokens. Failure states are `unconfigured`, `permission_required`, `temporarily_unavailable`, and `invalid_response`. The server omits provider project and key identifiers.
 - Shared filters: from/to ISO, bucket day|month, limit1..500 default100, cursor, format json|csv. Default last30days; positive span≤732days.
 
 JSON: `{unit:'credit',timezone:'Asia/Shanghai',scope,range,totals,unknownAmountEntries,series,entries,nextCursor,balance}`.

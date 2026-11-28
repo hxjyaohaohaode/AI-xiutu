@@ -19,6 +19,7 @@ import {
   CaretUp,
   CaretDown,
 } from './ControlGlyph';
+import { Eye, EyeSlash, GridFour, Highlighter, PenNib, Stack } from '@phosphor-icons/react';
 import { downloadBlob, errorMessage } from '../lib/api';
 import { Busy, IconButton, InlineError, Modal } from './Ui';
 import { usePresence } from '../motion/usePresence';
@@ -45,7 +46,7 @@ import {
   type SketchShape,
 } from './sketch-document';
 
-type Tool = 'pencil' | 'erase' | 'select' | 'text' | 'icon' | SketchShape;
+type Tool = 'pencil' | 'pen' | 'marker' | 'erase' | 'select' | 'text' | 'icon' | SketchShape;
 const colors = ['#34372e', '#cd6155', '#d9a52d', '#658764', '#527b9b', '#9474a3'];
 const filledShapes = new Set<Tool>(['rectangle', 'rounded', 'ellipse', 'triangle', 'diamond']);
 const shapeTools = [
@@ -119,6 +120,8 @@ export function DrawingBoard({
   const [symbol, setSymbol] = useState<SketchIcon>('star');
   const [filled, setFilled] = useState(false);
   const [transparent, setTransparent] = useState(false);
+  const [grid, setGrid] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
   const erase = tool === 'erase';
   const selected = selection === null ? null : items[selection];
   const [busy, setBusy] = useState(false);
@@ -235,7 +238,7 @@ export function DrawingBoard({
     );
     if (active.current && !moving.current) paintSketchItem(active.current, context);
     const item = moving.current?.item ?? (tool === 'select' ? selected : null);
-    if (!item || active.current) return;
+    if (!item || item.hidden || active.current) return;
     const box = sketchBounds(context, item);
     context.save();
     context.strokeStyle = '#447bc9';
@@ -266,6 +269,22 @@ export function DrawingBoard({
       x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
       y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)),
     };
+  }
+  function shapePosition(event: PointerEvent<HTMLCanvasElement>, from: SketchPoint, shape: SketchShape) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const at = position(event, bounds);
+    if (!event.shiftKey) return at;
+    const dx = (at.x - from.x) * bounds.width, dy = (at.y - from.y) * bounds.height;
+    if (shape === 'line' || shape === 'arrow') {
+      const step = Math.PI / 4;
+      const angle = Math.round(Math.atan2(dy, dx) / step) * step;
+      const distance = Math.hypot(dx, dy);
+      return { x: from.x + Math.cos(angle) * distance / bounds.width,
+        y: from.y + Math.sin(angle) * distance / bounds.height };
+    }
+    const edge = Math.min(Math.abs(dx), Math.abs(dy));
+    return { x: from.x + Math.sign(dx) * edge / bounds.width,
+      y: from.y + Math.sign(dy) * edge / bounds.height };
   }
   function patchSelected(item: SketchItem) {
     if (selection === null || locked.current || pointer.current !== null) return;
@@ -344,7 +363,7 @@ export function DrawingBoard({
         commitItems(previous.map((value, i) => (i === move.index ? move.item : value)));
     } else if (item?.kind === 'shape') {
       const target = event.currentTarget;
-      item.to = position(event, target.getBoundingClientRect());
+      item.to = shapePosition(event, item.from, item.shape);
       const distance = Math.hypot(
         (item.to.x - item.from.x) * target.width,
         (item.to.y - item.from.y) * target.height,
@@ -478,6 +497,20 @@ export function DrawingBoard({
                 onClick={() => stepHistory(1)}
               >
                 <ArrowClockwise size={20} />
+              </IconButton>
+            </div>
+            <div className="drawing-tools drawing-brushes" role="group" aria-label={t('笔刷')}>
+              <IconButton label={t('压感笔')} aria-pressed={tool === 'pen'} disabled={busy} onClick={() => setTool('pen')}>
+                <PenNib size={19} />
+              </IconButton>
+              <IconButton label={t('荧光笔')} aria-pressed={tool === 'marker'} disabled={busy} onClick={() => setTool('marker')}>
+                <Highlighter size={19} />
+              </IconButton>
+              <IconButton label={t('显示参考网格')} aria-pressed={grid} onClick={() => setGrid(!grid)}>
+                <GridFour size={19} />
+              </IconButton>
+              <IconButton label={t('草图图层')} aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}>
+                <Stack size={19} />
               </IconButton>
             </div>
             <IconButton
@@ -785,6 +818,7 @@ export function DrawingBoard({
         <div
           ref={drawingArea}
           className={`drawing-surface${transparent ? ' transparent-sketch' : ''}`}
+          data-grid={grid || undefined}
         >
           <canvas
             ref={canvas}
@@ -920,8 +954,9 @@ export function DrawingBoard({
               pointer.current = event.pointerId;
               event.currentTarget.setPointerCapture(event.pointerId);
               active.current =
-                tool === 'pencil' || tool === 'erase'
-                  ? { kind: 'stroke', points: [at], color, width, erase }
+                tool === 'pencil' || tool === 'erase' || tool === 'pen' || tool === 'marker'
+                  ? { kind: 'stroke', points: [tool === 'pen' ? { ...at, pressure: event.pointerType === 'pen' ? event.pressure : .6 } : at],
+                    color, width: tool === 'marker' ? width * 2.5 : width, erase, opacity: tool === 'marker' ? .32 : undefined }
                   : { kind: 'shape', shape: tool, from: at, to: at, color, width, fill: filled };
               paintSketchItem(active.current, context);
             }}
@@ -944,7 +979,7 @@ export function DrawingBoard({
                 return;
               }
               if (!item) return;
-              if (item.kind === 'shape') item.to = position(event, bounds);
+              if (item.kind === 'shape') item.to = shapePosition(event, item.from, item.shape);
               if (item.kind === 'stroke') {
                 const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
                 for (const sample of [...samples, event]) {
@@ -955,7 +990,9 @@ export function DrawingBoard({
                   const point = position(sample, bounds),
                     previous = item.points.at(-1)!;
                   if (Math.hypot(point.x - previous.x, point.y - previous.y) >= 0.0008)
-                    item.points.push(point);
+                    item.points.push(previous.pressure === undefined ? point : {
+                      ...point, pressure: sample.pointerType === 'pen' ? sample.pressure : .6,
+                    });
                 }
               }
               const context = canvas.current?.getContext('2d');
@@ -971,6 +1008,26 @@ export function DrawingBoard({
           />
           {textEdit && <SketchTextEditor item={textEdit.item} ref={textField} onDone={finishText}
             onCancel={() => { setTextEdit(null); canvas.current?.focus({ preventScroll: true }); }} />}
+          {layersOpen && <section className="drawing-layers" aria-label={t('草图图层')}>
+            {!items.length && <p>{t('画布上还没有元素。')}</p>}
+            <ol reversed>
+              {items.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => {
+                const label = item.kind === 'text' ? item.text : item.kind === 'image' ? item.name
+                  : item.kind === 'shape' ? t(shapeTools.find(([shape]) => shape === item.shape)![1])
+                  : item.kind === 'icon' ? t(symbolTools.find(([icon]) => icon === item.icon)![1])
+                  : t(item.erase ? '橡皮擦' : '笔触');
+                return <li key={index}>
+                  <button type="button" aria-pressed={selection === index} disabled={busy || !!textEdit}
+                    title={label} onClick={() => selectItem(index, item)}>{label}</button>
+                  <IconButton label={t(item.hidden ? '显示图层 {name}' : '隐藏图层 {name}', { name: label })}
+                    disabled={busy || !!textEdit} onClick={() => commitItems(items.map((layer, i) =>
+                      i === index ? { ...layer, hidden: !item.hidden } : layer))}>
+                    {item.hidden ? <EyeSlash size={17} /> : <Eye size={17} />}
+                  </IconButton>
+                </li>;
+              })}
+            </ol>
+          </section>}
         </div>
         <div className="drawing-actions">
           <button

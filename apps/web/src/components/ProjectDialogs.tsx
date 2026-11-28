@@ -37,11 +37,15 @@ export function NameDialog({
   onSubmit,
   onClose,
   defaultName = '',
+  spaceName,
+  closeOnSuccess = true,
 }: {
   kind: 'project' | 'team' | 'join';
   onSubmit: (name: string) => Promise<void>;
   onClose: () => void;
   defaultName?: string;
+  spaceName?: string;
+  closeOnSuccess?: boolean;
 }) {
   const [value, setValue] = useState(defaultName);
   const [busy, setBusy] = useState(false);
@@ -60,7 +64,7 @@ export function NameDialog({
     setError(null);
     try {
       await onSubmit(value.trim());
-      onClose();
+      if (closeOnSuccess) onClose();
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -71,15 +75,17 @@ export function NameDialog({
   return (
     <Modal
       title={t(titles[kind])}
+      subtitle={spaceName && kind === 'project' ? t('保存到 {v0}', { v0: spaceName }) : undefined}
       onClose={onClose}
       canClose={() => !locked.current}
       className="studio-dialog name-dialog"
     >
       <form className="stack-form" onSubmit={submit} aria-busy={busy}>
-        <label>
-          {kind === 'join' ? t('团队邀请码') : kind === 'team' ? t('团队名称') : t('项目名称')}
+        <label className="floating-field">
+          <span className="floating-field-label">
+            {kind === 'join' ? t('团队邀请码') : kind === 'team' ? t('团队名称') : t('项目名称')}
+          </span>
           <input
-            autoFocus
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={

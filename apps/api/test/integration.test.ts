@@ -578,6 +578,14 @@ test(
             (await call('GET', '/v1/ops/overview', undefined, operator.cookie)).statusCode,
             200,
           );
+          const breakdownPath = '/v1/ops/overview/breakdown?metric=projects';
+          const breakdown = await call('GET', breakdownPath, undefined, operator.cookie);
+          assert.equal(breakdown.statusCode, 200, breakdown.body);
+          assert.ok(breakdown.json().groups.every((row: object) => Object.keys(row).sort().join(',') === 'count,kind'));
+          assert.equal((await call('GET', breakdownPath, undefined, owner.cookie)).statusCode, 403);
+          const externalUsage = await call('GET', '/v1/ops/openai-usage', undefined, operator.cookie);
+          assert.equal(externalUsage.statusCode, 403);
+          assert.equal(externalUsage.json().error.code, 'ACCOUNT_ADMIN_REQUIRED');
           assert.equal(
             (
               await call(

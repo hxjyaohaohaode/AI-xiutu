@@ -539,8 +539,7 @@
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 .assistant-reference-prompt .prompt-bar__field:focus-within {
-  border-color: color-mix(in srgb, var(--focus-ring) 54%, var(--line));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 26%, var(--surface));
 }
 .assistant-reference-prompt .prompt-bar__input,
 .assistant-reference-prompt .prompt-bar__input:focus-visible {

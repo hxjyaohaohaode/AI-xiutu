@@ -38,6 +38,7 @@ import { UsageJob } from './UsageJob';
 import { UsageRiver } from './UsageRiver';
 import { UsageSkeleton } from './UsageSkeleton';
 import { UsageNumber } from './UsageNumber';
+import { OpenAIUsage } from './OpenAIUsage';
 import { usageJobReference, type UsageJobTarget } from './providerBilling';
 import './usage.css';
 import './usage-refinement.css';
@@ -78,6 +79,7 @@ function UsageWorkspace({
   identity,
 }: Props & { identity: string }) {
   useLocale();
+  const [section, setSection] = useState<'summary' | 'ledger' | 'pricing' | 'provider'>('summary');
   const [scope, setScope] = useState<'personal' | 'space'>(
     space?.kind === 'team' ? 'space' : 'personal',
   );
@@ -360,8 +362,17 @@ function UsageWorkspace({
   return (
     <section className="usage-dashboard" aria-label={t('用量与额度历史')}>
       <header className="view-heading usage-heading" data-motion="usage-heading">
-        <h1 className="sr-only">{t('用量与额度')}</h1>
+        <nav className="usage-section-switch" aria-label={t('用量与额度')}>
+          {([
+            ['summary', '用量概览'], ['ledger', '用量明细'], ['pricing', '服务报价'],
+            ...(operator ? [['provider', 'OpenAI 账单'] as const] : []),
+          ] as const).map(([value, label]) => (
+            <button type="button" key={value} className="text-button" aria-pressed={section === value}
+              onClick={() => setSection(value)}>{t(label)}</button>
+          ))}
+        </nav>
         <div className="view-actions usage-actions">
+          {(section === 'summary' || section === 'ledger') && <>
           <button
             type="button"
             className="text-button"
@@ -385,9 +396,12 @@ function UsageWorkspace({
               <DownloadSimple size={17} aria-hidden /> {t('导出CSV')}
             </button>
           )}
+          </>}
         </div>
       </header>
-      <div className="usage-card usage-filter-card" data-motion="usage-filters">
+      {(section === 'summary' || section === 'ledger') && <>
+      <MotionDetails className="usage-card usage-filter-card usage-filter-disclosure">
+        <summary>{t('日期与范围')} <small>{from} — {to} · {t('北京时间')}</small></summary>
         <div className="usage-filters">
           {!operator && (
             <ChoiceSelect<'personal' | 'space'>
@@ -538,7 +552,7 @@ function UsageWorkspace({
         )}
         <InlineError message={t(memberError || operatorError || dateError || '')} />
         <p className="usage-filter-timezone" title={t('日期按北京时间计算，结束日期包含当天。')}>{t('北京时间')}</p>
-      </div>
+      </MotionDetails>
       <InlineError message={t(state.error || exportError || '')} />
       {state.error && (
         <button
@@ -555,7 +569,7 @@ function UsageWorkspace({
         </p>
       )}
       {state.loading && <UsageSkeleton />}
-      {report && (
+      {report && section === 'summary' && (
         <>
           <div className="usage-overview">
             <section className="usage-card usage-wallet" aria-label={t('当前钱包')} title={t('完整钱包余额，不随日期或成员筛选变化。')}>
@@ -654,7 +668,13 @@ function UsageWorkspace({
             bucket={bucket}
             onBucket={setBucket}
           />
-          <UsageRiver series={report.series} range={report.range} />
+          <MotionDetails className="usage-detail-disclosure">
+            <summary>{t('查看构成趋势')}</summary>
+            <UsageRiver series={report.series} range={report.range} />
+          </MotionDetails>
+        </>
+      )}
+      {report && section === 'ledger' && (
           <UsageLedger
             key={requestKey}
             report={report}
@@ -670,9 +690,10 @@ function UsageWorkspace({
               if (reference) setJobDetail({ key: requestKey, target: { kind: 'job', reference } });
             }}
           />
-        </>
       )}
-      <UsagePricing
+      </>}
+      {section === 'pricing' && <>
+        <UsagePricing
         quotes={quotes}
         loading={legacy.loading || assistant.loading}
         errors={[legacy.error, assistant.error].filter((value): value is string => !!value)}
@@ -690,6 +711,8 @@ function UsageWorkspace({
           {t('查看模型公开费率')}
         </button>
       </section>
+      </>}
+      {section === 'provider' && operator && <OpenAIUsage identity={identity} />}
       {jobDetail?.key === requestKey && (
         <UsageJob
           target={jobDetail.target}

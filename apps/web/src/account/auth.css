@@ -202,7 +202,8 @@
 
 .account-auth .auth-field input:focus {
   outline: none;
-  box-shadow: inset 0 -1.5px var(--focus-ring);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface-secondary));
 }
 
 .account-auth .auth-field input[aria-invalid='true'] {

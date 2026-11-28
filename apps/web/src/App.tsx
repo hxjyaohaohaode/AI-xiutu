@@ -1,6 +1,7 @@
 import { uploadProjectPhoto, retainedPhotoDimensions } from './media/upload-photo';
 import { projectCover } from './project-files/cover';
 import { BrandMark } from './components/BrandMark';
+import { ChoiceSelect } from './components/ChoiceSelect';
 import { ThemeSwitch } from './components/ThemeSwitch';
 import { hexRgba, NUMERIC_CONTROLS } from './editor/advanced-model';
 import { ParameterGlyph } from './editor/ParameterGlyph';
@@ -274,6 +275,7 @@ type Dialog =
   | 'copy'
   | 'importSettings'
   | 'mediaImport'
+  | 'mediaImportProject'
   | 'commands'
   | 'photoTrash'
   | 'settings'
@@ -352,6 +354,7 @@ export function App({
   const [mediaImportSelection, setMediaImportSelection] = useState<{
     project: Project; file: File | null; actor: string;
   } | null>(null);
+  const importAfterProject = useRef(false);
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const [referenceSource, setReferenceSource] = useState<'sketch' | 'upload'>('sketch');
   const [initialAIOperation, setInitialAIOperation] = useState<AIOperation>('edit-plan');
@@ -2372,12 +2375,12 @@ export function App({
     const context = projectRequest.current;
     const currentDialog = dialogRef.current;
     try {
-      const destination = project && (!file || ['owner', 'admin', 'editor'].includes(project.role))
+      const destination = project && ['owner', 'admin', 'editor'].includes(project.role)
         ? project : file ? await ensurePersonalCreativeProject() : null;
       if (!sessionFence.isCurrent(owner) || projectRequest.current !== context ||
           dialogRef.current !== currentDialog) return;
       if (destination) showMediaImport(destination, file);
-      else await openCreateProject();
+      else setDialog('mediaImportProject');
     } catch (error) {
       if (sessionFence.isCurrent(owner)) notify(errorMessage(error), 'error');
     }
@@ -2433,11 +2436,13 @@ export function App({
     )
       return;
     saveAfterProject.current = false;
+    importAfterProject.current = dialogRef.current === 'mediaImportProject';
     setDialog('project');
   }
   async function createProject(title: string) {
     if (saveLock.current) throw new Error(t('作品正在保存，请稍等片刻。'));
     if (!spaceId) throw new Error(t('请先选择一个创作空间。'));
+    const startImport = importAfterProject.current;
     const context = ++projectRequest.current;
     editor.cancelPendingLoad();
     setOpening(false);
@@ -2459,7 +2464,10 @@ export function App({
     setRevision(null);
     setSavedRecipe(null);
     setView('editor');
-    if (saveAfterProject.current) {
+    if (startImport) {
+      importAfterProject.current = false;
+      showMediaImport(result.project);
+    } else if (saveAfterProject.current) {
       saveAfterProject.current = false;
       await saveToProject(result.project);
     } else notify(t('项目已创建，打开照片开始创作。'), 'success');
@@ -3293,6 +3301,13 @@ export function App({
                   >
                     <Brand name={brand} logoUrl={brandLogoUrl(config?.brand)} compact />
                   </button>
+                  {currentSpace && (
+                    <button type="button" className="workspace-current-space" onClick={() => setSidebarOpen(true)}
+                      title={currentSpace.name} data-space-kind={currentSpace.kind}>
+                      <span>{t(currentSpace.kind === 'team' ? '团队空间' : '个人空间')}</span>
+                      <strong>{currentSpace.name}</strong>
+                    </button>
+                  )}
                   {view === 'editor' && (artwork || project || editor.file) && (
                     <div className="workspace-project-title">
                       <strong title={artwork?.title ?? project?.title ?? editor.file?.name}>
@@ -4261,6 +4276,25 @@ export function App({
             onClose={closeDialog}
           />
         )}
+        {renderedDialog === 'mediaImportProject' && (
+          <Modal title={t('导入原片')} subtitle={currentSpace?.name} className="studio-dialog" onClose={closeDialog}>
+            <div className="stack-form">
+              <ChoiceSelect value="" ariaLabel={t('原片保存项目')} placeholder={t('选择保存项目')}
+                options={projects.filter((item) => item.spaceId === spaceId && ['owner', 'admin', 'editor'].includes(item.role))
+                  .map((item) => ({ value: item.id, label: item.title }))}
+                onValueChange={(value) => {
+                  const target = projects.find((item) => item.id === value && item.spaceId === spaceId &&
+                    ['owner', 'admin', 'editor'].includes(item.role));
+                  if (target) showMediaImport(target);
+                }} />
+              {currentSpace && ['owner', 'admin', 'editor'].includes(currentSpace.role) && (
+                <button type="button" className="button button-secondary" onClick={() => void openCreateProject()}>
+                  <Plus size={17} />{t('新建项目')}
+                </button>
+              )}
+            </div>
+          </Modal>
+        )}
         {renderedDialog === 'mediaImport' && mediaImportSelection && mediaImportSelection.actor === session.user?.id && (
           <MediaImportDialog
             key={`${mediaImportSelection.actor}:${mediaImportSelection.project.id}`}
@@ -4395,9 +4429,15 @@ export function App({
         {renderedDialog === 'project' && (
           <NameDialog
             kind="project"
+            spaceName={currentSpace?.name}
+            closeOnSuccess={!importAfterProject.current}
             defaultName={editor.file ? boundedTitle(filenameBase(editor.file.name)) : ''}
             onSubmit={createProject}
-            onClose={() => setDialog(pendingImport ? 'importSettings' : null)}
+            onClose={() => {
+              const importing = importAfterProject.current;
+              importAfterProject.current = false;
+              setDialog(importing ? 'mediaImportProject' : pendingImport ? 'importSettings' : null);
+            }}
           />
         )}
         {renderedDialog === 'team' && (

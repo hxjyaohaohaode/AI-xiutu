@@ -52,12 +52,12 @@ export function LibraryNavigation({
       <button
         type="button"
         className="library-original-action"
-        aria-label={t('原片与专业格式')}
-        title={t('原片与专业格式')}
+        aria-label={t('导入原片')}
+        title={t('导入原片，查看支持的格式和文件上限')}
         onClick={onProfessionalImport}
       >
         <FileImage size={17} aria-hidden />
-        <span>{t('原片与专业格式')}</span>
+        <span>{t('导入原片')}</span>
       </button>
       <button
         type="button"

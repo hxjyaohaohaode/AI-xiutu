@@ -17,6 +17,7 @@ import React, {
 } from 'react';
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { Waveform } from '@phosphor-icons/react';
 import {
   ArrowDown01Icon,
   Attachment01Icon,
@@ -77,6 +78,9 @@ export interface PromptBarProps {
   busy?: boolean;
   onSend?: (text: string, detail: PromptBarSendDetail) => void;
   onStop?: () => void;
+  onVoice?: (trigger: HTMLButtonElement) => void;
+  voiceDisabled?: boolean;
+  inputReadOnly?: boolean;
   onAttach?: () => string | string[] | void | Promise<string | string[] | void>;
   onDictate?: () => string | void | Promise<string | void>;
   inputRef?: React.Ref<HTMLTextAreaElement>;
@@ -95,7 +99,7 @@ export interface PromptBarProps {
   sendOnEnter?: boolean;
   stopDisabled?: boolean;
   maxLength?: number;
-  labels?: Partial<{ input: string; sources: string; commands: string; models: string; effort: string; attach: string; chooseModel: string; dictate: string; stop: string; stopping: string; send: string; listening: string; empty: string }>;
+  labels?: Partial<{ input: string; sources: string; commands: string; models: string; effort: string; attach: string; chooseModel: string; dictate: string; stop: string; stopping: string; send: string; voice: string; listening: string; empty: string }>;
   tools?: ReactNode;
   background?: string;
   color?: string;
@@ -251,6 +255,9 @@ const PromptBar: React.FC<PromptBarProps> = ({
   busy = false,
   onSend,
   onStop,
+  onVoice,
+  voiceDisabled,
+  inputReadOnly,
   onAttach,
   onDictate,
   inputRef: externalInput,
@@ -335,8 +342,10 @@ const PromptBar: React.FC<PromptBarProps> = ({
     return [];
   }, [open, query, sources, commands, models]);
   const cursor = Math.min(active, Math.max(0, list.length - 1));
-  const canSend = !disabled && !sendDisabled && (allowEmpty || draft.trim().length > 0 || attachments.length > 0);
-  const armed = busy ? !stopDisabled : canSend;
+  const hasContent = draft.trim().length > 0 || attachments.length > 0;
+  const canSend = !disabled && !sendDisabled && (allowEmpty || hasContent);
+  const voiceAction = !busy && !hasContent && !!onVoice;
+  const armed = busy ? !stopDisabled : voiceAction ? !disabled && !voiceDisabled : canSend;
   const level = efforts[effortIndex] ?? '';
   const maxed = efforts.length > 1 && effortIndex === efforts.length - 1;
 
@@ -839,7 +848,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
           aria-label={labels.input ?? 'Prompt'}
           aria-controls={open ? menuId : undefined}
           aria-activedescendant={open && list.length ? `${menuId}-${cursor}` : undefined}
-          readOnly={disabled}
+          readOnly={disabled || inputReadOnly}
           maxLength={maxLength}
           onChange={e => {
             setDraft(e.target.value);
@@ -954,7 +963,9 @@ const PromptBar: React.FC<PromptBarProps> = ({
           <button
             type="button"
             className="prompt-bar__send"
-            aria-label={busy ? (stopDisabled ? labels.stopping : undefined) ?? labels.stop ?? 'Stop' : labels.send ?? 'Send'}
+            aria-label={busy ? (stopDisabled ? labels.stopping : undefined) ?? labels.stop ?? 'Stop'
+              : voiceAction ? labels.voice ?? 'Voice conversation' : labels.send ?? 'Send'}
+            data-action={busy ? 'stop' : voiceAction ? 'voice' : 'send'}
             disabled={!armed}
             data-armed={armed ? '' : undefined}
             data-pressed={pressed ? '' : undefined}
@@ -963,12 +974,14 @@ const PromptBar: React.FC<PromptBarProps> = ({
             onPointerUp={up}
             onPointerCancel={up}
             onPointerLeave={up}
-            onClick={() => {
+            onClick={(event) => {
               if (busy) latest.current.onStop?.();
+              else if (voiceAction) onVoice?.(event.currentTarget);
               else send();
             }}
           >
-            <SendGlyph busy={busy} morphDuration={morphDuration} squash={squash} tilt={tilt} />
+            {voiceAction ? <Waveform size={20} weight="bold" />
+              : <SendGlyph busy={busy} morphDuration={morphDuration} squash={squash} tilt={tilt} />}
           </button>
         </div>
       </div>

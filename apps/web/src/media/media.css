@@ -323,3 +323,8 @@
     animation: none;
   }
 }
+
+.media-import-purpose { color: var(--muted); margin: 0; }
+.media-import-formats { border-radius: 10px; padding: 8px 12px; background: var(--surface-secondary); }
+.media-import-formats summary { cursor: pointer; min-height: 26px; }
+.media-import-formats p { margin: 5px 0; color: var(--muted); overflow-wrap: anywhere; }

@@ -1376,7 +1376,7 @@ export function DocumentsView({
     setCreating(!draft.base);
     currentDraft.current = { title: draft.title, body: draft.body, formatting: draft.formatting };
     setFormatting(draft.formatting ?? null);
-    setShowFormatting(!!draft.formatting?.paragraphs.length);
+    setShowFormatting(!draft.base || !!draft.formatting?.paragraphs.length);
     setEditorSession(n => n + 1); setSheetSource(false);
     setTitle(draft.title);
     setBody(draft.body);
@@ -1418,7 +1418,7 @@ export function DocumentsView({
     setError(null);
   }
 
-  async function choose(doc: ProjectDocument | null, imported?: { title: string; body: string; formatting?: DocumentFormat | null }) {
+  async function choose(doc: ProjectDocument | null, imported?: DocumentContent, saveImmediately = true) {
     if (saveLock.current || pendingSave || (!doc && !canEdit)) return false;
     if (livePending) {
       setError('共编的本机修改还在同步。请先退出共编并保留草稿，再切换文档。');
@@ -1465,13 +1465,13 @@ export function DocumentsView({
     setBody(next.body);
     currentDraft.current = next;
     setFormatting(next.formatting ?? null);
-    setShowFormatting(!!next.formatting?.paragraphs.length);
+    setShowFormatting(!doc || !!next.formatting?.paragraphs.length);
     setEditorSession(n => n + 1); setSheetSource(false);
     setDraftInEditor(true);
     setDirty(!!imported);
     setError(null);
     setConflict(false);
-    if (imported) await persistCurrentDraft();
+    if (imported && saveImmediately) await persistCurrentDraft();
     return true;
   }
   async function save(event: FormEvent) {
@@ -1809,7 +1809,7 @@ export function DocumentsView({
             </button>
           )}
           {canEdit && (
-            <div className="office-new-files">
+            <div className="office-new-files" aria-label={t('新建文件')}>
               <button type="button" className="text-button" disabled={busy || pendingSave || !!recoveryDraft}
                 onClick={() => void choose(null, { title: t('未命名演示'), body: writePresentation(blankPresentation(t('幻灯片') + ' 1'))! })
                   .then(opened => { if (opened) setAutoSave(true); })}>
@@ -1822,6 +1822,20 @@ export function DocumentsView({
               </button>
             </div>
           )}
+          {canEdit && <ChoiceSelect className="document-template-chooser" ariaLabel={t('从模板新建')}
+            placeholder={t('从模板新建')} value=""
+            disabled={busy || !!pendingSave || !!recoveryDraft}
+            options={[
+              { value: 'brief', label: t('创作简报') },
+              { value: 'meeting', label: t('会议笔记') },
+            ]}
+            onValueChange={(value) => {
+              const headings = value === 'brief' ? ['创作目标', '素材与参考', '交付要求'] : ['讨论事项', '结论', '待办'];
+              void choose(null, {
+                title: t(value === 'brief' ? '创作简报' : '会议笔记'),
+                body: headings.map((heading) => `## ${t(heading)}\n\n`).join('\n'),
+              }, false);
+            }} />}
           {canEdit && <SpreadsheetImport key={ownerKey} disabled={busy || !!pendingSave || !!recoveryDraft}
             onImport={(draft) => choose(null, draft)} />}
           <button type="button" className="text-button document-file-center" onClick={() => setFileCenter(true)}>
@@ -1883,11 +1897,7 @@ export function DocumentsView({
           </ul>
           </div>
           </div>
-          {!loading && !visibleDocs.length && (
-            <p className="quiet-copy">
-              {query ? t('没有找到这份文档。') : t('保存后的创作说明，会出现在这里。')}
-            </p>
-          )}
+          {!loading && query && !visibleDocs.length && <p className="quiet-copy">{t('没有符合条件的文档。')}</p>}
           <button
             className="text-button document-refresh"
             disabled={loading || busy}
@@ -2106,13 +2116,7 @@ export function DocumentsView({
             <EmptyState
               icon={<NotePencil size={34} />}
               title={docs.length ? t('选择文档') : t('创建第一份文档')}
-              description={
-                docs.length
-                  ? t('从列表打开创作说明、参考笔记或作品文案。')
-                  : canEdit
-                    ? t('点击新建文档，记录项目说明与编辑要求。')
-                    : t('团队保存文档后，你可以在这里阅读。')
-              }
+              description={!docs.length && !canEdit ? t('团队保存文档后，你可以在这里阅读。') : undefined}
               action={
                 canEdit && !recoveryDraft ? (
                   <button className="button button-secondary" onClick={() => choose(null)}>

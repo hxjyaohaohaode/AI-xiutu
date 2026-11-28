@@ -69,6 +69,7 @@ export function OpsAccountActions({
           onClick={() => void action(
             () => api(endpoint, jsonRequest('PATCH', {
               status: user.status === 'banned' ? 'active' : 'banned',
+              expectedStatus: user.status,
               reason,
             })),
             t('用户状态已更新'),

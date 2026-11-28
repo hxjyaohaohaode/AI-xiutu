@@ -308,6 +308,10 @@ Just My Socks 的公开服务条款限定个人非商业用途。OpenAI API 支�
 
 代理认证信息只放服务器私密配置，禁止回传前端或写进请求 URL/公开日志。对本地与 Compose 内部服务正确设置 `NO_PROXY`。解码子进程不继承 API 密钥或代理密码；原件解码不应依赖外部网络。
 
+OpenAI 专用出口的健康检查使用 `GET https://api.openai.com/v1/models`。无凭据的 `401` 表示 TLS 与目标 HTTP 均已连通。切换后从 API 和 Worker 环境发出鉴权目录请求，并检查实时接口的 WebSocket `101` 握手。候选代理配置先在受限本地监听上验证。刷新后等待新进程就绪，验证失败时恢复上一份配置。目录探针可以自动重试。付费派发丢失结果时按原回执核验。
+
+组织账单优先使用服务端 `OPENAI_ADMIN_API_KEY`。未配置时，使用当前 OpenAI 项目密钥尝试读取，由 OpenAI 返回实际权限状态。读取操作由平台 API 检查账号管理权限。账单查询共用现有受控 HTTP 出口。[OpenAI 组织用量接口](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage)
+
 ### 8.2 JMS 的当前结论与验收方法
 
 本次按用户说明把站点作为个人项目，微信赞赏为自愿支持。已在本机 v2rayN 核对订阅中的 VLESS/Reality 节点及 HTTP CONNECT 桥。使用 `http://127.0.0.1:10809` 完成同一台机器的私有验收。HTTP 已验证项目模型查询，以及从应用启动的生图、审核和服务点结算。WebSocket 已用同传任务核对回执和服务点。服务器或容器部署时应使用其实际可达的私有桥地址。本机结果无法覆盖目标服务器、各地网络与持续并发。订阅页面的 API 链接用于流量查询，其中含私有服务标识。

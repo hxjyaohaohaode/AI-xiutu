@@ -73,8 +73,8 @@ async function checkFormattedDocument(page, fixture) {
   const editor = page.locator('.document-editor');
   await page.getByRole('complementary',{name:'项目文档列表'}).getByRole('button', { name: '新建文档', exact: true }).click();
   await page.getByLabel('文档标题', { exact: true }).fill(docTitle);
-  await page.getByRole('button', { name: '文字排版', exact: true }).click();
   const rich=editor.locator('.ProseMirror');
+  await rich.waitFor();
   await rich.focus();
   await rich.evaluate((el,value)=>{
     const data=new DataTransfer();

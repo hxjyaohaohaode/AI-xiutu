@@ -75,8 +75,8 @@ try {
       let heicImport;
       if (asset.pq || asset.hlg) {
         const hlg = !!asset.hlg;
-        await page.getByRole('button', { name: '原片与专业格式', exact: true }).click();
-        const importer = page.getByRole('dialog', { name: '保留原件，轻量编辑', exact: true });
+        await page.getByRole('button', { name: '导入原片', exact: true }).click();
+        const importer = page.getByRole('dialog', { name: '导入原片', exact: true });
         const chip = importer.locator('.media-import-limits').getByText(hlg ? /^HEIC \/ HIF HLG/ : /^HEIC PQ/);
         await chip.waitFor();
         const limit = await chip.innerText();

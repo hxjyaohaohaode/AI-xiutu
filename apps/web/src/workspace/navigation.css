@@ -11,6 +11,30 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+.workspace-current-space {
+  display: grid;
+  justify-items: start;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  max-width: 150px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--surface-secondary);
+  color: var(--ink);
+  text-align: start;
+}
+.workspace-current-space[data-space-kind='team'] { background: var(--accent-soft); }
+.workspace-current-space > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace-current-space > span { color: var(--muted); font-size: 10px; }
+.workspace-current-space > strong { font-size: 12px; font-weight: 620; }
+.sidebar-project-scope { min-width: 0; display: grid; gap: 4px; }
+.sidebar-project-scope strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+@media (max-width: 660px) {
+  .workspace-current-space { max-width: clamp(69px, 21vw, 110px); padding-inline: 7px; }
+  .studio-workspace .workspace-identity:has(.workspace-current-space) .workspace-project-title { display: none; }
+}
 .studio-workspace .workspace-project-title {
   display: flex;
   align-items: center;

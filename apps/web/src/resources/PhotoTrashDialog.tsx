@@ -186,17 +186,19 @@ export function PhotoTrashDialog({
           {t('重试')}
         </button>
       )}
-      {loading && !rows.length ? <Busy label={t('正在读取回收站')} /> : null}
+      {loading && !rows.length ? <div className="photo-trash-empty"><Busy label={t('正在读取回收站')} /></div> : null}
       {!loading && !rows.length && !localError && !cloudError && (
-        <EmptyState icon={<Trash size={26} />} title={t('回收站为空')} />
+        <div className="photo-trash-empty">
+          <EmptyState icon={<Trash size={24} />} title={t('回收站为空')} />
+        </div>
       )}
       {!!rows.length && (
-        <ul className="photo-trash-list">
+        <ul className="photo-trash-list photo-trash-rows">
           {rows.map((row) => (
             <li key={row.id}>
               {row.kind === 'local' ? <LocalThumbnail file={row.photo.file} />
                 : <AssetThumbnail src={row.photo.thumbnailUrl ?? null} />}
-              <div>
+              <div className="trash-card-summary">
                 <strong>{row.kind === 'local' ? row.photo.file.name : row.photo.title}</strong>
                 <small>{row.kind === 'local' ? t('本机照片') : row.photo.projectTitle + ' · ' +
                   t(row.photo.kind === 'artwork' ? '作品' : '原图')}</small>
@@ -217,7 +219,7 @@ export function PhotoTrashDialog({
         </ul>
       )}
       {cloud.nextCursor && (
-        <button type="button" className="button button-secondary" disabled={loading || loadingMore || !!pending}
+        <button type="button" className="button button-secondary photo-trash-more" disabled={loading || loadingMore || !!pending}
           onClick={() => void loadMore()}>
           {loadingMore ? <Busy /> : t('载入更多')}
         </button>

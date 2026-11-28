@@ -80,6 +80,7 @@ import { StudioGlyph } from '../components/StudioGlyph';
 import { ThemeContext } from '../components/ThemeSwitch';
 import { ChoiceSelect } from '../components/ChoiceSelect';
 import PromptBar from '../components/react-bits/PromptBar';
+import { CommentDictation } from '../collaboration/CommentDictation';
 import { DraftAttachmentCard, visualAttachmentLabel } from './DraftAttachmentCard';
 import { AssistantActivity, ExecutionStatus } from './ExecutionStatus';
 import VoicePill from '../components/react-bits/VoicePill';
@@ -402,6 +403,11 @@ export function LiveAssistant(props: LiveAssistantProps) {
   const [prompt, setPrompt] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<StatusMessage>('');
+  const [dictating, setDictating] = useState(false);
+  const [dictationPreview, setDictationPreview] = useState('');
+  const [publicQueryOpen, setPublicQueryOpen] = useState(false);
+  const withDictation = (draft: string, transcript: string) =>
+    (draft.trim() ? `${draft.trimEnd()}\n${transcript}` : transcript).slice(0, 4000);
   const [submissionReady, setSubmissionReady] = useState(false),
     [pendingSubmission, setPendingSubmission] = useState<AssistantSubmission | null>(null);
   const actor = useRef(actorId),
@@ -1230,12 +1236,13 @@ export function LiveAssistant(props: LiveAssistantProps) {
     creativeBrief: creative.brief,
   };
   const publicSearchInput = useRef<HTMLInputElement>(null);
+  const inlineSearchInput = useRef<HTMLInputElement>(null);
   function openPublicSearch() {
     setMode('text');
     setAllowWebSearch(true);
-    setSharedRangeOpen(true);
-    setOverlay('settings');
-    requestAnimationFrame(() => publicSearchInput.current?.focus());
+    if (!publicQuery && prompt.trim().length <= 240) setPublicQuery(prompt.trim());
+    setPublicQueryOpen(true);
+    requestAnimationFrame(() => inlineSearchInput.current?.focus());
   }
   async function authorize() {
     if (!project || !selected) throw new Error('请先选择项目和思考模型');
@@ -1747,6 +1754,7 @@ export function LiveAssistant(props: LiveAssistantProps) {
     // or an asynchronous receipt can place feedback in the reading area.
     setComposerExpanded(false);
     if (
+      dictating ||
       requests.current.busy ||
       submission.current ||
       !submissionReady ||
@@ -3001,14 +3009,6 @@ export function LiveAssistant(props: LiveAssistantProps) {
             <GearSix size={18} />
           </IconButton>
           <IconButton
-            className="ai-compact-action ai-compact-voice"
-            label={t('打开实时语音')}
-            disabled={!isLoggedIn || busy}
-            onClick={(event) => showVoice(event.currentTarget)}
-          >
-            <Microphone size={18} />
-          </IconButton>
-          <IconButton
             className="ai-compact-action ai-compose-expand"
             label={composerExpanded ? compactCopy.collapseComposer : compactCopy.expandComposer}
             aria-expanded={composerExpanded}
@@ -3244,9 +3244,33 @@ export function LiveAssistant(props: LiveAssistantProps) {
             onSchemaValid={(valid) => setInvalidSchemaModel(valid ? null : modelId)}
             onClose={() => setModelOptionsOpen(false)}
           />}
+          {publicQueryOpen && selected?.webSearch && allowWebSearch && !inCall && (
+            <div className="assistant-inline-search">
+              <MagnifyingGlass size={17} aria-hidden="true" />
+              <input ref={inlineSearchInput} aria-label={t('公开检索查询词')}
+                placeholder={t('填写可公开的查询词')}
+                value={publicQuery} maxLength={240} disabled={busy || submissionBlocked}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  if (!prompt.trim()) setPrompt(publicQuery);
+                  composerInput.current?.focus();
+                }}
+                onChange={(event) => setPublicQuery(event.target.value)} />
+              <IconButton label={t('取消公开检索')} disabled={busy || submissionBlocked} onClick={() => {
+                setPublicQueryOpen(false);
+                setAllowWebSearch(false);
+                setPublicQuery('');
+                setSecondPublicQuery('');
+                setPublicImages(false);
+                composerInput.current?.focus();
+              }}><X size={16} /></IconButton>
+            </div>
+          )}
           <PromptBar className="assistant-reference-prompt" width={1200} inputRef={composerInput}
             placeholder={inCall ? t('补充通话要求…') : t('问点什么，或告诉我想怎么修图…')}
-            value={prompt} onValueChange={setPrompt} maxLength={4000}
+            value={dictationPreview ? withDictation(prompt, dictationPreview) : prompt}
+            onValueChange={setPrompt} inputReadOnly={dictating} maxLength={4000}
             inlineModelConfiguration
             modelKey={modelId} onModelChange={chooseComposerModel}
             onMenuChange={(menu) => { if (menu) setModelOptionsOpen(false); }}
@@ -3264,13 +3288,15 @@ export function LiveAssistant(props: LiveAssistantProps) {
               { key: 'history', name: '/' + t('会话记录'), action: () => setOverlay('history') },
             ]}
             disabled={!isLoggedIn || !!pendingSubmission || !submissionReady}
-            modelDisabled={busy || inCall || grant?.mode === 'auto'} sendDisabled={!canSend || needsSearchQuery}
-            busy={!!activeTurn} stopDisabled={!!activeTurn?.stopping}
+            modelDisabled={busy || inCall || grant?.mode === 'auto'} sendDisabled={!canSend || needsSearchQuery || dictating}
+            busy={!!activeTurn || submittingTurn} stopDisabled={!activeTurn || !!activeTurn.stopping}
+            onVoice={showVoice} voiceDisabled={busy || dictating}
             onSend={() => { setModelOptionsOpen(false); void submit(); }} onStop={() => void stopActiveTurn()}
             labels={{ input: t('向智能体描述修改需求'), attach: t('共享画面与参考素材'),
               chooseModel: t('选择助手模型与执行方式'), models: t('选择模型'),
               sources: t('共享画面与参考素材'), commands: t('助手操作'), empty: t('没有匹配的选项'),
-              send: t('发送协作请求'), stop: t('停止本轮执行'), stopping: t('正在核对停止结果') }}
+              send: t('发送协作请求'), voice: t(inCall ? '返回实时通话' : '打开实时语音'),
+              stop: t('停止本轮执行'), stopping: t(activeTurn ? '正在核对停止结果' : '正在提交请求') }}
             sources={[
                 {
                   key: 'reference', name: t('参考图'),
@@ -3281,6 +3307,11 @@ export function LiveAssistant(props: LiveAssistantProps) {
                     setOverlay('settings');
                   },
                 },
+                ...(selected?.webSearch && !inCall ? [{
+                  key: 'search', name: t('联网搜索'), icon: <MagnifyingGlass size={17} />,
+                  description: t('只发送可公开的查询词'), disabled: busy || submissionBlocked,
+                  action: openPublicSearch,
+                }] : []),
                 ...(!busy && !submissionBlocked && artwork && selected?.imageInput &&
                   callState !== 'connecting' && callState !== 'closing' ? [{
                   key: 'canvas', name: t('当前预览'),
@@ -3295,22 +3326,14 @@ export function LiveAssistant(props: LiveAssistantProps) {
                 onClick={() => setModelOptionsOpen((open) => !open)}>
                 <SlidersHorizontal size={17} />
               </IconButton>}
-            tools={<>
-              {selected?.webSearch && !inCall && <IconButton
-                className="prompt-bar__tool"
-                label={t('联网搜索')}
-                aria-pressed={allowWebSearch}
-                disabled={busy || submissionBlocked}
-                onClick={openPublicSearch}
-              ><MagnifyingGlass size={17} /></IconButton>}
-              <VoicePill className="assistant-voice-pill" size={34} reactive="external"
-              background={inCall ? 'var(--accent-soft)' : 'transparent'} accentColor="var(--accent-ink)" iconColor="var(--muted)"
-              externalDisplay={inCall} externalActive={callState === 'active' && !muted}
-              externalStream={client.current?.microphoneStream} elapsed={elapsed}
-              slideToCancel={false} disabled={!isLoggedIn || busy} ariaLabel={t(inCall ? '返回实时通话' : '打开实时语音')}
-              onAction={(trigger) => showVoice(trigger)} />
-            </>} />
-          {needsSearchQuery && <button type="button" className="text-button" onClick={openPublicSearch}>
+            tools={<CommentDictation key={`${requestScope}:${conversationId ?? ''}`} className="prompt-bar__tool assistant-dictation"
+              disabled={!isLoggedIn || busy || submissionBlocked || inCall || voiceVisible || props.visible === false || !!overlay}
+              onPreview={setDictationPreview} onActiveChange={setDictating}
+              onText={(text) => {
+                setPrompt((draft) => withDictation(draft, text));
+                composerInput.current?.focus({ preventScroll: true });
+              }} />} />
+          {needsSearchQuery && !publicQueryOpen && <button type="button" className="text-button" onClick={openPublicSearch}>
             {t('请先填写公开检索查询词')}
           </button>}
         </form>
@@ -3341,8 +3364,10 @@ export function LiveAssistant(props: LiveAssistantProps) {
       >
         <div className="ai-options-content">
           <PanelSettings onClose={() => setOverlay(null)} />
-          {props.onAssistantPreferences && <button className="text-button assistant-personal-link" type="button"
-            disabled={inCall || busy} onClick={props.onAssistantPreferences}>{t('在个人中心设置助手默认值')} <ArrowRight size={16} /></button>}
+          <div className="assistant-settings-scope">
+            <strong>{t('当前会话')}</strong>
+            {project && <span title={project.title}>{project.title}</span>}
+          </div>
           <RubberSegment
             label={t('交流方式')}
             className="assistant-mode"
@@ -3401,6 +3426,8 @@ export function LiveAssistant(props: LiveAssistantProps) {
               </p>
             )}
           </div>
+          {props.onAssistantPreferences && <button className="text-button assistant-personal-link" type="button"
+            disabled={inCall || busy} onClick={props.onAssistantPreferences}>{t('个人默认设置')} <ArrowRight size={16} /></button>}
           <CreativeControls
             value={creative}
             onChange={setCreative}

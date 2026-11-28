@@ -55,7 +55,6 @@
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .auth-code-slots:focus-within .auth-code-cells > span[data-next] {
-  border-color: var(--focus-ring);
   background: var(--accent-soft);
 }
 .auth-code-slots[data-invalid='true'] .auth-code-cells > span {
@@ -71,7 +70,8 @@
     transform: translateY(3px) scale(.9);
   }
 }
-.account-auth .auth-code-field .auth-code-slots > input[data-testid='auth-code'] {
+.account-auth .auth-code-field .auth-code-slots > input[data-testid='auth-code'],
+.account-auth .auth-code-field .auth-code-slots > input[data-testid='auth-code']:focus {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -79,6 +79,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  outline: none;
   color: transparent;
   caret-color: transparent;
   -webkit-text-fill-color: transparent;
@@ -87,6 +88,52 @@
 }
 .account-auth .auth-code-slots > input::placeholder {
   color: transparent;
+}
+
+.floating-field {
+  position: relative;
+  min-width: 0;
+}
+
+:is(.account-auth .auth-field.floating-field, .studio-dialog .stack-form .floating-field) input {
+  box-sizing: border-box;
+  min-height: 54px;
+  padding-top: 23px;
+  padding-bottom: 7px;
+}
+
+.floating-field > :is(label, .floating-field-label) {
+  position: absolute;
+  z-index: 1;
+  top: 17px;
+  inset-inline-start: 13px;
+  max-width: calc(100% - 52px);
+  color: var(--muted);
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform var(--duration-fast, 150ms) ease, color var(--duration-fast, 150ms) ease;
+}
+
+.floating-field:has(input:focus, input:not(:placeholder-shown)) > :is(label, .floating-field-label) {
+  transform: translateY(-10px) scale(.84);
+  color: var(--accent-ink);
+}
+
+.floating-field input:not(:focus)::placeholder {
+  color: transparent;
+}
+
+:is(.studio-dialog, .content-view, .ops-content) .stack-form
+  :is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='tel'], input[type='url'], input[type='password'], input[type='number'], textarea):focus {
+  outline: none;
+  border-color: var(--line);
+  border-radius: var(--radius-control, 9px);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--accent-soft) 44%, var(--surface-secondary));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-field > :is(label, .floating-field-label) { transition: none; }
 }
 .account-page.account-auth .auth-methods.rubber-segment,
 .account-auth .auth-methods.rubber-segment {
