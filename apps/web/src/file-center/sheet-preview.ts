@@ -106,7 +106,7 @@ export async function readSheetBlob(name: string, blob: Blob) {
     const parts: Record<string, Uint8Array> = Object.create(null);
     let total = 0;
     for (const item of items) {
-      if (!/^(?:\[Content_Types\]\.xml|_rels\/\.rels|xl\/(?:workbook|styles|sharedStrings)\.(?:xml|bin)|xl\/_rels\/workbook\.(?:xml|bin)\.rels|xl\/worksheets\/[^/]+\.(?:xml|bin)|xl\/theme\/[^/]+\.xml)$/.test(item.path)) continue;
+      if (!/^(?:\[Content_Types\]\.xml|_rels\/\.rels|xl\/(?:workbook|styles|sharedStrings|metadata|calcChain)\.(?:xml|bin)|xl\/_rels\/workbook\.(?:xml|bin)\.rels|xl\/worksheets\/[^/]+\.(?:xml|bin)|xl\/theme\/[^/]+\.xml)$/.test(item.path)) continue;
       if (item.unavailable || Object.hasOwn(parts, item.path) || total + item.size > sheetByteBudget)
         throw new Error('工作簿的数据部件无法读取或超过 64 MiB，请拆分工作表后打开。');
       parts[item.path] = new Uint8Array(await (await item.blob()).arrayBuffer());

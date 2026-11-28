@@ -246,6 +246,6 @@
 }
 .documents-view .document-link-back { align-self: start; }
 .documents-view .document-open-files-compact { display: none; }
-@media (max-width: 760px) {
+@media (width < 760px) {
   .documents-view .document-open-files-compact { display: inline-flex; }
 }

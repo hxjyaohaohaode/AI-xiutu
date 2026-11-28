@@ -22,7 +22,7 @@ import { readGzip, readRar, readTar, readTarGz, readZip, safeEntryPath } from '.
 import { rarError, runRarOperation, type RarRunner } from '../src/file-center/rar-reader';
 import { imageInfo, readExif } from '../src/file-center/image-info';
 import { categoryOf, extensionOf } from '../src/file-center/kinds';
-import { columnName, rangeCsv, readSheets } from '../src/file-center/sheet-preview';
+import { columnName, rangeCsv, readSheetBlob, readSheets } from '../src/file-center/sheet-preview';
 import { mergeDocuments, zipSelection } from '../src/file-center/pack';
 import { looksLikeText, sniffEncoding } from '../src/file-center/TextViewer';
 
@@ -333,6 +333,15 @@ test('sheet preview: every visible sheet as display text, row cap and Excel colu
   assert.deepEqual(readSheets('gb.csv', gbk)[0]!.rows, [['区域', '数'], ['东', '1']]);
   assert.deepEqual([columnName(0), columnName(25), columnName(26), columnName(701), columnName(702)], ['A', 'Z', 'AA', 'ZZ', 'AAA']);
   assert.equal(rangeCsv([['a', 'b,c'], ['"q"', '']], 0, 0, 1, 1), 'a,"b,c"\n"""q""",');
+});
+
+test('Excel package preview retains calculation metadata while reading only its data parts', async () => {
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['区域', '收入'], ['华中', 12345]]), '明细表');
+  const bytes = new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+  const [sheet] = await readSheetBlob('large.xlsx', new Blob([bytes]));
+  assert.equal(sheet!.name, '明细表');
+  assert.equal(sheet!.rows[1]![1], '12345');
 });
 
 test('merge and pack: one document per selection, and a zip of the originals', async () => {
