@@ -1719,7 +1719,9 @@ async function supplementalViews(config) {
     await availability.waitFor();
     assert.equal(await availability.count(), 1, 'Unavailable assistant has one status, not repeated notices.');
     assert.ok((await availability.innerText()).trim());
-    assert.equal(await assistant.locator('[data-ai-composer] .prompt-bar__send').isDisabled(), true);
+    const voiceAction = assistant.getByRole('button', { name: '语音服务暂不可用', exact: true });
+    assert.equal(await voiceAction.getAttribute('data-action'), 'voice');
+    assert.equal(await voiceAction.isDisabled(), true);
     const sourceTrigger = assistant.getByRole('button', { name: '共享画面与参考素材', exact: true });
     await sourceTrigger.press('Enter');
     const sources = assistant.getByRole('listbox', { name: '共享画面与参考素材', exact: true });
@@ -1984,6 +1986,7 @@ async function accountAndOperationsReview(section, requestedPhone) {
           const breakdown = page.getByRole('dialog', { name: '项目', exact: true });
           await breakdown.locator('.ops-breakdown-rows').waitFor();
           await breakdown.getByRole('button', { name: '关闭窗口', exact: true }).click();
+          await page.locator('dialog.ops-breakdown[open]').waitFor({ state: 'detached' });
         }
         assert.equal(await main.locator('[role="alert"]:visible').count(),0,'operations '+id+' has no unresolved read error');
         await layout(page,(phone?'phone':'desktop')+': operations '+id);

@@ -3290,12 +3290,13 @@ export function LiveAssistant(props: LiveAssistantProps) {
             disabled={!isLoggedIn || !!pendingSubmission || !submissionReady}
             modelDisabled={busy || inCall || grant?.mode === 'auto'} sendDisabled={!canSend || needsSearchQuery || dictating}
             busy={!!activeTurn || submittingTurn} stopDisabled={!activeTurn || !!activeTurn.stopping}
-            onVoice={showVoice} voiceDisabled={busy || dictating}
+            onVoice={showVoice} voiceDisabled={busy || dictating || (!inCall && !catalog?.voiceReady)}
             onSend={() => { setModelOptionsOpen(false); void submit(); }} onStop={() => void stopActiveTurn()}
             labels={{ input: t('向智能体描述修改需求'), attach: t('共享画面与参考素材'),
               chooseModel: t('选择助手模型与执行方式'), models: t('选择模型'),
               sources: t('共享画面与参考素材'), commands: t('助手操作'), empty: t('没有匹配的选项'),
-              send: t('发送协作请求'), voice: t(inCall ? '返回实时通话' : '打开实时语音'),
+              send: t('发送协作请求'), voice: t(inCall ? '返回实时通话' :
+                catalog?.voiceReady ? '打开实时语音' : '语音服务暂不可用'),
               stop: t('停止本轮执行'), stopping: t(activeTurn ? '正在核对停止结果' : '正在提交请求') }}
             sources={[
                 {
