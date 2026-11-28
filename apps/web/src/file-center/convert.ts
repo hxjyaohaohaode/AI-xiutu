@@ -226,7 +226,7 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
     lines.push(original[line] ?? '');
     for (const rid of drawings.get(line) ?? []) {
       const assetId = ids.get(rid);
-      if (assetId) lines.push(writeOfficeBlock({ kind: 'image', assetId, title: byId.get(rid)!.name.slice(0, 120) }));
+      if (assetId) lines.push(writeOfficeBlock({ kind: 'image', assetId, title: '' }));
     }
   }
   const formatting = draft.formatting && { ...draft.formatting, paragraphs: draft.formatting.paragraphs.map((p) => ({ ...p, line: remap.get(p.line)! })) };

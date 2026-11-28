@@ -738,11 +738,12 @@ export function FileCenter({
                       </button>
                     )}
                     {plan && onImport && (
-                      <button type="button" className="fc-primary" disabled={working} onClick={() => void run(async () => {
+                      <button type="button" className="fc-primary" aria-label={t(importLabels[plan.as])} disabled={working} onClick={() => void run(async () => {
                         if (await onImport(await plan.build())) onClose();
                       })}>
                         <ArrowSquareIn size={16} />
-                        <span>{t(importLabels[plan.as])}</span>
+                        <span className="fc-action-full">{t(importLabels[plan.as])}</span>
+                        <span className="fc-action-compact" aria-hidden>{t('导入')}</span>
                       </button>
                     )}
                   </div>

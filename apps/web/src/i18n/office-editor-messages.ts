@@ -230,6 +230,7 @@ const officeEditorPairs: Record<string, [string, string]> = {
   追加到本文: ['Append to this document', '追加至本文'],
   显示更多文件: ['Show more files', '顯示更多檔案'],
   嵌入缩略图: ['Embedded thumbnail', '內嵌縮圖'],
+  文档内图片: ['Embedded document image', '文件內嵌圖片'],
   保存的合成图像: ['Saved composite', '已儲存的合成影像'],
   页面水印: ['Page watermark', '頁面浮水印'],
   水印文字: ['Watermark text', '浮水印文字'],

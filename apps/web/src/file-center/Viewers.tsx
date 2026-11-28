@@ -320,7 +320,7 @@ function DocumentViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob
   return (
     <div className="fc-scroll">
       {loaded.value.draft.notes.length > 0 && <p className="fc-note">{loaded.value.draft.notes.map((n) => t(n)).join(' ')}</p>}
-      <div className="fc-paper fc-rich">
+      <div className="fc-paper">
         <Suspense fallback={<Skeleton shape="page" />}>
           <DocumentPreview text={loaded.value.preview.body} formatting={loaded.value.preview.formatting} title={loaded.value.preview.title}
             layout={loaded.value.preview.formatting?.layout ?? defaultLayout} charts={false} localImage={(id) => loaded.value.urls.get(id)} />

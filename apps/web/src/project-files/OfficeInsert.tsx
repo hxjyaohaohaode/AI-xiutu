@@ -34,7 +34,7 @@ export function OfficeBlockView({
   if (block.kind === 'image')
     return (
       <figure className="office-embed">
-        <img loading="lazy" src={imageUrl ?? '/v1/assets/' + block.assetId + '/thumbnail'} alt={block.title} />
+        <img loading="lazy" src={imageUrl ?? '/v1/assets/' + block.assetId + '/thumbnail'} alt={block.title || t('文档内图片')} />
         {block.title && <figcaption>{block.title}</figcaption>}
       </figure>
     );
