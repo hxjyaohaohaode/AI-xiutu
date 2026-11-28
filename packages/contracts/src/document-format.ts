@@ -79,7 +79,8 @@ export const documentLinkPattern = /^(?:https:\/\/|http:\/\/|mailto:)[^\s<>"'\u0
  * The id is only a pointer: opening it goes through the scoped document API,
  * so a link never grants access the reader does not already have.
  */
-const headingPart = '[^<>"\\u0000-\\u001f]{1,200}';
+const headingPart = '[^<>"\\u0000-\\u001f]{1,1600}';
+export const documentHeadingAnchorPattern = /^h_[0-9a-f]{32}$/;
 export const documentInternalLinkPattern = new RegExp(
   `^(?:#${headingPart}|doc:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:#${headingPart})?)$`,
   'i',
@@ -103,6 +104,13 @@ export function documentLinkTarget(href: string): DocumentLinkTarget | null {
 }
 export const officeSizes = [10, 11.5, 12, 14, 16, 18] as const;
 export const officeSpacing = [1, 1.15, 1.5, 2] as const;
+export const documentWatermarkOpacities = [12, 18, 24, 32] as const;
+export const documentWatermarkSchema = z.object({
+  text: z.string().trim().min(1).max(64).regex(/^[\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]+$/u),
+  direction: z.enum(['diagonal', 'horizontal']),
+  opacity: z.union(documentWatermarkOpacities.map((n) => z.literal(n))),
+}).strict();
+export type DocumentWatermark = z.infer<typeof documentWatermarkSchema>;
 export const officeCharts = [
   'bar',
   'line',
@@ -137,6 +145,7 @@ const pageLayout = z
     line: z.union(officeSpacing.map((n) => z.literal(n))),
     align: z.enum(documentAlignments),
     chart: z.enum(officeCharts),
+    watermark: documentWatermarkSchema.optional(),
   })
   .strict();
 export type DocumentLayout = z.infer<typeof pageLayout>;
@@ -153,7 +162,10 @@ function sameLayout(a: DocumentLayout = defaultLayout, b: DocumentLayout = defau
     a.size === b.size &&
     a.line === b.line &&
     a.align === b.align &&
-    a.chart === b.chart
+    a.chart === b.chart &&
+    a.watermark?.text === b.watermark?.text &&
+    a.watermark?.direction === b.watermark?.direction &&
+    a.watermark?.opacity === b.watermark?.opacity
   );
 }
 export function withDocumentLayout(
@@ -187,6 +199,7 @@ const run = style.extend({ from: z.number().int().nonnegative(), to: z.number().
 const paragraph = z
   .object({
     line: z.number().int().nonnegative(),
+    anchor: z.string().regex(documentHeadingAnchorPattern).optional(),
     align: z.enum(documentAlignments).optional(),
     after: z
       .number()
@@ -219,7 +232,7 @@ export const documentFormatSchema = z
       totalRuns += p.runs.length;
       if (
         p.line <= lastLine ||
-        (!p.align && p.after === undefined && !p.indent && !p.spacing && !p.runs.length)
+        (!p.anchor && !p.align && p.after === undefined && !p.indent && !p.spacing && !p.runs.length)
       ) {
         ctx.addIssue({ code: 'custom', message: 'Invalid paragraph format' });
         return;
@@ -242,6 +255,40 @@ export type ParagraphFormat = DocumentFormat['paragraphs'][number];
 export type TextStyle = z.infer<typeof style>;
 export type FormattedRun = z.infer<typeof run>;
 export type DocumentFont = (typeof documentFonts)[number];
+
+export function documentHeading(text: string) {
+  const match = /^(#{1,6})[ \t]+(.+)$/.exec(text);
+  const title = match?.[2]?.trim();
+  return title ? { text: title, level: match![1]!.length } : null;
+}
+
+/** Older headings have no saved anchor. Address their exact text and occurrence until one is assigned. */
+export function addressDocumentHeadings<T extends { text: string; anchor?: string }>(headings: readonly T[]) {
+  const occurrences = new Map<string, number>();
+  const used = new Set<string>();
+  return headings.map((heading) => {
+    const text = Array.from(heading.text).slice(0, 120).join('');
+    const occurrence = (occurrences.get(text) ?? 0) + 1;
+    occurrences.set(text, occurrence);
+    const fallback = '@' + occurrence + ':' + encodeURIComponent(text.replace(/[\uD800-\uDFFF]/gu, '\uFFFD'));
+    const stable = heading.anchor && !used.has(heading.anchor) ? '@' + heading.anchor : undefined;
+    if (heading.anchor) used.add(heading.anchor);
+    return { ...heading, address: stable ?? fallback, fallback, occurrence };
+  });
+}
+
+export function listDocumentHeadings(body: string, formatting?: DocumentFormat | null) {
+  const anchors = new Map(formatting?.paragraphs.filter((p) => p.anchor).map((p) => [p.line, p.anchor]));
+  return addressDocumentHeadings(body.split(/\r\n?|\n/).flatMap((value, line) => {
+    const heading = documentHeading(value);
+    return heading ? [{ ...heading, line, anchor: anchors.get(line) }] : [];
+  }));
+}
+
+export function findDocumentHeading<T extends { address: string; fallback: string; text: string }>(headings: readonly T[], address: string) {
+  return headings.find((heading) => heading.address === address || heading.fallback === address) ??
+    headings.find((heading) => heading.text === address);
+}
 
 /** Unstyled gaps are deliberately absent from persistent format ranges. */
 export function splitDocumentRuns(text: string, ranges: FormattedRun[] = [], from = 0) {
@@ -290,6 +337,7 @@ export function sameDocumentFormat(a?: DocumentFormat | null, b?: DocumentFormat
       const other = b.paragraphs[i]!;
       return (
         p.line === other.line &&
+        p.anchor === other.anchor &&
         p.align === other.align &&
         p.after === other.after &&
         p.indent === other.indent &&

@@ -45,6 +45,10 @@ export async function droppedItems(transfer: DataTransfer): Promise<Item[]> {
 
 /** Streams the selection into a stored (uncompressed) zip; media is already compressed. */
 export async function zipSelection(items: Item[]): Promise<Blob> {
+  const selected = items.filter((item) => !item.unavailable);
+  if (!selected.length) throw new Error('所选文件没有可下载的内容。');
+  if (selected.reduce((bytes, item) => bytes + item.size, 0) > 256 * 1024 ** 2)
+    throw new Error('合并打包上限为 256 MiB，请分批打包或下载原件。');
   const parts: Uint8Array[] = [];
   let failure: unknown;
   const zip = new Zip((error, chunk) => {
@@ -52,8 +56,7 @@ export async function zipSelection(items: Item[]): Promise<Blob> {
     else parts.push(chunk);
   });
   const used = new Set<string>();
-  for (const item of items) {
-    if (item.unavailable) continue;
+  for (const item of selected) {
     let name = item.path;
     for (let n = 2; used.has(name); n++) name = item.path.replace(/(\.[^./]+)?$/, ` (${n})$1`);
     used.add(name);

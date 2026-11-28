@@ -1,5 +1,5 @@
 import { defaultLayout, documentHighlightCss,
-  documentLinkPattern, readOfficeBlock, type OfficeBlock } from '@ai-xiutu/contracts';
+  documentLinkPattern, documentLinkTarget, findDocumentHeading, readOfficeBlock, type OfficeBlock } from '@ai-xiutu/contracts';
 import { headingScales } from './formatting';
 import type { OfficeLayout } from './office-layout';
 import type { IParagraphOptions } from 'docx';
@@ -8,6 +8,7 @@ import type { MessageBlock } from '@ai-xiutu/contracts/office-data';
 import { chartSeries } from '@ai-xiutu/contracts/office-data';
 import { snapshotSvg } from '@ai-xiutu/contracts/office-data';
 import { loadOfficePicture, officePng } from './office-images';
+import { wordWatermark } from './document-watermark';
 
 export async function wordDocument(title: string, blocks: MessageBlock[], layout?: OfficeLayout, pageStyle = defaultLayout) {
   let textLines = 0;
@@ -31,6 +32,10 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
     HeadingLevel,
     TextRun,
     ImageRun,
+    Header,
+    ImportedXmlComponent,
+    Bookmark,
+    InternalHyperlink,
     ExternalHyperlink,
     Table,
     TableRow,
@@ -44,6 +49,9 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
   const face = (font: string) => ({ ascii: font, hAnsi: font, eastAsia: font, cs: font });
   const headings = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3,
     HeadingLevel.HEADING_4, HeadingLevel.HEADING_5, HeadingLevel.HEADING_6];
+  const headingLines = new Set(blocks.filter((block) => block.kind === 'heading').map((block) => block.line));
+  const bookmarks = new Map((layout?.headings ?? []).filter((item) => headingLines.has(item.line))
+    .map((item, index) => [item.line, 'Heading_' + (index + 1)]));
   const lines = (text: string) =>
     text.split('\n').map((line, index) => new TextRun({ text: line, break: index ? 1 : 0 }));
   function formatted(text: string, line: number, extra: IParagraphOptions = {}, prefix = '', code = false) {
@@ -55,18 +63,25 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
         highlight: style.highlight, superScript: style.script === 'super', subScript: style.script === 'sub',
         font: face(style.font ?? (code ? 'Courier New' : pageStyle.font)), size: style.size == null ? undefined : style.size * 2,
       });
-      // Links stay editable hyperlinks in Word; only validated http(s)/mailto targets reach here.
-      return style.link && documentLinkPattern.test(style.link) ? new ExternalHyperlink({ link: style.link, children: [run] }) : run;
+      const target = style.link && documentLinkTarget(style.link);
+      if (target && target.kind === 'external') return new ExternalHyperlink({ link: target.href, children: [run] });
+      if (target && target.kind === 'heading' && layout) {
+        const heading = findDocumentHeading(layout.headings, target.heading);
+        const anchor = heading && bookmarks.get(heading.line);
+        if (anchor) return new InternalHyperlink({ anchor, children: [run] });
+      }
+      return run;
     });
     const spacing = {
       ...(extra.spacing ?? {}),
       ...(p?.after !== undefined ? { after: p.after * 20 } : {}),
       ...(p?.spacing ? { line: Math.round(240 * p.spacing), lineRule: LineRuleType.AUTO } : {}),
     };
+    const bookmark = bookmarks.get(line);
     return new Paragraph({ ...extra, ...(p?.align ? {alignment: p.align === 'justify' ? 'both' : p.align} : {}),
       ...(Object.keys(spacing).length ? { spacing } : {}),
       ...(p?.indent ? { indent: { left: 720 * p.indent } } : {}),
-      children: [...(prefix ? [new TextRun(prefix)] : []), ...runs] });
+      children: [...(prefix ? [new TextRun(prefix)] : []), ...(bookmark ? [new Bookmark({ id: bookmark, children: runs })] : runs)] });
   }
   let media = 0;
   async function embedded(block: OfficeBlock) {
@@ -133,6 +148,12 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
       }
     } else children.push(new Paragraph({ children: lines(block.text) }));
   }
+  let defaultHeader: InstanceType<typeof Header> | undefined;
+  if (pageStyle.watermark) {
+    const paragraph = new Paragraph({ spacing: { after: 0 } });
+    paragraph.addChildElement(wordWatermark(pageStyle.watermark, ImportedXmlComponent));
+    defaultHeader = new Header({ children: [paragraph] });
+  }
   return Packer.toBlob(
     new Document({
       title,
@@ -147,7 +168,7 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
           },
         },
       },
-      sections: [{ children }],
+      sections: [{ children, ...(defaultHeader ? { headers: { default: defaultHeader } } : {}) }],
     }),
   );
 }

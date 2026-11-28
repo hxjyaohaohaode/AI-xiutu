@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   TextB,
   TextItalic,
@@ -49,6 +49,8 @@ import {
   documentGaps,
   isDocumentLink,
   documentLinkTarget,
+  findDocumentHeading,
+  listDocumentHeadings,
   sameDocumentFormat,
   readOfficeBlock,
   writeOfficeBlock,
@@ -59,6 +61,7 @@ import { documentSchema, readRichDocument, validatedRichContent } from '@ai-xiut
 import { t, useLocale } from '../i18n';
 import { snapshotTable } from '@ai-xiutu/contracts/office-data';
 import { mountChart } from './chart-view';
+import { watermarkBackground } from './document-watermark';
 import {
   blockStyleOf,
   blockStyles,
@@ -79,17 +82,20 @@ import {
 } from './rich-commands';
 import 'prosemirror-view/style/prosemirror.css';
 import './rich-document.css';
+import './document-watermark.css';
 
 export type RichDocumentContent = { body: string; formatting?: DocumentFormat | null };
+export type DocumentLinkSource = { id: string; title: string } & Partial<RichDocumentContent>;
+export type HeadingArrival = { address: string; request: number };
 type Content = RichDocumentContent;
 type Props = Content & { readOnly: boolean; onChange: (next: Content) => boolean;
   onReference?: (id: string, version: number) => void;
-  /** Project documents offered as internal link targets (titles only; opening is scoped by the API). */
-  documents?: readonly { id: string; title: string }[];
+  /** Only project documents already visible through the scoped API. */
+  documents?: readonly DocumentLinkSource[];
   /** Follows a `doc:` link. Absent (e.g. the public share viewer): such links are shown but inert. */
   onOpenDocument?: (id: string, heading?: string) => void;
   /** Scrolls to this heading once it exists (arrival from a `doc:<id>#heading` link). */
-  focusHeading?: string;
+  focusHeading?: HeadingArrival;
   /** Overrides embedded image URLs (the public share viewer). */
   assetUrl?: (assetId: string) => string;
   live?: {
@@ -164,6 +170,8 @@ export function RichDocumentEditor(props: Props) {
   const [linkDraft, setLinkDraft] = useState('');
   const [linkMode, setLinkMode] = useState<LinkMode>('web');
   const [linkQuery, setLinkQuery] = useState('');
+  const [linkDocument, setLinkDocument] = useState<string | null>(null);
+  const [linkNotice, setLinkNotice] = useState('');
   const follow = useRef<(href: string) => void>(() => undefined);
   const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState('');
@@ -283,11 +291,15 @@ export function RichDocumentEditor(props: Props) {
           latest.current.onReference(id, version);
           return true;
         },
-        keydown(_, event) {
+        keydown(editor, event) {
+          if (event.key !== 'Enter') return false;
           const link = event.target instanceof Element ? event.target.closest<HTMLElement>('a[data-doc-link]') : null;
-          if (!link || event.key !== 'Enter' || !latest.current.readOnly) return false;
+          const mark = (event.ctrlKey || event.metaKey) &&
+            editor.state.selection.$from.marks().find((item) => item.type === documentSchema.marks.link);
+          const href = link && latest.current.readOnly ? link.dataset.docLink : mark ? mark.attrs.href : null;
+          if (!href) return false;
           event.preventDefault();
-          follow.current(link.dataset.docLink ?? '');
+          follow.current(href);
           return true;
         },
         paste(editor, event) {
@@ -384,7 +396,7 @@ export function RichDocumentEditor(props: Props) {
     });
   }, [props.readOnly, locale]);
   useEffect(() => {
-    if (props.focusHeading) scrollToHeading(props.focusHeading);
+    if (props.focusHeading && !scrollToHeading(props.focusHeading.address)) setLinkNotice(t('链接的标题已移动或删除。'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focusHeading]);
 
@@ -435,6 +447,8 @@ export function RichDocumentEditor(props: Props) {
         ).words
       : 0;
   const headings = state ? documentOutline(state.doc) : [];
+  const linkedDocument = props.documents?.find((doc) => doc.id === linkDocument);
+  const remoteHeadings = useMemo(() => linkedDocument?.body ? listDocumentHeadings(linkedDocument.body, linkedDocument.formatting) : [], [linkedDocument]);
 
   function run(command: (s: EditorState, d?: EditorView['dispatch']) => boolean) {
     if (!v || props.readOnly) return;
@@ -493,40 +507,54 @@ export function RichDocumentEditor(props: Props) {
     const target = existing ? documentLinkTarget(existing) : null;
     setLinkMode(target?.kind === 'heading' ? 'heading' : target?.kind === 'document' ? 'document' : 'web');
     setLinkQuery('');
+    setLinkDocument(target?.kind === 'document' ? target.id : null);
+    setLinkNotice('');
     setLinkDraft(target?.kind === 'external' ? existing! : 'https://');
     setPanel(panel === 'link' ? null : 'link');
   }
   function linkLabel(href: string) {
     const target = documentLinkTarget(href);
     if (!target) return href;
-    if (target.kind === 'heading') return t('本文') + ' · ' + target.heading;
+    if (target.kind === 'heading') return t('本文') + ' · ' + (findDocumentHeading(headings, target.heading)?.text ?? t('标题'));
     if (target.kind === 'document') {
-      const title = props.documents?.find((d) => d.id === target.id)?.title ?? t('项目文档');
-      return target.heading ? title + ' · ' + target.heading : title;
+      const source = props.documents?.find((d) => d.id === target.id);
+      const title = source?.title ?? t('项目文档');
+      const heading = target.heading && source?.body ? findDocumentHeading(listDocumentHeadings(source.body, source.formatting), target.heading) : null;
+      return heading ? title + ' · ' + heading.text : title;
     }
     return target.href.replace(/^mailto:/, '').replace(/^https?:\/\//, '');
   }
-  function scrollToHeading(text: string) {
+  function scrollToHeading(address: string) {
     const editor = view.current;
-    const item = editor && documentOutline(editor.state.doc).find((h) => h.text === text);
+    const item = editor && findDocumentHeading(documentOutline(editor.state.doc), address);
     if (!editor || !item) return false;
-    editor.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(item.pos + 1))).scrollIntoView());
-    (editor.nodeDOM(item.pos) as HTMLElement | null)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(item.pos + 1))));
+    const destination = editor.nodeDOM(item.pos) as HTMLElement | null;
+    destination?.scrollIntoView?.({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    if (latest.current.readOnly && destination) {
+      destination.tabIndex = -1;
+      destination.focus({ preventScroll: true });
+    } else editor.focus();
+    setLinkNotice('');
     return true;
   }
   follow.current = (href: string) => {
     const target = documentLinkTarget(href);
     if (!target) return;
     if (target.kind === 'external') window.open(target.href, '_blank', 'noopener,noreferrer');
-    else if (target.kind === 'heading') scrollToHeading(target.heading);
-    else latest.current.onOpenDocument?.(target.id, target.heading);
+    else if (target.kind === 'heading') {
+      if (!scrollToHeading(target.heading)) setLinkNotice(t('链接的标题已移动或删除。'));
+    } else if (latest.current.onOpenDocument) latest.current.onOpenDocument(target.id, target.heading);
+    else setLinkNotice(t('请进入项目打开链接的文档。'));
   };
-  function applyLink(remove = false, explicit?: { href: string; label: string }) {
+  function applyLink(remove = false, explicit?: { href: string; label: string; anchor?: { pos: number; id: string } }) {
     if (!v || props.readOnly) return;
     const href = explicit?.href ?? linkDraft.trim();
     if (!remove && !isDocumentLink(href)) return;
     let { from, to, empty } = v.state.selection;
     const type = documentSchema.marks.link!;
+    const tr = v.state.tr;
+    if (explicit?.anchor) tr.setNodeAttribute(explicit.anchor.pos, 'anchor', explicit.anchor.id);
     if (empty) {
       // Extend to the existing link around the caret, as Docs does when editing a link.
       const $pos = v.state.selection.$from;
@@ -535,7 +563,7 @@ export function RichDocumentEditor(props: Props) {
       if (!markHere) {
         if (remove) return setPanel(null);
         const text = explicit?.label || href;
-        const tr = v.state.tr.insertText(text, from).addMark(from, from + text.length, type.create({ href }));
+        tr.insertText(text, from).addMark(from, from + text.length, type.create({ href }));
         v.dispatch(tr);
         setPanel(null);
         return v.focus();
@@ -549,7 +577,7 @@ export function RichDocumentEditor(props: Props) {
       to = from + linked!.nodeSize;
       empty = false;
     }
-    const tr = v.state.tr.removeMark(from, to, type);
+    tr.removeMark(from, to, type);
     if (!remove) tr.addMark(from, to, type.create({ href }));
     v.dispatch(tr);
     setPanel(null);
@@ -759,7 +787,7 @@ export function RichDocumentEditor(props: Props) {
                 <form className="format-popover format-link" style={panelAt} onSubmit={(e) => { e.preventDefault(); applyLink(); }}>
                   <div className="format-link-tabs" role="tablist" aria-label={t('链接类型')}>
                     {(['web', 'heading', 'document'] as const).map((mode) => (
-                      <button key={mode} type="button" role="tab" aria-selected={linkMode === mode} onClick={() => { setLinkMode(mode); setLinkQuery(''); }}>
+                      <button key={mode} type="button" role="tab" aria-selected={linkMode === mode} onClick={() => { setLinkMode(mode); setLinkQuery(''); setLinkDocument(null); }}>
                         {t(mode === 'web' ? '网址' : mode === 'heading' ? '本文标题' : '项目文档')}
                       </button>
                     ))}
@@ -768,20 +796,34 @@ export function RichDocumentEditor(props: Props) {
                     <ul className="format-link-list" aria-label={t('本文标题')}>
                       {headings.length ? headings.map((item) => (
                         <li key={item.pos}>
-                          <button type="button" data-level={item.level} onClick={() => applyLink(false, { href: '#' + item.text.slice(0, 200), label: item.text })}>
-                            {item.text}
+                          <button type="button" data-level={item.level} onClick={() => {
+                            const alreadyAnchored = item.address !== item.fallback;
+                            const id = alreadyAnchored ? item.anchor! : 'h_' + crypto.randomUUID().replaceAll('-', '');
+                            applyLink(false, { href: '#@' + id, label: item.text, anchor: alreadyAnchored ? undefined : { pos: item.pos, id } });
+                          }}>
+                            {item.text}{item.occurrence > 1 ? ` (${item.occurrence})` : ''}
                           </button>
                         </li>
                       )) : <li className="format-link-empty">{t('添加标题后会显示在这里。')}</li>}
                     </ul>
                   )}
                   {linkMode === 'document' && (
-                    <>
+                    linkedDocument ? <>
+                      <button type="button" className="text-button" onClick={() => setLinkDocument(null)}>{t('返回文档列表')}</button>
+                      <ul className="format-link-list" aria-label={t('目标文档标题')}>
+                        <li><button type="button" onClick={() => applyLink(false, { href: 'doc:' + linkedDocument.id, label: linkedDocument.title })}>{t('链接到文档开头')}</button></li>
+                        {remoteHeadings.map((item) => <li key={item.line}>
+                          <button type="button" data-level={item.level} onClick={() => applyLink(false, { href: `doc:${linkedDocument.id}#${item.address}`, label: item.text })}>
+                            {item.text}{item.occurrence > 1 ? ` (${item.occurrence})` : ''}
+                          </button>
+                        </li>)}
+                      </ul>
+                    </> : <>
                       <input type="search" aria-label={t('搜索文档')} placeholder={t('搜索文档')} value={linkQuery} onChange={(e) => setLinkQuery(e.target.value)} autoFocus />
                       <ul className="format-link-list" aria-label={t('项目文档')}>
                         {(props.documents ?? []).filter((d) => d.title.toLocaleLowerCase().includes(linkQuery.trim().toLocaleLowerCase())).slice(0, 50).map((d) => (
                           <li key={d.id}>
-                            <button type="button" onClick={() => applyLink(false, { href: 'doc:' + d.id, label: d.title })}>{d.title}</button>
+                            <button type="button" onClick={() => setLinkDocument(d.id)}>{d.title}</button>
                           </li>
                         ))}
                         {!props.documents?.length && <li className="format-link-empty">{t('项目中还没有其他文档。')}</li>}
@@ -859,13 +901,14 @@ export function RichDocumentEditor(props: Props) {
           </nav>
         )}
         <div
-          className="doc-page"
+          className="doc-page document-watermark-surface"
           ref={target}
           style={{
             fontFamily: documentFontCss(page.font),
             fontSize: page.size + 'pt',
             lineHeight: page.line,
             textAlign: page.align,
+            backgroundImage: watermarkBackground(page.watermark),
           }}
         />
       </div>
@@ -877,6 +920,7 @@ export function RichDocumentEditor(props: Props) {
           {selectedWords > 0 && <span>{t('已选 {v0} 字', { v0: selectedWords })}</span>}
         </div>
       )}
+      {linkNotice && <p className="doc-link-notice" role="status">{linkNotice}</p>}
       {!props.readOnly && v && selection?.empty && !panel && markValue('link')?.href && (() => {
         const href = markValue('link')!.href as string;
         const frame = root.current?.getBoundingClientRect();

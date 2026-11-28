@@ -1,7 +1,7 @@
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { Node as RichNode, MarkType } from 'prosemirror-model';
-import { documentIndents } from '@ai-xiutu/contracts';
+import { addressDocumentHeadings, documentHeading, documentIndents } from '@ai-xiutu/contracts';
 import { documentSchema } from '@ai-xiutu/contracts/rich-document';
 
 /**
@@ -200,22 +200,20 @@ export function documentStats(doc: RichNode): DocumentStats {
 }
 
 export interface OutlineItem {
-  level: 1 | 2 | 3;
+  level: number;
   text: string;
   pos: number;
+  anchor?: string;
 }
 
-export function documentOutline(doc: RichNode): OutlineItem[] {
+export function documentOutline(doc: RichNode) {
   const items: OutlineItem[] = [];
   doc.forEach((node, offset) => {
     if (node.type.name !== 'paragraph') return;
-    const block = blockStyleOf(node.textContent);
-    if (block.style === 'h1' || block.style === 'h2' || block.style === 'h3') {
-      const text = node.textContent.slice(block.prefix.length).trim();
-      if (text) items.push({ level: Number(block.style[1]) as 1 | 2 | 3, text, pos: offset });
-    }
+    const heading = documentHeading(node.textContent);
+    if (heading) items.push({ ...heading, pos: offset, anchor: node.attrs.anchor ?? undefined });
   });
-  return items;
+  return addressDocumentHeadings(items);
 }
 
 export interface FindMatch {

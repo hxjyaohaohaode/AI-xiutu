@@ -1,10 +1,10 @@
-import { readSheets } from './sheet-preview';
+import { readSheetBlob } from './sheet-preview';
 
-self.onmessage = (event: MessageEvent<{ name: string; buffer: ArrayBuffer }>) => {
+self.onmessage = async (event: MessageEvent<{ name: string; blob: Blob }>) => {
   try {
-    const sheets = readSheets(event.data.name, new Uint8Array(event.data.buffer));
-    self.postMessage({ ok: true, sheets });
+    const result = await readSheetBlob(event.data.name, event.data.blob);
+    self.postMessage({ result });
   } catch (error) {
-    self.postMessage({ ok: false, message: error instanceof Error ? error.message : String(error) });
+    self.postMessage({ error: error instanceof Error ? error.message : String(error) });
   }
 };

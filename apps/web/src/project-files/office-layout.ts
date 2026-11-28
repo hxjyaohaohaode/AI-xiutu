@@ -1,4 +1,4 @@
-import { splitDocumentRuns, type DocumentFormat } from '@ai-xiutu/contracts';
+import { listDocumentHeadings, splitDocumentRuns, type DocumentFormat } from '@ai-xiutu/contracts';
 import { formattedRuns } from './formatting';
 import type { MessageBlock } from '@ai-xiutu/contracts/office-data';
 
@@ -6,6 +6,7 @@ export function officeLayout(body: string, formatting: DocumentFormat) {
   const lines = body.split(/\r\n?|\n/);
   const paragraphs = new Map(formatting.paragraphs.map((p) => [p.line, p]));
   return {
+    headings: listDocumentHeadings(body, formatting),
     paragraph(line: number, text: string, offset?: number, literal = false) {
       const p = paragraphs.get(line);
       const from = offset ?? lines[line]?.indexOf(text) ?? -1;

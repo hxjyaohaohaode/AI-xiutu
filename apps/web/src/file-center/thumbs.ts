@@ -10,6 +10,7 @@ import { LIMITS } from './kinds';
  */
 
 const cache = new Map<string, string | null>();
+let cacheGeneration = 0;
 let running = 0;
 const queue: (() => void)[] = [];
 const schedule = <T,>(job: () => Promise<T>) =>
@@ -61,8 +62,13 @@ async function videoFrame(blob: Blob) {
 }
 
 async function makeThumb(item: Item): Promise<string | null> {
-  if (item.unavailable) return null;
+  if (item.unavailable || item.extractOnOpen) return null;
   if (item.kind === 'video') return item.size < 4 * 1024 ** 3 ? videoFrame(await item.blob()) : null;
+  if (item.kind === 'psd') {
+    const { readPsdThumbnail } = await import('./psd-preview');
+    const thumb = await readPsdThumbnail(await item.blob());
+    return thumb ? URL.createObjectURL(thumb.image) : null;
+  }
   if (item.size > LIMITS.thumbBytes) return null;
   if (item.kind === 'image' || item.kind === 'heic') {
     const blob = await item.blob();
@@ -80,12 +86,6 @@ async function makeThumb(item: Item): Promise<string | null> {
     const thumb = await packageThumbnail(await item.blob());
     return thumb ? URL.createObjectURL(thumb) : null;
   }
-  if (item.kind === 'psd' && item.size < 60 * 1024 * 1024) {
-    const { readPsd } = await import('ag-psd');
-    const psd = readPsd(await (await item.blob()).arrayBuffer(), { skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: false });
-    const thumb = psd.imageResources?.thumbnail;
-    return thumb ? canvasUrl(thumb, thumb.width, thumb.height) : null;
-  }
   return null;
 }
 
@@ -100,14 +100,17 @@ export function useThumb(item: Item) {
     const el = ref.current;
     if (!el) return;
     let live = true;
+    const generation = cacheGeneration;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       observer.disconnect();
-      schedule(() => makeThumb(item))
+      schedule(() => live ? makeThumb(item) : Promise.resolve(null))
         .catch(() => null)
         .then((value) => {
-          cache.set(item.id, value);
-          if (live) setUrl(value);
+          if (live && generation === cacheGeneration) {
+            cache.set(item.id, value);
+            setUrl(value);
+          } else if (value) URL.revokeObjectURL(value);
         });
     }, { rootMargin: '200px' });
     observer.observe(el);
@@ -120,6 +123,7 @@ export function useThumb(item: Item) {
 }
 
 export function clearThumbs() {
+  cacheGeneration++;
   for (const url of cache.values()) if (url) URL.revokeObjectURL(url);
   cache.clear();
 }

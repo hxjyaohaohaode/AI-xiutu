@@ -23,16 +23,18 @@ type Audio = { id: string; name: string; bytes: number };
 export function OfficeBlockView({
   block,
   onOpen,
+  imageUrl,
 }: {
   block: OfficeBlock;
   onOpen?: (id: string, version: number) => void;
+  imageUrl?: string;
 }) {
   if (block.kind === 'note')
     return <aside className="office-embed office-note">{block.text}</aside>;
   if (block.kind === 'image')
     return (
       <figure className="office-embed">
-        <img loading="lazy" src={'/v1/assets/' + block.assetId + '/thumbnail'} alt={block.title} />
+        <img loading="lazy" src={imageUrl ?? '/v1/assets/' + block.assetId + '/thumbnail'} alt={block.title} />
         {block.title && <figcaption>{block.title}</figcaption>}
       </figure>
     );

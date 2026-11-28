@@ -16,6 +16,7 @@ import {
   documentLinkPattern,
   documentFormatSchema,
   documentGaps,
+  documentHeadingAnchorPattern,
   documentSizes,
   formatMatchesBody,
   splitDocumentRuns,
@@ -40,6 +41,10 @@ export const documentSchema = new Schema({
       content: 'text*',
       group: 'block',
       attrs: {
+        anchor: { default: null, validate(value: unknown) {
+          if (value !== null && (typeof value !== 'string' || !documentHeadingAnchorPattern.test(value)))
+            throw new RangeError('Invalid heading anchor');
+        } },
         align: { default: null, validate: values(documentAlignments, true) },
         after: { default: null, validate: values(documentGaps, true) },
         indent: { default: null, validate: values(documentIndents, true) },
@@ -192,6 +197,7 @@ export function readRichDocument(body: string, formatting?: DocumentFormat | nul
     const p = styles.get(line);
     return documentSchema.nodes.paragraph!.create(
       {
+        anchor: p?.anchor ?? null,
         align: p?.align ?? null,
         after: p?.after ?? null,
         indent: p?.indent ?? null,
@@ -260,6 +266,7 @@ export function writeRichDocument(doc: RichNode) {
     }
     lines.push(node.textContent);
     const p: ParagraphFormat = { line, runs: [] };
+    if (node.attrs.anchor) p.anchor = node.attrs.anchor;
     if (node.attrs.align) p.align = node.attrs.align;
     if (node.attrs.after != null) p.after = node.attrs.after;
     if (node.attrs.indent != null) p.indent = node.attrs.indent;
@@ -283,7 +290,7 @@ export function writeRichDocument(doc: RichNode) {
       }
       p.runs.push(r);
     });
-    if (p.align || p.after != null || p.indent != null || p.spacing != null || p.runs.length)
+    if (p.anchor || p.align || p.after != null || p.indent != null || p.spacing != null || p.runs.length)
       paragraphs.push(p);
   });
   return {

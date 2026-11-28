@@ -19,6 +19,7 @@ import {
   LIMITS,
 } from '../src/file-center/convert';
 import { readGzip, readRar, readTar, readTarGz, readZip, safeEntryPath } from '../src/file-center/archives';
+import { rarError, runRarOperation, type RarRunner } from '../src/file-center/rar-reader';
 import { imageInfo, readExif } from '../src/file-center/image-info';
 import { categoryOf, extensionOf } from '../src/file-center/kinds';
 import { columnName, rangeCsv, readSheets } from '../src/file-center/sheet-preview';
@@ -203,20 +204,29 @@ function storedRar(files: [string, string][]) {
 test('RAR: lists and extracts members through the UnRAR WebAssembly build', async () => {
   const require = createRequire(import.meta.url);
   const wasmPath = require.resolve('node-unrar-js/esm/js/unrar.wasm');
-  const wasm = async () => {
-    const b = readFileSync(wasmPath);
-    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-  };
+  const createModule = require('node-unrar-js/dist/js/unrar.js');
+  const wasmBinary = readFileSync(wasmPath);
   const rar = storedRar([
     ['notes/readme.md', '# RAR 内容'],
     ['data.csv', 'a,b\n1,2'],
+    ['data.csv', 'a,b\n3,4'],
+    ['empty.txt', ''],
   ]);
-  const { items } = await readRar(new Blob([rar]), 'pack', wasm);
-  assert.deepEqual(items.map((i) => i.path), ['pack/notes/readme.md', 'pack/data.csv']);
+  const run: RarRunner = async (archive, op) => {
+    const input = new Uint8Array(await archive.arrayBuffer());
+    try {
+      return runRarOperation(await createModule({ wasmBinary }), input.length,
+        (start, end) => input.slice(start, end), op);
+    } catch (error) { throw new Error(rarError(error)); }
+  };
+  const { items } = await readRar(new Blob([rar]), 'pack', undefined, run);
+  assert.deepEqual(items.map((i) => i.path), ['pack/notes/readme.md', 'pack/data.csv', 'pack/data.csv', 'pack/empty.txt']);
   assert.equal(items[0]!.kind, 'markdown');
   assert.equal(await text(await items[0]!.blob()), '# RAR 内容');
   assert.equal(await text(await items[1]!.blob()), 'a,b\n1,2');
-  await assert.rejects(readRar(new Blob([strToU8('Rar!garbage')]), 'x', wasm), /RAR/);
+  assert.equal(await text(await items[2]!.blob()), 'a,b\n3,4');
+  assert.equal(await text(await items[3]!.blob()), '');
+  await assert.rejects(readRar(new Blob([strToU8('Rar!garbage')]), 'x', undefined, run), /RAR/);
 });
 
 test('entry paths: absolute, drive-letter, backslash and parent segments are refused', () => {

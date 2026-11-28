@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChartLine,
   Eye,
@@ -23,14 +23,21 @@ import {
   documentAlignments as officeAlignment,
   officeCharts,
   documentHighlightCss,
+  documentLinkTarget,
+  findDocumentHeading,
+  documentWatermarkOpacities,
+  documentWatermarkSchema,
   defaultLayout,
   withDocumentLayout,
   readOfficeBlock,
   rebaseDocumentFormat,
   type DocumentFormat,
   type DocumentLayout,
+  type DocumentWatermark,
 } from '@ai-xiutu/contracts';
+import { watermarkBackground } from './document-watermark';
 import './document-composer.css';
+import './document-watermark.css';
 
 const alignmentNames = { left: '左对齐', center: '居中对齐', right: '右对齐', justify: '两端对齐' };
 const actions = [
@@ -45,6 +52,8 @@ export function DocumentPreview({
   charts,
   formatting,
   onReference,
+  onOpenDocument,
+  localImage,
 }: {
   text: string;
   layout: DocumentLayout;
@@ -52,7 +61,10 @@ export function DocumentPreview({
   charts: boolean;
   formatting?: DocumentFormat | null;
   onReference?: (id: string, version: number) => void;
+  onOpenDocument?: (id: string, heading?: string) => void;
+  localImage?: (id: string) => string | undefined;
 }) {
+  const previewId = useId();
   const blocks = useMemo(() => {
     const sheet = readProjectSheet(text);
     return sheet ? [calculatedTable(sheet.table)] : contentBlocks(text);
@@ -70,8 +82,20 @@ export function DocumentPreview({
       lineHeight: p.spacing,
     };
   };
+  const headingId = (line: number) => `${previewId}-heading-${line}`;
   function inline(value: string, line: number) {
-    return rich.paragraph(line, value).runs.map(({ text, style }, i) => (
+    return rich.paragraph(line, value).runs.map(({ text, style }, i) => {
+      const target = style.link && documentLinkTarget(style.link);
+      const heading = target && target.kind === 'heading' ? findDocumentHeading(rich.headings, target.heading) : null;
+      const content = target && target.kind === 'external' ? <a href={target.href} target="_blank" rel="noopener noreferrer">{text}</a>
+        : heading ? <a href={'#' + headingId(heading.line)} onClick={(event) => {
+          event.preventDefault();
+          const node = document.getElementById(headingId(heading.line));
+          node?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+          node?.focus({ preventScroll: true });
+        }}>{text}</a>
+          : onOpenDocument && target && target.kind === 'document' ? <button type="button" className="office-preview-link" onClick={() => onOpenDocument(target.id, target.heading)}>{text}</button> : text;
+      return (
       <span
         key={i}
         style={{
@@ -87,14 +111,14 @@ export function DocumentPreview({
         }}
       >
         {style.bold ? (
-          <strong>{style.italic ? <em>{text}</em> : text}</strong>
+          <strong>{style.italic ? <em>{content}</em> : content}</strong>
         ) : style.italic ? (
-          <em>{text}</em>
+          <em>{content}</em>
         ) : (
-          text
+          content
         )}
       </span>
-    ));
+    ); });
   }
   const graph = useMemo(() => {
     if (!charts) return null;
@@ -119,13 +143,14 @@ export function DocumentPreview({
   let truncated = false;
   return (
     <article
-      className="office-prose"
+      className="office-prose document-watermark-surface"
       aria-label={t('排版预览')}
       style={{
         fontFamily: documentFontCss(layout.font),
         fontSize: layout.size + 'pt',
         lineHeight: layout.line,
         textAlign: layout.align,
+        backgroundImage: watermarkBackground(layout.watermark),
       }}
     >
       {blocks.slice(0, 200).map((block) => {
@@ -161,6 +186,8 @@ export function DocumentPreview({
           return (
             <Heading
               key={block.line}
+              id={headingId(block.line)}
+              tabIndex={-1}
               style={{
                 ...paragraphStyle(block.line),
                 fontSize: headingScales[(block.level ?? 1) - 1] + 'em',
@@ -193,7 +220,8 @@ export function DocumentPreview({
           return <blockquote key={block.line}>{inline(block.text, block.line)}</blockquote>;
         return block.text.split('\n').map((line, i) => {
           const embed = readOfficeBlock(line);
-          return embed ? <OfficeBlockView key={block.line + i} block={embed} onOpen={onReference} /> :
+          const localUrl = embed?.kind === 'image' ? localImage?.(embed.assetId) : undefined;
+          return embed && (!localImage || localUrl) ? <OfficeBlockView key={block.line + i} block={embed} onOpen={onReference} imageUrl={localUrl} /> :
             <p key={block.line + i} style={paragraphStyle(block.line + i)}>
               {inline(line, block.line + i)}
             </p>;
@@ -215,6 +243,7 @@ export function DocumentComposer({
   richEditor,
   onRich,
   onReference,
+  onOpenDocument,
 }: {
   body: string;
   title: string;
@@ -223,6 +252,7 @@ export function DocumentComposer({
   richEditor?: ReactNode;
   onRich?: () => void;
   onReference?: (id: string, version: number) => void;
+  onOpenDocument?: (id: string, heading?: string) => void;
   onChange: (body: string, formatting: DocumentFormat | null) => boolean;
 }) {
   useLocale();
@@ -230,6 +260,7 @@ export function DocumentComposer({
     text = body;
   const [mode, setMode] = useState<'edit' | 'preview' | 'chart'>('edit');
   const [settings, setSettings] = useState(false);
+  const [watermarkOpen, setWatermarkOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   const restoreSelection = useRef<{ text: string; start: number; end: number } | null>(null);
@@ -397,6 +428,12 @@ export function DocumentComposer({
               ))}
             </select>
           </label>
+          <button type="button" className="text-button office-watermark-toggle" aria-expanded={watermarkOpen}
+            onClick={() => setWatermarkOpen(!watermarkOpen)}>{t('页面水印')}</button>
+          {watermarkOpen && <WatermarkFields key={layout.watermark?.text ?? ''} value={layout.watermark}
+            onSave={(watermark) => {
+              if (update(text, { ...layout, watermark })) setWatermarkOpen(false);
+            }} />}
         </div>
       )}
       {richEditor && <div hidden={mode !== 'edit'}>{richEditor}</div>}
@@ -404,6 +441,8 @@ export function DocumentComposer({
         !richEditor && (
           <textarea
             ref={box}
+            className="document-watermark-surface"
+            style={{ backgroundImage: watermarkBackground(layout.watermark) }}
             aria-label={t('文档内容')}
             placeholder={t('输入项目说明、参考要求或交付文案…')}
             value={text}
@@ -435,9 +474,37 @@ export function DocumentComposer({
           layout={layout}
           charts={mode === 'chart'}
           onReference={onReference}
+          onOpenDocument={onOpenDocument}
         />
       )}
       {notice && <p role="alert">{t(notice)}</p>}
     </section>
+  );
+}
+
+function WatermarkFields({ value, onSave }: { value?: DocumentWatermark; onSave: (value?: DocumentWatermark) => void }) {
+  const [text, setText] = useState(value?.text ?? '');
+  const [direction, setDirection] = useState<DocumentWatermark['direction']>(value?.direction ?? 'diagonal');
+  const [opacity, setOpacity] = useState<DocumentWatermark['opacity']>(value?.opacity ?? 18);
+  const candidate = documentWatermarkSchema.safeParse({ text, direction, opacity });
+  return (
+    <fieldset className="office-watermark-settings" aria-label={t('页面水印')}>
+      <label>{t('水印文字')}
+        <input value={text} maxLength={64} onChange={(event) => setText(event.target.value)} placeholder={t('例如：内部资料')} />
+      </label>
+      <label>{t('方向')}
+        <select value={direction} onChange={(event) => setDirection(event.target.value === 'horizontal' ? 'horizontal' : 'diagonal')}>
+          <option value="diagonal">{t('斜向')}</option><option value="horizontal">{t('横向')}</option>
+        </select>
+      </label>
+      <label>{t('不透明度')}
+        <select value={opacity} onChange={(event) => setOpacity(documentWatermarkOpacities[event.target.selectedIndex]!)}>
+          {documentWatermarkOpacities.map((level) => <option key={level} value={level}>{level}%</option>)}
+        </select>
+      </label>
+      <button type="button" className="text-button" disabled={!candidate.success}
+        onClick={() => candidate.success && onSave(candidate.data)}>{t('应用水印')}</button>
+      {value && <button type="button" className="text-button" onClick={() => onSave()}>{t('移除水印')}</button>}
+    </fieldset>
   );
 }

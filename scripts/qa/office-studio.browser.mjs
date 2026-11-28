@@ -7,6 +7,7 @@ import { preview } from 'vite';
 import { readPresentation, readOfficeBlock } from '@ai-xiutu/contracts';
 import { collaborationFixture } from '../../apps/api/test/collaboration-fixture.ts';
 import { showEditorTopbar } from './studio-navigation.mjs';
+import { seedWorkspaceFileFlow, verifyWorkspaceFileFlow } from './workspace-file-flow.mjs';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (
@@ -143,6 +144,7 @@ function pcmWave() {
 try {
   await mkdir(artifacts, { recursive: true });
   fixture = await collaborationFixture(databaseUrl, { origin });
+  await seedWorkspaceFileFlow(fixture);
   const proseTitle = '同步验收';
   const created = await fixture.call('POST', `/v1/projects/${fixture.projectId}/documents`, {
     title: proseTitle,
@@ -420,6 +422,7 @@ try {
     crossReferenceAndChartInDocument: true,
     savedOnLiveExit: true,
   };
+  report.workspaceFiles = await verifyWorkspaceFileFlow({ page: owner, openDocument, getDocument, download, checkViewports, artifacts, until });
 
   assert.deepEqual(report.pageErrors, []);
   assert.deepEqual(report.externalRequests, []);

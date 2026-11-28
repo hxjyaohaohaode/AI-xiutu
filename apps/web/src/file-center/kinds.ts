@@ -135,11 +135,12 @@ export const LIMITS = {
   textWindow: 4 * MB,
   /** Documents saved into the project (the document store's own limit). */
   textChars: 100_000,
-  sheetBytes: 300 * MB,
-  sheetRows: 200_000,
-  psdBytes: 1024 * MB,
+  sheetRows: 12_000,
+  psdBytes: 96 * MB,
+  psdPixels: 24_000_000,
   tiffBytes: 400 * MB,
-  rarBytes: 1024 * MB,
+  rarBytes: 2 * 1024 * MB - 1,
+  rarEntryBytes: 96 * MB,
   jsonTreeBytes: 24 * MB,
   fontBytes: 64 * MB,
   /** Uncompressed bytes kept from a streamed archive (.tar.gz, .gz). */

@@ -16,6 +16,7 @@ import {
 } from '@phosphor-icons/react';
 import {
   isPresentationBody,
+  listDocumentHeadings,
   readPresentation,
   type DocumentFormat,
   type PresentationDoc,
@@ -26,7 +27,6 @@ import { RichDocumentEditor } from './RichDocumentEditor';
 import { SlideContent, slidePosition } from './PresentationEditor';
 import { ProjectSheetEditor } from './ProjectSheetEditor';
 import { OfficeAssetUrl } from './office-asset-url';
-import { blockStyleOf } from './rich-commands';
 import './shared-document.css';
 
 type Shared = {
@@ -151,14 +151,7 @@ export function SharedDocumentPage({ token }: { token: string }) {
   const kind = !doc ? null : isPresentationBody(doc.body) ? 'pptx' : readProjectSheet(doc.body) ? 'xlsx' : 'docx';
   const headings = useMemo(
     () =>
-      kind === 'docx' && doc
-        ? doc.body.split('\n').flatMap((line) => {
-            const block = blockStyleOf(line);
-            return block.style === 'h1' || block.style === 'h2' || block.style === 'h3'
-              ? [{ level: Number(block.style[1]), text: line.slice(block.prefix.length).trim() }]
-              : [];
-          }).filter((h) => h.text)
-        : [],
+      kind === 'docx' && doc ? listDocumentHeadings(doc.body, doc.formatting) : [],
     [doc, kind],
   );
   // Reading progress and the heading currently in view.

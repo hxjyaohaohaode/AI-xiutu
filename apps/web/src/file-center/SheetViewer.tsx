@@ -215,6 +215,8 @@ export function SheetViewer({
         </div>
         <div className="fc-sheet-status" aria-live="polite">
           {sheet.totalRows && <span className="fc-warn">{t('共 {v0} 行，预览前 {v1} 行', { v0: sheet.totalRows.toLocaleString(), v1: sheet.rows.length.toLocaleString() })}</span>}
+          {sheet.totalColumns && <span className="fc-warn">{t('预览前 {v0} 列', { v0: sheet.columns.toLocaleString() })}</span>}
+          {sheet.partial && <span className="fc-warn">{t('只读取文件开头的完整行')}</span>}
           {stats && stats.count > 1 && <span>{t('计数')} {stats.count.toLocaleString()}</span>}
           {stats && stats.numbers > 1 && (
             <>

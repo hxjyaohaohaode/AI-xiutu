@@ -1,4 +1,6 @@
 import { LIMITS, fileKind, leafName, type FileKind } from './kinds';
+import { rarEntryProblem, type RarResult, type RarRunner } from './rar-reader';
+import { runPreviewWorker } from './preview-worker';
 
 /**
  * Archive readers that never load a whole archive just to list it.
@@ -10,8 +12,8 @@ import { LIMITS, fileKind, leafName, type FileKind } from './kinds';
  * - TAR: walks 512-byte headers with Blob slices; entry data stays a slice.
  * - TAR.GZ / GZ: gzip has no index, so these stream once and keep at most
  *   LIMITS.streamedArchiveBytes of output.
- * - RAR: decoded by the UnRAR WebAssembly build, which needs the whole archive
- *   in memory, so it is limited by LIMITS.rarBytes.
+ * - RAR: UnRAR reads bounded ranges of the original Blob in a worker. Only
+ *   the member the user opens is extracted, with a separate output budget.
  *
  * Unsafe names (absolute paths, `..` segments, backslashes) are dropped, as are
  * macOS resource forks.
@@ -27,8 +29,10 @@ export interface Item {
   modified?: number;
   /** Set when the entry is listed but cannot be opened (encrypted, unsupported method). */
   unavailable?: string;
+  /** Archive extraction is deferred until a user opens the item. */
+  extractOnOpen?: boolean;
   /** Returns the content. Zero-copy for local files, stored entries and TAR members. */
-  blob(): Promise<Blob>;
+  blob(signal?: AbortSignal): Promise<Blob>;
 }
 
 let sequence = 0;
@@ -52,9 +56,9 @@ export function bytesItem(path: string, bytes: Uint8Array | Blob, modified?: num
 }
 
 export function safeEntryPath(name: string): string | null {
-  if (!name || name.includes('\\') || name.startsWith('/') || /^[A-Za-z]:/.test(name)) return null;
+  if (!name || name.length > 4096 || /[\\\u0000-\u001f\u007f]/.test(name) || name.startsWith('/') || /^[A-Za-z]:/.test(name)) return null;
   const parts = name.split('/').filter((p) => p && p !== '.');
-  if (!parts.length || parts.includes('..')) return null;
+  if (!parts.length || parts.length > 80 || parts.includes('..')) return null;
   if (parts.some((p) => p === '__MACOSX' || p === '.DS_Store' || p.startsWith('._'))) return null;
   return parts.join('/');
 }
@@ -179,7 +183,7 @@ export async function readZip(archive: Blob, root: string): Promise<{ items: Ite
       : method !== 0 && method !== 8
         ? `该条目使用 ${zipMethods[method] ?? `方法 ${method}`} 压缩，浏览器无法解压。`
         : undefined;
-    const fullPath = `${root}/${path}`;
+    const fullPath = root ? `${root}/${path}` : path;
     items.push({
       id: nextId(),
       path: fullPath,
@@ -188,14 +192,21 @@ export async function readZip(archive: Blob, root: string): Promise<{ items: Ite
       kind: fileKind(path),
       modified,
       unavailable,
-      async blob() {
+      extractOnOpen: method !== 0,
+      async blob(signal) {
+        signal?.throwIfAborted();
         if (unavailable) throw new Error(unavailable);
         const local = await bytesAt(archive, offset, offset + 30);
-        if (u32(local, 0) !== 0x04034b50) throw new Error('压缩包条目头损坏。');
+        if (local.length !== 30 || u32(local, 0) !== 0x04034b50) throw new Error('压缩包条目头损坏。');
         const start = offset + 30 + u16(local, 26) + u16(local, 28);
+        if (!Number.isSafeInteger(compressed) || start + compressed > cdOffset || (method === 0 && compressed !== size))
+          throw new Error('压缩包条目超出文件范围。');
         const data = archive.slice(start, start + compressed);
         if (method === 0) return data;
-        return inflate(data, 'deflate-raw', Math.min(LIMITS.entryBytes, Math.max(size, 1) * 1.01 + 1024));
+        const result = await inflate(data, 'deflate-raw', Math.min(LIMITS.entryBytes, size));
+        if (result.size !== size) throw new Error('压缩包条目长度与目录不一致。');
+        signal?.throwIfAborted();
+        return result;
       },
     });
   }
@@ -346,83 +357,54 @@ export async function readGzip(archive: Blob, path: string): Promise<Item> {
 
 // ---------- RAR ----------
 
-type FileHeaderLike = { name: string; flags: { directory: boolean; encrypted: boolean }; unpSize: number; time: string };
+const runRarWorker: RarRunner = (archive, operation, signal) => runPreviewWorker<RarResult>(
+  new Worker(new URL('./rar-worker.ts', import.meta.url), { type: 'module' }),
+  { archive, operation }, '浏览器无法启动 RAR 预览组件。', signal,
+);
 
-const loadUnrarWasm = async () => {
-  const url = (await import('node-unrar-js/esm/js/unrar.wasm?url')).default as string;
-  return (await fetch(url)).arrayBuffer();
-};
-
-export async function readRar(archive: Blob, root: string, loadWasm: () => Promise<ArrayBuffer> = loadUnrarWasm): Promise<{ items: Item[]; skipped: number }> {
-  if (archive.size > LIMITS.rarBytes) throw new Error('RAR 压缩包超过 1 GB，浏览器无法完整载入，请解压后打开文件夹。');
-  const [{ createExtractorFromData }, wasmBinary] = await Promise.all([import('node-unrar-js'), loadWasm()]);
-  const data = await archive.arrayBuffer();
-  const open = () => createExtractorFromData({ wasmBinary, data });
-  let headers: FileHeaderLike[];
-  try {
-    const list = (await open()).getFileList();
-    if (list.arcHeader.flags.headerEncrypted) throw new Error('RAR 压缩包的文件名已加密，需要密码才能打开。');
-    if (list.arcHeader.flags.volume) throw new Error('这是分卷 RAR 的一部分，请把所有分卷合并或解压后再打开。');
-    headers = [...list.fileHeaders];
-  } catch (error) {
-    throw new Error(error instanceof Error && /[\u4e00-\u9fff]/.test(error.message) ? error.message : rarError(error));
-  }
+export async function readRar(archive: Blob, root: string, signal?: AbortSignal, run = runRarWorker) {
+  if (archive.size > LIMITS.rarBytes) throw new Error('RAR 压缩包超过 2 GiB 的目录预览上限，请下载原件后解压。');
+  const list = await run(archive, { type: 'list' }, signal);
+  if (!('entries' in list)) throw new Error('无法读取 RAR 目录。');
   const items: Item[] = [];
   let skipped = 0;
-  for (const header of headers) {
+  for (const [index, header] of list.entries.entries()) {
     if (header.flags.directory) continue;
     const path = safeEntryPath(header.name.replace(/\\/g, '/'));
-    if (!path || items.length >= LIMITS.archiveEntries) {
+    if (!path) {
       skipped++;
       continue;
     }
-    const unavailable = header.flags.encrypted ? '这是加密条目，需要密码，无法在浏览器中打开。' : undefined;
-    const modified = Date.parse(header.time) || undefined;
-    let cached: Blob | null = null;
+    const unavailable = rarEntryProblem(header);
     items.push({
       id: nextId(),
       path: `${root}/${path}`,
       name: leafName(path),
       size: header.unpSize,
       kind: fileKind(path),
-      modified,
+      modified: Date.parse(header.time) || undefined,
       unavailable,
-      async blob() {
+      extractOnOpen: true,
+      async blob(signal) {
         if (unavailable) throw new Error(unavailable);
-        if (cached) return cached;
-        if (header.unpSize > LIMITS.entryBytes) throw new Error('该条目超过预览上限。');
-        try {
-          const run = (await open()).extract({ files: [header.name] });
-          for (const file of run.files) if (file.extraction) cached = new Blob([file.extraction as BlobPart]);
-        } catch (error) {
-          throw new Error(rarError(error));
-        }
-        if (!cached) throw new Error('没有在压缩包中找到该条目。');
-        return cached;
+        const result = await run(archive, { type: 'extract', index, entry: header }, signal);
+        if (!('bytes' in result)) throw new Error('无法读取 RAR 条目。');
+        return new Blob([result.bytes]);
       },
     });
   }
-  return { items, skipped };
-}
-
-function rarError(error: unknown) {
-  const reason = (error as { reason?: string })?.reason;
-  if (reason === 'ERAR_MISSING_PASSWORD' || reason === 'ERAR_BAD_PASSWORD') return '该 RAR 需要密码，无法在浏览器中打开。';
-  if (reason === 'ERAR_BAD_ARCHIVE' || reason === 'ERAR_UNKNOWN_FORMAT') return '这不是有效的 RAR 压缩包，或文件已损坏。';
-  if (reason === 'ERAR_BAD_DATA') return '压缩包数据校验失败，文件可能已损坏。';
-  if (reason === 'ERAR_NO_MEMORY') return '压缩包太大，浏览器内存不足。';
-  return '无法读取这个 RAR 压缩包，文件可能已损坏或不完整。';
+  return { items, skipped, truncated: list.truncated };
 }
 
 /** The folder an archive's entries appear under: its path without the extension. */
 export const archiveRoot = (path: string) => path.replace(/\.(zip|jar|apk|xpi|tar|tgz|rar|tar\.gz)$/i, '');
 
 /** Expands any supported archive into items under `<root>/`. */
-export async function expandArchive(item: Item): Promise<{ items: Item[]; skipped: number }> {
-  const blob = await item.blob();
-  const root = archiveRoot(item.path);
+export async function expandArchive(item: Item, signal?: AbortSignal, root = archiveRoot(item.path)): Promise<{ items: Item[]; skipped: number; truncated?: boolean }> {
+  const blob = await item.blob(signal);
+  signal?.throwIfAborted();
   if (item.kind === 'zip') return readZip(blob, root);
-  if (item.kind === 'rar') return readRar(blob, root);
+  if (item.kind === 'rar') return readRar(blob, root, signal);
   if (item.kind === 'tar') return /\.(tgz|tar\.gz)$/i.test(item.name) ? readTarGz(blob, root) : readTar(blob, root);
   if (item.kind === 'gzip') return { items: [await readGzip(blob, item.path)], skipped: 0 };
   throw new Error('不支持的压缩格式。');

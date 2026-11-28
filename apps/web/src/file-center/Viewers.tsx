@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CaretRight, FileArchive, Warning, Stack, Eye, EyeSlash, BookOpen, MusicNotes, FolderOpen } from '@phosphor-icons/react';
-import { readPresentation } from '@ai-xiutu/contracts';
+import { defaultLayout, readPresentation } from '@ai-xiutu/contracts';
 import { t } from '../i18n';
 import type { Item } from './archives';
 import {
   decodeText,
-  docxFromBlob,
+  docxPreview,
   odpFromBlob,
   odtFromBlob,
   pptxFromBlob,
@@ -17,16 +17,18 @@ import {
   type EpubBook,
 } from './convert';
 import { imageInfo } from './image-info';
+import { loadPsdPreview } from './psd-preview';
 import { LIMITS, baseName, formatBytes, mimeOf } from './kinds';
 import { MarkdownView } from './MarkdownView';
+import { runPreviewWorker } from './preview-worker';
 import { htmlToMarkdown, sandboxedHtml } from './html-to-markdown';
 import { Skeleton, shapeFor } from './Skeleton';
 import { TextViewer, looksLikeText } from './TextViewer';
 import { ZoomStage } from './ZoomStage';
 import { SheetViewer, type SheetSelection } from './SheetViewer';
-import { parseSheetsInWorker, rangeCsv, type SheetPreview } from './sheet-preview';
+import { rangeCsv, type SheetPreview } from './sheet-preview';
 
-const RichDocumentEditor = lazy(() => import('../project-files/RichDocumentEditor').then((m) => ({ default: m.RichDocumentEditor })));
+const DocumentPreview = lazy(() => import('../project-files/DocumentComposer').then((m) => ({ default: m.DocumentPreview })));
 const PresentationEditor = lazy(() => import('../project-files/PresentationEditor').then((m) => ({ default: m.PresentationEditor })));
 
 export type ImportTarget = 'document' | 'sheet' | 'presentation';
@@ -52,17 +54,24 @@ function useObjectUrl(blob: Blob | null, type?: string) {
 }
 
 type Loaded<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; value: T };
-function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Loaded<T> {
+function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown[], release?: (value: T) => void): Loaded<T> {
   const [value, setValue] = useState<Loaded<T>>({ state: 'loading' });
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let dispose: (() => void) | undefined;
     setValue({ state: 'loading' });
-    load().then(
-      (v) => live && setValue({ state: 'ready', value: v }),
-      (e) => live && setValue({ state: 'error', message: e instanceof Error ? e.message : String(e) }),
+    load(signal).then(
+      (v) => {
+        if (signal.aborted) return release?.(v);
+        dispose = () => release?.(v);
+        setValue({ state: 'ready', value: v });
+      },
+      (e) => !signal.aborted && setValue({ state: 'error', message: e instanceof Error ? e.message : String(e) }),
     );
     return () => {
-      live = false;
+      controller.abort();
+      dispose?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -167,8 +176,7 @@ function ImageViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; 
     if (!info) onMeta({ 尺寸: `${width} × ${height}` });
     const alpha = /png|webp|gif|avif|icon|svg/.test(mime) ? await hasAlpha(blob).catch(() => false) : false;
     return { url, width, height, alpha, owned: true };
-  }, [blob]);
-  useEffect(() => () => void (loaded.state === 'ready' && URL.revokeObjectURL(loaded.value.url)), [loaded]);
+  }, [blob], (picture) => URL.revokeObjectURL(picture.url));
   if (loaded.state === 'loading') return <Skeleton shape="image" />;
   if (loaded.state === 'error') return <Problem message={loaded.message} />;
   const pic = loaded.value;
@@ -193,54 +201,38 @@ function ImageViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; 
 
 // ---------- Photoshop ----------
 
-interface PsdLayer {
-  name: string;
-  hidden: boolean;
-  opacity: number;
-  blend: string;
-  depth: number;
-  group: boolean;
-}
 const colorModes: Record<number, string> = { 0: '位图', 1: '灰度', 2: '索引颜色', 3: 'RGB', 4: 'CMYK', 7: '多通道', 8: '双色调', 9: 'Lab' };
 
 function PsdViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; onMeta: (m: Meta) => void; onSwipe?: (d: 1 | -1) => void }) {
   const [showLayers, setShowLayers] = useState(true);
-  const loaded = useLoad(async () => {
-    if (blob.size > LIMITS.psdBytes) throw new Error('Photoshop 文件超过 1 GB，浏览器无法完整载入。');
-    const { readPsd } = await import('ag-psd');
-    const psd = readPsd(await blob.arrayBuffer(), { skipLayerImageData: true, skipThumbnail: true });
-    const layers: PsdLayer[] = [];
-    const walk = (children: typeof psd.children, depth: number) => {
-      for (const layer of [...(children ?? [])].reverse()) {
-        layers.push({ name: layer.name || t('未命名图层'), hidden: !!layer.hidden, opacity: Math.round((layer.opacity ?? 1) * 100), blend: layer.blendMode ?? 'normal', depth, group: !!layer.children });
-        if (layer.children) walk(layer.children, depth + 1);
-      }
-    };
-    walk(psd.children, 0);
+  const loaded = useLoad(async (signal) => {
+    const { info, picture } = await loadPsdPreview(blob, signal);
+    signal.throwIfAborted();
     onMeta({
-      尺寸: `${psd.width} × ${psd.height}`,
-      颜色模式: colorModes[psd.colorMode ?? 3] ?? String(psd.colorMode),
-      位深: `${psd.bitsPerChannel ?? 8} bit`,
-      图层: String(layers.length),
+      尺寸: `${info.width} × ${info.height}`,
+      颜色模式: colorModes[info.mode] ?? String(info.mode),
+      位深: `${info.depth} bit`,
+      预览: picture.source === 'thumbnail' ? `${t('嵌入缩略图')} · ${picture.width} × ${picture.height}` : t('保存的合成图像'),
+      ...(picture.layerCount === undefined ? {} : { 图层: String(picture.layerCount) }),
     });
-    if (!psd.canvas) throw new Error('该文件没有保存合成图像。请在 Photoshop 的“文件处理”设置中开启“最大兼容 PSD 和 PSB 文件”后重新保存。');
-    return { url: await canvasBlobUrl(psd.canvas as HTMLCanvasElement), width: psd.width, height: psd.height, layers };
+    return picture;
   }, [blob]);
-  useEffect(() => () => void (loaded.state === 'ready' && URL.revokeObjectURL(loaded.value.url)), [loaded]);
+  const url = useObjectUrl(loaded.state === 'ready' ? loaded.value.image : null);
   if (loaded.state === 'loading') return <Skeleton shape="image" label="正在解析图层" />;
   if (loaded.state === 'error') return <Problem message={loaded.message} />;
   const v = loaded.value;
   return (
-    <div className={'fc-split' + (showLayers ? ' with-side' : '')}>
+    <div className={'fc-split' + (v.layers?.length && showLayers ? ' with-side' : '')}>
       <div className="fc-image">
-        <ZoomStage natural={{ width: v.width, height: v.height }} checker onSwipe={onSwipe}>
-          <img src={v.url} alt={item.name} draggable={false} />
+        <div className="fc-image-chips"><span className="fc-chip">{t(v.source === 'thumbnail' ? '嵌入缩略图' : '保存的合成图像')}{v.source === 'thumbnail' ? ` · ${v.width} × ${v.height}` : ''}</span></div>
+        <ZoomStage natural={{ width: v.width, height: v.height }} checker={v.source === 'composite'} onSwipe={onSwipe}>
+          <img src={url ?? undefined} alt={item.name} draggable={false} />
         </ZoomStage>
       </div>
-      <aside className="fc-layers" aria-label={t('图层')}>
+      {!!v.layers?.length && <aside className="fc-layers" aria-label={t('图层')}>
         <button type="button" className="fc-layers-toggle" aria-expanded={showLayers} onClick={() => setShowLayers(!showLayers)}>
           <Stack size={16} weight="duotone" />
-          {t('图层')} <small>{v.layers.length}</small>
+          {t('图层')} <small>{v.layerCount}</small>
         </button>
         {showLayers && (
           <ol>
@@ -248,13 +240,13 @@ function PsdViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; on
               <li key={i} style={{ paddingInlineStart: 10 + layer.depth * 14 }} className={layer.hidden ? 'is-hidden' : ''}>
                 {layer.hidden ? <EyeSlash size={14} aria-label={t('隐藏')} /> : <Eye size={14} aria-label={t('可见')} />}
                 {layer.group && <FolderOpen size={14} weight="duotone" aria-hidden />}
-                <span>{layer.name}</span>
+                <span>{layer.name || t('未命名图层')}</span>
                 {layer.opacity < 100 && <small>{layer.opacity}%</small>}
               </li>
             ))}
           </ol>
         )}
-      </aside>
+      </aside>}
     </div>
   );
 }
@@ -270,10 +262,11 @@ function TiffViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; o
     const pages = UTIF.decode(buffer);
     const page = pages[0];
     if (!page) throw new Error('没有在文件中找到图像。');
+    const width = Array.isArray(page.t256) ? Number(page.t256[0]) : 0,
+      height = Array.isArray(page.t257) ? Number(page.t257[0]) : 0;
+    if (!width || !height || width * height > LIMITS.imagePixels || Math.max(width, height) > 16_384)
+      throw new Error('TIFF 像素超出预览限额，可下载原件查看。');
     UTIF.decodeImage(buffer, page);
-    const width = page.width as number,
-      height = page.height as number;
-    if (!width || !height || width * height > 120_000_000) throw new Error('TIFF 图像过大或不受支持。');
     const rgba = UTIF.toRGBA8(page);
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -283,8 +276,7 @@ function TiffViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; o
     canvas.getContext('2d')!.putImageData(new ImageData(pixels, width, height), 0, 0);
     onMeta({ 尺寸: `${width} × ${height}`, 页数: String(pages.length) });
     return { url: await canvasBlobUrl(canvas), width, height };
-  }, [blob]);
-  useEffect(() => () => void (loaded.state === 'ready' && URL.revokeObjectURL(loaded.value.url)), [loaded]);
+  }, [blob], (picture) => URL.revokeObjectURL(picture.url));
   if (loaded.state === 'loading') return <Skeleton shape="image" />;
   if (loaded.state === 'error') return <Problem message={loaded.message} />;
   return (
@@ -299,17 +291,27 @@ function TiffViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; o
 // ---------- Documents ----------
 
 function DocumentViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob; onMeta: (m: Meta) => void; onPlan: (p: ImportPlan | null) => void }) {
-  const loaded = useLoad<DocumentDraft>(async () => {
-    if (item.kind === 'docx') return docxFromBlob(item.name, blob);
-    if (item.kind === 'odt') return odtFromBlob(item.name, blob);
-    const text = rtfText(decodeText(new Uint8Array(await blob.slice(0, 64 * 1024 * 1024).arrayBuffer())));
-    return { title: baseName(item.name), body: cleanText(text), notes: text.length > LIMITS.textChars ? ['内容超过 100000 字符，已截断。'] : [] };
-  }, [blob]);
+  const loaded = useLoad(async (signal) => {
+    if (item.kind === 'docx') {
+      const { draft, preview, images } = await docxPreview(item.name, blob, signal);
+      signal.throwIfAborted();
+      const urls = new Map([...images].map(([id, image]) => [id, URL.createObjectURL(image)]));
+      return { draft, preview, urls };
+    }
+    let draft: DocumentDraft;
+    if (item.kind === 'odt') draft = await odtFromBlob(item.name, blob);
+    else {
+      const budget = 8 * 1024 ** 2;
+      const text = rtfText(decodeText(new Uint8Array(await blob.slice(0, budget).arrayBuffer())));
+      draft = { title: baseName(item.name), body: cleanText(text), notes: text.length > LIMITS.textChars || blob.size > budget ? ['这里只显示和导入文档开头可读取的部分。'] : [] };
+    }
+    return { draft, preview: draft, urls: new Map<string, string>() };
+  }, [blob], ({ urls }) => { for (const url of urls.values()) URL.revokeObjectURL(url); });
   useEffect(() => {
     if (loaded.state !== 'ready') return onPlan(null);
-    const draft = loaded.value;
+    const { draft, urls } = loaded.value;
     const words = draft.body.replace(/\s+/g, '').length;
-    onMeta({ 字数: words.toLocaleString(), 段落: String(draft.body.split('\n').filter((l) => l.trim()).length) });
+    onMeta({ 字数: words.toLocaleString(), 段落: String(draft.body.split('\n').filter((l) => l.trim()).length), ...(urls.size ? { 预览图片: String(urls.size) } : {}) });
     onPlan({ as: 'document', build: async () => draft });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
@@ -317,10 +319,11 @@ function DocumentViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob
   if (loaded.state === 'error') return <Problem message={loaded.message} />;
   return (
     <div className="fc-scroll">
-      {loaded.value.notes.length > 0 && <p className="fc-note">{loaded.value.notes.map((n) => t(n)).join(' ')}</p>}
+      {loaded.value.draft.notes.length > 0 && <p className="fc-note">{loaded.value.draft.notes.map((n) => t(n)).join(' ')}</p>}
       <div className="fc-paper fc-rich">
         <Suspense fallback={<Skeleton shape="page" />}>
-          <RichDocumentEditor body={loaded.value.body} formatting={loaded.value.formatting} readOnly onChange={() => false} />
+          <DocumentPreview text={loaded.value.preview.body} formatting={loaded.value.preview.formatting} title={loaded.value.preview.title}
+            layout={loaded.value.preview.formatting?.layout ?? defaultLayout} charts={false} localImage={(id) => loaded.value.urls.get(id)} />
         </Suspense>
       </div>
     </div>
@@ -368,7 +371,8 @@ function defaultRange(sheet: SheetPreview) {
 }
 
 function SheetPanel({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob; onMeta: (m: Meta) => void; onPlan: (p: ImportPlan | null) => void }) {
-  const loaded = useLoad(() => parseSheetsInWorker(item.name, blob), [blob]);
+  const loaded = useLoad((signal) => runPreviewWorker<SheetPreview[]>(
+    new Worker(new URL('./sheet-worker.ts', import.meta.url), { type: 'module' }), { name: item.name, blob }, '表格解析失败。', signal), [blob]);
   const [selection, setSelection] = useState<SheetSelection | null>(null);
   useEffect(() => {
     if (loaded.state !== 'ready') return onPlan(null);
@@ -684,7 +688,7 @@ function ArchiveSummary({ item, onExpand }: { item: Item; onExpand: () => void }
 
 export function Viewer(props: ViewerProps) {
   const { item, source, onMeta, onPlan, onSourceable, onExpand, onSwipe } = props;
-  const blob = useLoad(() => item.blob(), [item]);
+  const blob = useLoad((signal) => item.blob(signal), [item]);
   useEffect(() => {
     onSourceable(item.kind === 'markdown' || item.kind === 'html' || item.kind === 'json');
     onPlan(null);
@@ -692,7 +696,7 @@ export function Viewer(props: ViewerProps) {
   }, [item]);
   if (item.unavailable) return <Problem message={item.unavailable} />;
   if (blob.state === 'loading')
-    return <Skeleton shape={shapeFor(item.kind)} label={item.size > 64 * 1024 * 1024 ? t('正在解压 {v0}', { v0: formatBytes(item.size) }) : '读取中'} />;
+    return <Skeleton shape={shapeFor(item.kind)} label={item.size > 64 * 1024 * 1024 ? t('正在读取 {v0}', { v0: formatBytes(item.size) }) : '读取中'} />;
   if (blob.state === 'error') return <Problem message={blob.message} />;
   const b = blob.value;
   switch (item.kind) {
