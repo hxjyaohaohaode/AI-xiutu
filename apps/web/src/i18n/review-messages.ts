@@ -1,4 +1,7 @@
 export const reviewEnglish = {
+  '暂无记录': 'No records yet',
+  '编辑 Markdown 源码': 'Edit Markdown source',
+  '返回富文本编辑': 'Back to rich text editing',
   '原片保存项目': 'Destination for originals',
   '选择保存项目': 'Select a destination project',
   '正在提交请求': 'Submitting request',
@@ -170,6 +173,9 @@ export const reviewEnglish = {
 };
 
 export const reviewTraditional = {
+  '暂无记录': '暫無紀錄',
+  '编辑 Markdown 源码': '編輯 Markdown 原始碼',
+  '返回富文本编辑': '返回富文字編輯',
   '原片保存项目': '原始照片儲存專案',
   '选择保存项目': '選擇儲存專案',
   '正在提交请求': '正在提交請求',

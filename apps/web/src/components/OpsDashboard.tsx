@@ -499,7 +499,8 @@ export function OpsDashboard({
               <>
                 <div className="ops-overview-cards">
                   {(Object.keys(overviewMetrics) as OverviewMetric[]).map((key) => (
-                    <button type="button" key={key} onClick={() => key === 'users' ? selectTab('users') : setMetric(key)}>
+                    <button type="button" key={key} data-ops-metric={key}
+                      onClick={() => key === 'users' ? selectTab('users') : setMetric(key)}>
                       <span>{t(overviewMetrics[key])}</span>
                       <ArrowUpRight size={16} aria-hidden="true" />
                       <strong>{overview.counts[key]?.toLocaleString(getLocale()) ?? '—'}</strong>

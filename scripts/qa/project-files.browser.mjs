@@ -216,6 +216,7 @@ try {
   await checkFormattedDocument(page, fixture);
   await page.getByRole('complementary', { name: '项目文档列表' }).getByRole('button', { name: '新建文档', exact: true }).click();
   const composer = page.getByRole('region', { name: '文档内容与排版' });
+  await composer.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
   const editor = composer.getByRole('textbox', { name: '文档内容' });
   const written = '第三章\n中文强调\n\n类别 | 值\n---|---\n武汉 | 2\n恩施 | -3';
   await page.getByLabel('文档标题', { exact: true }).fill('排版验收');

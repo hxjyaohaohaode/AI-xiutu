@@ -2571,6 +2571,7 @@ try {
       return document;
     };
     await a.page.getByLabel('文档标题', { exact: true }).fill(title);
+    await a.page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
     await a.page.getByLabel('文档内容', { exact: true }).fill(initialBody);
     const [createdResponse] = await Promise.all([
       a.page.waitForResponse(

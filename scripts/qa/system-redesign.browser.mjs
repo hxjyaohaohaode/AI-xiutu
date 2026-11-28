@@ -1979,7 +1979,7 @@ async function accountAndOperationsReview(section, requestedPhone) {
           const {counts}=await (await overviewResponse).json();
           assert.deepEqual(await main.locator('.ops-overview-cards strong').evaluateAll(nodes=>nodes.map(node=>Number(node.textContent.replaceAll(',', '')))),
             Object.values(counts),'every card uses the actual operations count');
-          const projects = main.locator('.ops-overview-cards button').filter({ has: main.getByText('项目', { exact: true }) });
+          const projects = main.locator('[data-ops-metric="projects"]');
           await projects.click();
           const breakdown = page.getByRole('dialog', { name: '项目', exact: true });
           await breakdown.locator('.ops-breakdown-rows').waitFor();

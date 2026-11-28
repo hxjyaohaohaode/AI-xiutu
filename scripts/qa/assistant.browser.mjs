@@ -1285,7 +1285,7 @@ try {
       await banner.waitFor({ state: 'hidden' });
       assert.equal(await documentTitle.isVisible(), true, 'the receipt does not leave documents');
       assert.equal(await documentTitle.inputValue(), title);
-      assert.equal(await documentBody.inputValue(), body);
+      assert.equal(await documentBody.textContent(), body);
       assert.equal(await page.locator('.document-save-state.is-dirty').count(), 1);
       assert.equal(await page.getByRole('dialog', { name: '确认操作', exact: true }).count(), 0);
       const settled = await fixture.call('GET', `/v1/assistant-turns/${turn.id}`);
