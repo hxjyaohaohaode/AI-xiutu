@@ -6,6 +6,8 @@
 - DeepSeek Harness 通过插件扩展工具和会话能力，Claude Code 将项目规则、个人规则和运行权限分别管理。工作台设置明确标出当前会话和个人默认值，公开检索保留独立的实际查询授权。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md) · [Claude Code 记忆](https://code.claude.com/docs/en/memory) · [Claude Code 权限](https://code.claude.com/docs/en/permissions)
 - Google Docs 提供模板与文档内导航，WPS 使用可跳转的标题层级。PowerPoint 与 Canva 提供按对象选择和排列的图层入口。新建办公文档直接显示排版工具和模板正文。草图图层列表纳入选择、显隐、顺序和历史操作。[Google Docs 模板](https://support.google.com/docs/answer/148833) · [WPS 导航窗格](https://www.wps.cn/learning/course/detail/id/332155.html) · [PowerPoint 选择窗格](https://support.microsoft.com/en-us/powerpoint/use-the-selection-pane-to-manage-objects-in-documents) · [Canva 图层](https://www.canva.com/en_gb/help/finding-and-arranging-layers/)
 - Google Drive 按文件类型说明预览，ColorOS 17 和 HyperOS 4 的官方材料提供同一相册内的智能编辑参考。本轮让入口先说明原片保存范围，展示部署实测能力后再选择文件。输入焦点和浮层采用短过渡和低干扰反馈。[Google Drive 文件预览](https://support.google.com/drive/answer/37603) · [ColorOS 17](https://www.coloros.com/version/coloros17/) · [HyperOS 4](https://www.mi.com/global/event/2026/hyperos-2026/) · [Apple HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+- Canva Docs 在光标处提供快速插入，腾讯文档将插入和排版放在编辑区，ColorOS 的便签教程也从编辑器直接打开格式和 AI 写作。映间把笔记、项目图片、音频、引用和图表集中在正文工具栏，打开创作简报或会议笔记后可以立即改内容。OPPO 的速览图导出与系统相册智能能力属于独立参考场景。[Canva Docs 插入](https://www.canva.com/en_au/help/add-format-content/) · [腾讯文档企业版指南](https://cloud.tencent.com/document/product/1663/103166) · [ColorOS 便签教程](https://www.coloros.com/article/A00000118/) · [ColorOS 17 发布说明](https://www.oppo.com/cn/newsroom/press/549/)
+- Google One 从容量概况进入清理，选中文件后再处理。映间用量页也从概览进入明细或报价，回收站提供具名的恢复和删除操作。Excel 用协作状态、选区和版本历史交代保存行为。映间用双会话核对文档同时写入及离线重放，用工作表导出核对原生公式。Apple 的材料指南用于约束浮层层级，内容区使用稳定的实色背景。[Google One 存储管理](https://support.google.com/googleone/answer/9776477?hl=en) · [Excel 共编](https://support.microsoft.com/en-us/excel/get-started/collaborate-on-excel-workbooks-at-the-same-time-with-co-authoring) · [Apple HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
 
 本轮调研用于决定**做什么、按什么方式做**。每项结论都标出来源类型：一手资料（官方工程文章、官方帮助、官方开发者文档）或二手报道。二手报道只用来了解“有这项功能”，不作为实现细节的依据。凡是没有一手资料能确认的功能，这里不写成已对标。
 
@@ -114,10 +116,10 @@
 
 | 参考 | 读到的内容 | 本轮采纳 |
 | --- | --- | --- |
-| [Google Drive：可存储与预览的文件类型](https://support.google.com/drive/answer/37603) | 官方列表包含压缩包（ZIP、RAR、tar、gzip）、Word（DOC/DOCX）、PowerPoint、Excel、PSD 等，预览是缩略呈现，与原文件可能略有差异 | 新的“文件中心”在浏览器内直接预览并可导入：Word、PowerPoint、Excel/CSV、Markdown、HTML、TXT 与代码、PNG（检测透明通道并用棋盘格衬底）、JPEG/WebP/GIF/SVG、PDF、音视频、ZIP 和整个文件夹（目录树）。与 Drive 一样，预览不保证与原件逐像素一致，面板上会说明哪些内容（图片、动画）没有导入。RAR、PSD 仍不支持，界面会列为“仅可下载” |
+| [Google Drive：可存储与预览的文件类型](https://support.google.com/drive/answer/37603) | 官方列表包含压缩包（ZIP、RAR、tar、gzip）、Word（DOC/DOCX）、PowerPoint、Excel、PSD 等，预览是缩略呈现，与原文件可能略有差异 | 文件中心在浏览器内预览 Word、PowerPoint、Excel/CSV、Markdown、HTML、TXT、代码、常用图片、PDF、音视频和目录。RAR 按条目查看，PSD 优先读取合成预览。保真度和可转换内容由当前文件的预览面板给出。 |
 | [Google Docs：链接与书签](https://support.google.com/docs/answer/45893)、[GCFGlobal 教程](https://edu.gcfglobal.org/en/googledocuments/linking-within-a-document/1) | 链接对话框里有“标题和书签”，可以链接到本文中已设标题样式的段落；跨文档时复制标题链接 | 链接面板分为“网址 / 本文标题 / 项目文档”三栏。可以链接到本文标题（`#标题`）、其他项目文档（`doc:<id>`），或跳到另一文档的标题（`doc:<id>#标题`）。光标落在链接里时显示 Docs 式链接气泡（打开 / 编辑 / 移除）；编辑态 Ctrl/⌘+单击跟随链接，只读态直接单击。文档顶部列出“反向链接”，即有哪些文档链接到这里 |
 | Microsoft Word / WPS 的导航窗格与交叉引用 | 本轮没有重新取得官方页面；按已知的产品行为对照 | 已有的大纲侧栏承担导航窗格角色；交叉引用沿用本项目已有的版本固定引用块，新增的行内链接负责跳转 |
-| 腾讯文档的分享权限、有效期、禁止下载与水印 | 本轮检索没有找到腾讯文档官方的分享设置说明，因此**不把这一项算作已对标** | 本项目分享链接已有有效期、是否允许下载、随时停用和审计记录；水印没有实现 |
+| [腾讯文档企业版的分享权限和水印](https://cloud.tencent.com/document/product/1663/103166) | 企业版支持按成员设置访问权限，也可设置文字水印。腾讯会议文档说明示例展示有效期和下载限制。 | 映间的分享链接有有效期、下载权限、停用和审计记录。文档文字水印随正文预览、共享阅读和 DOCX 导出。 |
 
 ### 本轮交付
 

@@ -2552,10 +2552,10 @@ try {
 
   await caseRun('phone-document-list-keeps-unsaved-draft-and-cas-save', async () => {
     await a.page.setViewportSize({ width: 390, height: 844 });
-    const compactSpace = a.page.getByRole('button', { name: '打开空间与项目', exact: true }).locator('.compact-space-kind');
-    assert.equal(await compactSpace.getAttribute('data-space-kind'), 'team');
-    assert.equal(await compactSpace.isVisible(), true);
     await changeView(a.page, 'docs', '文档');
+    const compactSpace = a.page.getByRole('button', { name: '打开空间与项目', exact: true }).locator('.compact-space-kind');
+    await compactSpace.waitFor();
+    assert.equal(await compactSpace.getAttribute('data-space-kind'), 'team');
     const list = a.page.getByRole('complementary', { name: '项目文档列表', exact: true });
     const receipt = a.page.locator('.document-editor-label');
     const waitForSavedVersion = async (version) => {
@@ -3297,7 +3297,7 @@ try {
   for (const [index, page] of pages.entries())
     if (!page.isClosed())
       await page.screenshot({ path: join(artifacts, `failure-${index}.png`) }).catch(() => {});
-  process.stderr.write(`Browser verification failed in ${activeCase}: ${error.message}\n`);
+  process.stderr.write(`Browser verification failed in ${activeCase}: ${error.stack ?? error}\n`);
   process.exitCode = 1;
 } finally {
   report.finishedAt = new Date().toISOString();

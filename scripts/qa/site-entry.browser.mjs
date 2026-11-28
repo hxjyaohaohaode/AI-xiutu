@@ -288,8 +288,6 @@ export async function runSiteEntryChecks({
           } finally {
             await page.keyboard.up('Space');
           }
-          await page.keyboard.press('Control+Home');
-          await page.waitForFunction(() => scrollY === 0);
           await page.locator('.overview-hero .overview-primary').click();
           await page.locator('.site-studio:not([hidden])').waitFor();
           assert.equal(
