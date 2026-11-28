@@ -4,6 +4,8 @@ import {
   documentFontCss,
   documentLinkTarget,
   isDocumentLink,
+  listDocumentHeadings,
+  findDocumentHeading,
   documentFormatSchema,
   officeChartOptionsSchema,
 } from '@ai-xiutu/contracts';
@@ -37,6 +39,19 @@ test('internal links render without href so hash routing is never hijacked', () 
     version: 1,
     paragraphs: [{ line: 0, runs: [{ from: 0, to: 2, link: 'javascript:x' }] }],
   }).success, false);
+});
+
+test('heading addresses distinguish duplicate titles and a saved bookmark survives a rename', () => {
+  const anchor = 'h_00000000000000000000000000000002';
+  const formatting = documentFormatSchema.parse({ version: 1, paragraphs: [{ line: 2, anchor, runs: [] }] });
+  const title = '章节'.repeat(80);
+  const headings = listDocumentHeadings(`# ${title}\n正文\n# ${title}`, formatting);
+  const second = headings[1]!;
+  assert.ok(second.fallback.length > 200);
+  assert.ok(isDocumentLink('doc:' + id + '#' + second.fallback));
+  assert.equal(findDocumentHeading(headings, second.fallback)?.line, 2);
+  const renamed = listDocumentHeadings(`# ${title}\n正文\n# 新名称`, formatting);
+  assert.equal(findDocumentHeading(renamed, second.address)?.text, '新名称');
 });
 
 test('document fonts carry a same-class fallback stack', () => {

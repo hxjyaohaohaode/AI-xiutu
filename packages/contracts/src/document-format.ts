@@ -79,7 +79,7 @@ export const documentLinkPattern = /^(?:https:\/\/|http:\/\/|mailto:)[^\s<>"'\u0
  * The id is only a pointer: opening it goes through the scoped document API,
  * so a link never grants access the reader does not already have.
  */
-const headingPart = '[^<>"\\u0000-\\u001f]{1,1600}';
+const headingPart = "(?:[^<>\"\\u0000-\\u001f]{1,200}|@[1-9]\\d{0,5}:(?:[A-Z0-9_.!~*'()-]|%[A-F0-9]{2}){1,1440})";
 export const documentHeadingAnchorPattern = /^h_[0-9a-f]{32}$/;
 export const documentInternalLinkPattern = new RegExp(
   `^(?:#${headingPart}|doc:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:#${headingPart})?)$`,
