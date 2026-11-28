@@ -490,7 +490,7 @@ function WatermarkFields({ value, onSave }: { value?: DocumentWatermark; onSave:
   return (
     <fieldset className="office-watermark-settings" aria-label={t('页面水印')}>
       <label>{t('水印文字')}
-        <input value={text} maxLength={64} onChange={(event) => setText(event.target.value)} placeholder={t('例如：内部资料')} />
+        <input value={text} maxLength={64} onChange={(event) => setText(event.target.value)} placeholder={t('内部资料')} />
       </label>
       <label>{t('方向')}
         <select value={direction} onChange={(event) => setDirection(event.target.value === 'horizontal' ? 'horizontal' : 'diagonal')}>
