@@ -2027,9 +2027,9 @@ export function DocumentsView({
             : <>
               {projectSheet && <button type="button" className="text-button document-format-toggle"
                 onClick={() => setSheetSource(false)}>{t('工作表')}</button>}
-              {!projectSheet && canEdit && <OfficeInsert key={`insert-${editorSession}`} projectId={project.id}
-                documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} />}
               <DocumentComposer key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
+                insertTools={!projectSheet && canEdit ? <OfficeInsert projectId={project.id}
+                  documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} /> : undefined}
                 onReference={openReference}
                 onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)}
                 readOnly={!canEdit || pending === 'read'}
@@ -2058,7 +2058,7 @@ export function DocumentsView({
             )}
             <InlineError message={error} />
             {!live && <footer>
-              {!presentation && !projectSheet && <span className="document-word-count">
+              {!presentation && !projectSheet && !showFormatting && !formatting?.paragraphs.length && <span className="document-word-count">
                 {body.length.toLocaleString(getLocale())} {t('字')}
               </span>}
               <div className="document-draft-editor-actions">

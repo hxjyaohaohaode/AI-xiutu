@@ -504,7 +504,7 @@ export function App({
       window.clearInterval(timer);
     };
   }, [active]);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<(Notice & { view?: View }) | null>(null);
   const [noticeContainer, setNoticeContainer] = useState<HTMLDivElement | null>(null);
   const [canvasStatusContainer, setCanvasStatusContainer] = useState<HTMLDivElement | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
@@ -530,10 +530,13 @@ export function App({
   const projectIdRef = useRef<string | null>(null);
   projectIdRef.current = project?.id ?? null;
   const notify = useCallback(
-    (message: string, tone: Notice['tone'] = 'info') => setNotice({ message, tone }),
+    (message: string, tone: Notice['tone'] = 'info', view?: View) => setNotice({ message, tone, view }),
     [],
   );
   const dismissNotice = useCallback(() => setNotice(null), []);
+  useEffect(() => {
+    setNotice((current) => current?.view && current.view !== view ? null : current);
+  }, [view]);
   const closeDialog = useCallback(() => {
     setDialog(null);
     if (accountRouteRef.current) {
@@ -1861,6 +1864,7 @@ export function App({
       notify(
         t('已打开「{v0}」版本 {v1}。', { v0: data.artwork.title, v1: data.artwork.headVersion }),
         'success',
+        'editor',
       );
       return true;
     } catch (e) {
@@ -4566,7 +4570,7 @@ export function App({
       </DialogMotionContext.Provider>
       {confirmation.dialog}
       <Toast
-        notice={notice}
+        notice={notice?.view && notice.view !== view ? null : notice}
         dismiss={dismissNotice}
         container={workspaceVisible ? noticeContainer : null}
       />

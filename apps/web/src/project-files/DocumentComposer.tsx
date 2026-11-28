@@ -242,6 +242,7 @@ export function DocumentComposer({
   onChange,
   formatting,
   richEditor,
+  insertTools,
   onRich,
   onReference,
   onOpenDocument,
@@ -251,6 +252,7 @@ export function DocumentComposer({
   readOnly: boolean;
   formatting?: DocumentFormat | null;
   richEditor?: ReactNode;
+  insertTools?: ReactNode;
   onRich?: () => void;
   onReference?: (id: string, version: number) => void;
   onOpenDocument?: (id: string, heading?: string) => void;
@@ -301,6 +303,7 @@ export function DocumentComposer({
   return (
     <section className="office-composer" aria-label={t('文档内容与排版')}>
       <div className="office-toolbar" role="group" aria-label={t('文字格式')}>
+        {insertTools}
         {mode === 'edit' && onRich && !readOnly && (
           <button type="button" onClick={onRich}>
             {t('文字排版')}

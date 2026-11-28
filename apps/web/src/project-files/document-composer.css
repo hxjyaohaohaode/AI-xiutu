@@ -50,6 +50,7 @@
   padding-block: .4rem;
   min-inline-size: 0;
 }
+.office-toolbar > .office-insert { padding-block: 0; margin-inline-end: .35rem; }
 .office-insert select,
 .office-insert input { min-inline-size: 0; max-inline-size: min(100%, 22rem); }
 .office-insert-choice {
