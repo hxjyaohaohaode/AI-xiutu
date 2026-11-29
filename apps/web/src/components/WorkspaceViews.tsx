@@ -11,6 +11,7 @@ import { defaultLayout, withDocumentLayout, sameDocumentFormat, readPresentation
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
 import { editableBriefDeck, presentationFromBrief } from '../project-files/brief-presentation';
+import { ReportPresentationUpdate } from '../project-files/ReportPresentationUpdate';
 import { SheetReportOrigin } from '../project-files/SheetReportOrigin';
 import { BriefOutline } from '../project-files/BriefOutline';
 import { ChartUpdatesPanel } from '../project-files/ChartUpdatesPanel';
@@ -1707,17 +1708,6 @@ export function DocumentsView({
     setSelected(saved); setTitle(saved.title); setBody(saved.body); setFormatting(saved.formatting ?? null);
     currentDraft.current = saved;
   }
-  async function openReportDocument(id:string) {
-    const before=documentScope.current.selectedId;
-    try {
-      const list=projectDocumentsFromResponse(await api<unknown>(`/projects/${project.id}/documents`));
-      if(activeOwner.current!==ownerKey || before!==documentScope.current.selectedId)return;
-      const target=list.find(item=>item.id===id);
-      if(!target)throw new Error(t('这份文档已不可访问，请重新选择文档。'));
-      setDocs(list);
-      await choose(target);
-    }catch(cause){if(activeOwner.current===ownerKey && before===documentScope.current.selectedId)setError(errorMessage(cause));}
-  }
   function openReference(id: string, version: number) {
     setReference({ id, version });
   }
@@ -1754,26 +1744,36 @@ export function DocumentsView({
     await createFromSource(source, body);
     setOutline(null);
   }
-  // Internal `doc:` links resolve only against this project's scoped document list.
-  async function openLinkedDocument(id: string, heading?: string) {
+  // Read the current project list before following or returning along a reference.
+  // A link can point to a new report, or to a document the member can no longer read.
+  async function openLinkedDocument(id: string, heading?: string, returning = false) {
     if (followingLink.current) return;
+    const from = documentScope.current.selectedId;
     const arrival = heading ? { address: heading, request: ++linkRequest.current } : undefined;
-    if (selected?.id === id) {
+    if (from === id) {
       if (arrival) setShowFormatting(true);
       setJumpHeading(arrival);
-      return;
-    }
-    const doc = docs.find((item) => item.id === id);
-    if (!doc) {
-      setError('链接的文档不存在，或你没有访问权限。');
       return;
     }
     followingLink.current = true;
+    const stillHere = () => activeOwner.current === ownerKey && documentScope.current.selectedId === from;
     try {
-      if (!await choose(doc) || activeOwner.current !== ownerKey) return;
-      if (selected) setLinkTrail((trail) => [...trail.slice(-19), { from: selected.id, to: id }]);
+      const list = projectDocumentsFromResponse(await api<unknown>(`/projects/${project.id}/documents`, { cache: 'no-store' }));
+      if (!stillHere()) return;
+      setDocs(list);
+      const target = list.find((item) => item.id === id);
+      if (!target) {
+        setError('链接的文档不存在，或你没有访问权限。');
+        return;
+      }
+      if (!await choose(target) || activeOwner.current !== ownerKey) return;
+      if (from) setLinkTrail((trail) => returning
+        ? trail.slice(0, -1)
+        : [...trail.slice(-19), { from, to: id }]);
       if (arrival) setShowFormatting(true);
       setJumpHeading(arrival);
+    } catch (cause) {
+      if (stillHere()) setError(errorMessage(cause));
     } finally {
       followingLink.current = false;
     }
@@ -1832,7 +1832,12 @@ export function DocumentsView({
       {confirmation.dialog}
       {outline?.owner === ownerKey && outline.source.id === selected?.id && canEdit && <BriefOutline key={outline.source.id + ':' + outline.source.version}
         deck={outline.deck} sourceTitle={outline.source.title} onCreate={acceptOutline} onClose={() => setOutline(null)}/>}
-      {reference && <OfficeReferenceDialog key={reference.id + ':' + reference.version} {...reference} onClose={() => setReference(null)} />}
+      {reference && <OfficeReferenceDialog key={reference.id + ':' + reference.version} {...reference}
+        onOpenCurrent={reference.id === selected?.id ? undefined : () => {
+          const target = reference.id;
+          setReference(null);
+          void openLinkedDocument(target);
+        }} onClose={() => setReference(null)} />}
       <div className="view-heading" data-motion="view-header">
         <div>
           <h1 className="sr-only">{project.title}</h1>
@@ -2145,18 +2150,27 @@ export function DocumentsView({
               required
             />
             {linkBack && <button type="button" className="text-button document-link-back" disabled={busy || livePending}
-              onClick={() => void choose(linkBack).then((ok) => { if (ok) setLinkTrail((trail) => trail.slice(0, -1)); })}>
+              onClick={() => void openLinkedDocument(linkBack.id, undefined, true)}>
               <ArrowLeft size={15} aria-hidden />{t('返回 {v0}', { v0: linkBack.title })}
             </button>}
             {selected && !presentation && !projectSheet && <SheetReportOrigin key={ownerKey+':'+selected.id}
               doc={selected} canRefresh={canEdit && !dirty && !live && !pendingSave && !busy && !newerVersion && !conflict}
-              saved={receiveFormDocument} open={id=>void openReportDocument(id)}/>}
+              saved={receiveFormDocument} open={id=>void openLinkedDocument(id)}/>}
             {presentation?.source && <button type="button" className="text-button document-link-back"
               onClick={() => openReference(presentation.source!.documentId, presentation.source!.version)}>
               <FileText size={15} aria-hidden />{t('查看来源文档 V{v0}', { v0: presentation.source.version })}
             </button>}
             {latestSource && <button type="button" className="text-button document-link-back" disabled={busy || pendingSave}
               onClick={() => void openLinkedDocument(latestSource.id)}>{t('打开新版来源 V{v0}', { v0: latestSource.version })}</button>}
+            {selected && latestSource && !dirty && !live && canEdit && latestSource.body.includes('源表版本 V') && <ReportPresentationUpdate
+              key={selected.id + ':' + selected.version + ':' + latestSource.id + ':' + latestSource.version}
+              document={selected} source={latestSource} projectId={project.id} disabled={busy || pendingSave || !!newerVersion || conflict}
+              apply={next => {
+                if (activeOwner.current !== ownerKey || !documentScope.current.canEdit || documentScope.current.selectedId !== selected.id ||
+                    documentScope.current.version !== selected.version || currentDraft.current.body !== selected.body ||
+                    documentDrafts.get(actorId, project.id) || saveLock.current) return false;
+                return updateDraft({ ...currentDraft.current, body: next, formatting: null });
+              }} />}
             {!live && chartUpdates && canEdit && <ChartUpdatesPanel key={selected?.id ?? ownerKey} updates={chartUpdates}
               disabled={busy || pendingSave || !!newerVersion || conflict} onApply={keys => {
                 try {
@@ -2194,7 +2208,7 @@ export function DocumentsView({
             : presentation ? <PresentationEditor key={ownerKey + ':' + editorSession} document={presentation} title={title} projectId={project.id} sources={docs}
               readOnly={!canEdit || pending === 'read'} onChange={value => updateDraft({ title: currentDraft.current.title, body: value, formatting: null })} />
             : projectSheet && !sheetSource ? <ProjectSheetEditor key={ownerKey + ':' + editorSession} sheet={projectSheet} title={title}
-              onOpenReport={id=>void openReportDocument(id)}
+              onOpenReport={id=>void openLinkedDocument(id)}
               onGridReady={input => { if (focusNewBody.current) { focusNewBody.current=false; input.focus(); } }}
               destination={selected && actorId && !dirty && !busy && !pendingSave && !newerVersion && !conflict
                 ? { documentId:selected.id, version:selected.version, actorId, saved:receiveFormDocument } : undefined}

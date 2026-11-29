@@ -50,6 +50,26 @@ test('smooth curve passes through nonuniform knots, joins with one tangent and k
   assert.ok(Number.isFinite(narrow(0.00001)));
 });
 
+test('RGB, red, green and blue knots independently lift their own channels in preview and tiled output', () => {
+  const image = { width: 65, height: 13, data: new Uint8ClampedArray(65 * 13 * 4) };
+  for (let i = 0; i < image.data.length; i += 4)
+    image.data.set([30 + i % 183, 44 + i % 154, 39 + i % 167, i % 7 ? 255 : 112], i);
+  const base = createRecipeV4();
+  assert.deepEqual(renderEditorRecipe(image, base), image);
+  const points: CurvePoint[] = [[0, 0], [0.5, 0.76], [1, 1]];
+  for (const [index, channel] of (['red', 'green', 'blue', 'rgb'] as const).entries()) {
+    const selected = parseEditorRecipe({ ...base, curves: withCurve(base.curves, channel, points, 'pchip-v1') });
+    const preview = renderEditorRecipe(image, selected);
+    assert.deepEqual(renderEditorRecipeTiled(image, selected, { tileSize: 17 }), preview);
+    for (let i = 0; i < image.data.length; i++) {
+      const component = i % 4;
+      if (component < 3 && (channel === 'rgb' || index === component))
+        assert.ok(preview.data[i]! > image.data[i]!);
+      else assert.equal(preview.data[i], image.data[i]);
+    }
+  }
+});
+
 test('smooth curves affect the full global frame and remain confined to an explicit local mask', () => {
   const image = {
     width: 96,

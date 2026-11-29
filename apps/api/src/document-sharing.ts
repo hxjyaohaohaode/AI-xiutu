@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { audiencePresentation, writePresentation, isPresentationBody, readOfficeBlock, readPresentation } from '@ai-xiutu/contracts';
+import { audienceChart, audiencePresentation, writeOfficeBlock, writePresentation, isPresentationBody, readOfficeBlock, readPresentation } from '@ai-xiutu/contracts';
 import { transaction, audit, emit, lockAssetStorageKeys, type Database } from '@ai-xiutu/db';
 import {
   HttpError,
@@ -54,7 +54,14 @@ const linkDto = (row: Record<string, any>) => ({
 
 /** Asset IDs that the current document body actually embeds. */
 function audienceBody(body: string) {
-  if (!isPresentationBody(body)) return body;
+  if (!isPresentationBody(body)) {
+    return body.split(/(\r\n|\n|\r)/).map((line) => {
+      const block = readOfficeBlock(line);
+      if (block?.kind === 'reference') return writeOfficeBlock({ kind: 'note', text: block.title + ' · V' + block.version });
+      if (block?.kind === 'chart' && block.chart.source) return writeOfficeBlock({ kind: 'chart', chart: audienceChart(block.chart) });
+      return line;
+    }).join('');
+  }
   const deck = readPresentation(body);
   const result = deck && writePresentation(audiencePresentation(deck));
   if (!result) throw new HttpError(409, 'DOCUMENT_FORMAT_INVALID', '演示内容无法读取');

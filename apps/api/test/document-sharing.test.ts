@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeOfficeBlock } from '@ai-xiutu/contracts';
+import { readOfficeBlock, writeOfficeBlock } from '@ai-xiutu/contracts';
 import { collaborationFixture } from './collaboration-fixture.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -12,10 +12,14 @@ test(
   async () => {
     const f = await collaborationFixture(databaseUrl!);
     try {
+      const source = (await f.call('POST', `/v1/projects/${f.projectId}/documents`, {title: '内部源表', body: '未对外发布的回答'})).json().document;
+      const pointer = { documentId: source.id, version: 1 };
+      const citation = writeOfficeBlock({kind:'reference', ...pointer, title:'统计口径'});
+      const chartBlock = writeOfficeBlock({kind:'chart', chart:{ kind:'bar', title:'总数', headers:['组','计数'], rows:[['甲','12']], source:pointer }});
       const image = writeOfficeBlock({ kind: 'image', assetId: f.assetId, title: 'photo' });
       const created = await f.call('POST', `/v1/projects/${f.projectId}/documents`, {
         title: '对外方案',
-        body: ['# 方案', '正文内容', image].join('\n'),
+        body: ['# 方案', '正文内容', image, citation, chartBlock].join('\n'),
       });
       assert.equal(created.statusCode, 201);
       const doc = created.json().document;
@@ -60,6 +64,11 @@ test(
       const shared = anonymous.json();
       assert.equal(shared.document.title, '对外方案');
       assert.equal(shared.allowDownload, true);
+      assert.ok(!shared.document.body.includes(source.id));
+      const blocks = String(shared.document.body).split('\n').map(readOfficeBlock);
+      assert.ok(blocks.some((block) => block?.kind === 'note' && block.text === '统计口径 · V1'));
+      assert.ok(blocks.some((block) => block?.kind === 'chart' && !block.chart.source && block.chart.rows[0]?.[1] === '12'));
+      assert.ok(doc.body.includes(source.id));
       assert.equal(JSON.stringify(shared).includes(f.actors.owner.id), false);
       // Embedded images are served through the link; other project assets are not.
       const picture = await f.app.inject({ method: 'GET', url: `/v1/shared/documents/${token}/assets/${f.assetId}`, remoteAddress: '10.9.8.7' });

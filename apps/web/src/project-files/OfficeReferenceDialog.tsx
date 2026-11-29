@@ -11,10 +11,12 @@ import { PresentationPreview } from './PresentationEditor';
 export function OfficeReferenceDialog({
   id,
   version,
+  onOpenCurrent,
   onClose,
 }: {
   id: string;
   version: number;
+  onOpenCurrent?: () => void;
   onClose: () => void;
 }) {
   useLocale();
@@ -62,6 +64,9 @@ export function OfficeReferenceDialog({
         <InlineError message={error} />
       ) : (
         <Busy label={t('读取中')} />
+      )}
+      {value && onOpenCurrent && (
+        <button type="button" className="text-button" onClick={onOpenCurrent}>{t('打开当前来源文档')}</button>
       )}
     </Modal>
   );

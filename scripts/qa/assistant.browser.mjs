@@ -115,8 +115,11 @@ async function selectProject(target) {
   );
   // Reopening the fixture is a document reset. Navigating to the same hash
   // can retain the current editor, which is not the refresh these cases test.
-  const navigation =
-    target.url() === studioUrl ? await target.reload() : await target.goto(studioUrl);
+  // Changing only the hash does not fetch a document. Reset the route before
+  // reloading so recovery tests observe a genuine reload even from a deep link.
+  const alreadyHere = new URL(target.url()).origin === origin;
+  if (alreadyHere) await target.evaluate((url) => history.replaceState(history.state, '', url), studioUrl);
+  const navigation = alreadyHere ? await target.reload() : await target.goto(studioUrl);
   assert.ok(navigation?.ok(), 'Project setup must load a fresh studio document');
   const session = await sessionResponse;
   assert.ok(session.ok() && (await session.json()).user, 'The browser fixture is signed in');

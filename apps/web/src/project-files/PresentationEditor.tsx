@@ -939,7 +939,7 @@ export function PresentationEditor({
             <label className="slide-check"><input type="checkbox" checked={!!slide.advanceMs} onChange={e => updateSlide({ ...slide, advanceMs: e.target.checked ? 5000 : undefined })}/>{t('自动换页')}</label>
             {slide.advanceMs !== undefined && <TimeField key={slide.id + ':' + slide.advanceMs} label="停留秒数" value={slide.advanceMs} min={100} max={3600000}
               onApply={advanceMs => updateSlide({ ...slide, advanceMs })}/>}
-            <label>{t('演讲者备注')}<textarea value={slide.notes ?? ''} maxLength={4000}
+            <label>{t('演讲者备注')}<textarea aria-label={t('演讲者备注')} value={slide.notes ?? ''} maxLength={4000}
               onChange={event => updateSlide({ ...slide, notes: event.target.value })}/></label>
             <label><input type="checkbox" checked={!!slide.hidden}
               disabled={!slide.hidden && !document.slides.some(page => page.id !== slide.id && !page.hidden)}

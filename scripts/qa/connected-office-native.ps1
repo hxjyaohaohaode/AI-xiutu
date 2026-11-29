@@ -76,6 +76,16 @@ try {
   if($values.Count -ne 2 -or [Math]::Abs([double]$values[0]-70/3) -gt 0.000001 -or [double]$values[1] -ne 45){throw ('PowerPoint chart series mismatch '+($values -join ','))}
   $deck.Slides.Item(1).Export((Join-Path $root 'PowerPoint周报对照.png'),'PNG',1280,720)
   $receipt.powerpoint=@{application=$powerpoint.Version;editableCharts=1;editableSummary=32;detailDisplay='23.33';pages=$deck.Slides.Count;groupA=$values[0];groupB=$values[1]}
+  $deck.Close();$deck=$null
+  $deck=$powerpoint.Presentations.Open((Join-Path $root '六条报名更新后的原演示.pptx'),-1,0,0)
+  $text=@($deck.Slides.Item(1).Shapes | Where-Object {$_.HasTextFrame -eq -1} | ForEach-Object {$_.TextFrame.TextRange.Text})
+  $notes=@($deck.Slides.Item(1).NotesPage.Shapes | Where-Object {$_.HasTextFrame -eq -1} | ForEach-Object {$_.TextFrame.TextRange.Text}) -join ' '
+  $revisedCharts=@($deck.Slides.Item(1).Shapes | Where-Object {$_.HasChart -eq -1})
+  if($deck.Slides.Count -ne 3 -or '40' -notin $text -or $notes -notmatch '策展人现场答疑用的私人讲稿' -or $revisedCharts.Count -ne 1){throw 'Updated presentation lost a slide, a value or the authored notes'}
+  $updatedValues=@($revisedCharts[0].Chart.SeriesCollection(1).Values)
+  if($updatedValues.Count -ne 2 -or [Math]::Abs([double]$updatedValues[0]-70/3) -gt 0.000001 -or [Math]::Abs([double]$updatedValues[1]-170/3) -gt 0.000001){throw 'Updated PowerPoint chart retained outdated data'}
+  $deck.Slides.Item(1).Export((Join-Path $root 'PowerPoint六条报名.png'),'PNG',1280,720)
+  $receipt.refreshedPowerPoint=@{application=$powerpoint.Version;editableSummary=40;pages=3;privateNotesRetained=$true;groupA=$updatedValues[0];groupB=$updatedValues[1]}
   [IO.File]::WriteAllText((Join-Path $root 'native.json'),($receipt | ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
   Write-Output 'Verified Word, editable Excel PivotTable, and editable PowerPoint chart.'
 } finally {

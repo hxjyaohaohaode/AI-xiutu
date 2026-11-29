@@ -8,6 +8,16 @@ from pathlib import Path
 # Each entry names an actual test and the portion of the catalog requirement it exercises.
 # URL-independent product behavior can be complete here. Pixel/SQL-only or narrower evidence is partial.
 cases = """
+M05-021 M05-022 M05-023 M05-024|P|editor/smooth-curves|RGB, red, green and blue knots independently lift|在非灰度色阶上为总曲线及红、绿、蓝四条曲线分别添加锚点。用真实渲染逐像素核对指定通道增强、其他通道及 alpha 保留，再核对分块输出。不含画面取样加点。
+M05-027|P|editor/v2-render|levels independently set input endpoints|用渐变样本分别设置输入、输出端点及中间调并核对导出像素；直方图各通道另外检验可见像素计数。
+M05-008|P|editor/v4|true homography maps all four arbitrary corners|逐角核对四边投影变换和逆映射，确认任意有效四边形的四个源角落各自还原；触控手柄另验。
+M05-032 M05-064|P|editor/editor|radial feather and inverse have bounded complementary weights|径向蒙版检查中心、渐变与外部权重，同位置反选前后之和恒为一。
+M05-033|P|editor/v2-mask|linear gradient projection uses source pixel aspect|沿源图真正的宽高比计算渐变，检查方向、端点及平滑过渡；天空与地面的实拍另验。
+M05-034|P|editor/v2-mask|continuous source color selection wraps hue|在不可变源图上跨越色相零点选取颜色，检验灰色及透明像素的排除。
+M05-035|P|editor/v2-mask|continuous color saturation and encoded-luminance bands|分别设置亮度及饱和度范围和羽化边界，核对样本像素的选取权重。
+M05-043|P|editor/v2-render|texture and clarity are signed|在相同样本上正负调节纹理与清晰度，二者空间作用不同。平坦区不受影响，透明度参与加权。
+M07-026|P|editor/exemplar|exemplar synthesis restores repeating texture|修复重复纹理时以独立未损坏真值对照；选区外、透明通道及原件逐字节相同。真实复杂纹理的供体选择仍待验。
+M22-026|P|web/report-presentation-update|weekly presentation updates the original objects|同一份演示可连续采用两版周报数据。保留手改样式、对象与页编号、追加页及私人备注；同项数值手改、分组变动及删除已绑定对象均拒绝整次替换。
 M02-006 M02-008|V|api/document-collections|private drafts are unique and collection references|移除收录后从目标列表消失，仍能在来源项目读取同一份原件及首版内容。
 M02-005 M02-024|P|api/document-collections|private drafts are unique and collection references|同一项目重复收录同一文档没有增加第二份对象。来源与收录目录独立验权，两处收录同时改版的完整样例仍待验。
 M02-012|P|api/ai-decisions|concurrent identical forks create one branch|并发采纳同一候选只生成一个作品分支，复用编号改变请求被拒。

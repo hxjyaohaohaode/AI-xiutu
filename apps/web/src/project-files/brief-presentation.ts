@@ -130,7 +130,7 @@ function textBox(
 
 // Reports already contain a chart and its source table. Keep the summary uncluttered
 // and paginate the exact table across editable columns. Preserve original values in notes.
-function reportSlides(source: Source): PresentationSlide[] | null {
+export function reportSlides(source: Source, includeAppendix = true): PresentationSlide[] | null {
   const [summaryLine, provenance, data, graphic, ...appendix] = source.body.split(/\r?\n\s*\r?\n/);
   if (
     !summaryLine ||
@@ -231,7 +231,7 @@ function reportSlides(source: Source): PresentationSlide[] | null {
       ].join('\n');
       pages.push(page);
     }
-  if (appendix.some((p) => p.trim())) {
+  if (includeAppendix && appendix.some((p) => p.trim())) {
     const extra = editableBriefDeck({ ...source, body: appendix.join('\n\n') }).slides;
     if (pages.length + extra.length > 50)
       throw Error(t('这份内容超过 50 页，请按章节拆分后制作演示。'));

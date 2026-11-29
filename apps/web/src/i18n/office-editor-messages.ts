@@ -2,6 +2,12 @@
 const officeEditorPairs: Record<string, [string, string]> = {
   "当前组合超过蒙版容量，请先减少一个局部效果或妆层。": ["This combination exceeds mask capacity. Reduce a local effect or makeup layer.","目前組合超過蒙版容量，請先減少一個局部效果或妝層。"],
   "人物参数超过配方容量。": ["The portrait settings exceed this recipe’s capacity.","人物參數超過配方容量。"],
+  '分组或页结构已变，请从新版周报另建演示。': ['The groups or page structure changed. Create a separate presentation from the updated report.', '分組或頁面結構已變，請從新版週報另建簡報。'],
+  '演示中的数据已被单独修改，请保留这份演示并从新版周报另建。': ['The presentation data was edited independently. Keep this presentation and create a separate one from the updated report.', '簡報中的資料已被單獨修改，請保留這份簡報並從新版週報另建。'],
+  '文件版本已变化，请刷新后重新核对。': ['A file version changed. Refresh and review the update again.', '檔案版本已變更，請重新整理後再核對。'],
+  '更新演示数据': ['Update presentation data', '更新簡報資料'],
+  '采用周报数据': ['Apply report data', '採用週報資料'],
+  '打开当前来源文档': ['Open current source document', '開啟目前來源文件'],
   "分组明细": ["Group detail","分組明細"],
   "左眼大小": ["Left eye size","左眼大小"],
   "仅调整本人的左眼。负值缩小，正值放大。": ["Scale only the subject’s left eye. Negative shrinks, positive enlarges.","僅調整本人的左眼。負值縮小，正值放大。"],

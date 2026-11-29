@@ -228,8 +228,18 @@ export type PresentationSlide = PresentationDoc['slides'][number];
 export type SlideElement = PresentationSlide['elements'][number];
 export type OfficeChartSnapshot = z.infer<typeof officeChartSnapshotSchema>;
 
-export function audiencePresentation(deck: PresentationDoc): PresentationDoc {
-  return { ...deck, slides: deck.slides.filter(slide => !slide.hidden).map(({ notes, ...slide }) => slide) };
+export function audienceChart({ source: _privateSource, ...snapshot }: OfficeChartSnapshot): OfficeChartSnapshot {
+  return snapshot;
+}
+
+export function audiencePresentation({ source: _privateSource, ...deck }: PresentationDoc): PresentationDoc {
+  return {
+    ...deck,
+    slides: deck.slides.filter(slide => !slide.hidden).map(({ notes: _privateNotes, ...slide }) => ({
+      ...slide,
+      elements: slide.elements.map(el => el.kind === 'chart' ? { ...el, chart: audienceChart(el.chart) } : el),
+    })),
+  };
 }
 
 const officeBlockSchema = z.discriminatedUnion('kind', [

@@ -242,7 +242,7 @@ try {
     await member.reload();
     await answer(member, '织造', '2026-11-29', '60', '额外隐私样例');
     const latestSheet = await stored(sheet.title);
-    await p.goto(route(weekly.id));
+    await named(p, '返回 ' + weekly.title).click();
     await originView.locator('summary').click();
     await originView.getByRole('button', { name: /从源表刷新/ }).click();
     const refreshed = await until(async () => {
@@ -299,6 +299,98 @@ try {
       drillKeepsCollectionOpen: true,
       aggregatePublicRead: true,
       sourceFieldsAbsent: true,
+    };
+
+    // Follow the pinned source into its current owner-scoped editor, and walk the
+    // entire chain back without a project list or a new tab.
+    const settings = p.getByText('放映与页面设置', { exact: true });
+    const pageSettings = p.locator('details.slide-more').filter({ has: settings });
+    if ((await pageSettings.getAttribute('open')) === null) await settings.click();
+    const notes = pageSettings.getByRole('textbox');
+    const speakerNote = '策展人现场答疑用的私人讲稿';
+    await notes.fill((await notes.inputValue()) + '\n' + speakerNote);
+    await named(p, '添加幻灯片').click();
+    await label(p, '页面名称').fill('策展人追加页');
+    if (await save.isEnabled()) await save.click();
+    const annotated = await until(async () => {
+      const d = await stored(deck.title),
+        slides = readPresentation(d?.body ?? '')?.slides;
+      return (
+        slides?.length === 3 &&
+        slides[0].notes.includes(speakerNote) &&
+        slides.some((s) => s.name === '策展人追加页') &&
+        d
+      );
+    }, 'authored slides and notes');
+    await p.getByRole('button', { name: /查看来源文档 V/ }).click();
+    const pinned = p.getByRole('dialog', { name: weekly.title, exact: true });
+    await named(pinned, '打开当前来源文档').click();
+    await originView.locator('summary').click();
+    await named(originView, sheet.title).click();
+    await p.getByRole('combobox', { name: '数据视图' }).waitFor();
+    await member.reload();
+    await answer(member, '织造', '2026-11-29', '80', '这份原始回答只留给项目成员');
+    await named(p, '返回 ' + weekly.title).click();
+    await originView.locator('summary').click();
+    await originView.getByRole('button', { name: /从源表刷新/ }).click();
+    const newest = await until(async () => {
+      const d = await stored(weekly.title);
+      return d.version > refreshed.version && d;
+    }, 'six responses');
+    await named(p, '返回 ' + deck.title).click();
+    const update = p
+      .locator('details')
+      .filter({ has: p.locator('summary').filter({ hasText: '更新演示数据' }) })
+      .last();
+    await update.locator('summary').first().click();
+    await update.getByRole('button', {name:'采用周报数据'}).or(update.getByRole('alert')).first().waitFor();
+    assert.equal(await update.getByRole('alert').count(), 0, await update.innerText());
+    assert.ok((await update.innerText()).includes('32 → 40'), await update.innerText());
+    await capture(p, update, '演示回源与数据更新');
+    await named(update, '采用周报数据').click();
+    if (await save.isEnabled()) await save.click();
+    const revised = await until(async () => {
+      const d = await stored(deck.title),
+        slides = readPresentation(d.body);
+      return slides?.source?.version === newest.version && d;
+    }, 'save data into the same presentation');
+    const nextDeck = readPresentation(revised.body),
+      originalDeck = readPresentation(annotated.body);
+    assert.deepEqual(
+      nextDeck.slides.map((s) => s.id),
+      originalDeck.slides.map((s) => s.id),
+    );
+    assert.deepEqual(
+      nextDeck.slides.find((s) => s.name === '策展人追加页'),
+      originalDeck.slides.find((s) => s.name === '策展人追加页'),
+    );
+    assert.ok(nextDeck.slides[0].notes.includes(speakerNote));
+    assert.ok(nextDeck.slides[0].elements.some((el) => el.kind === 'text' && el.text === '40'));
+    const dataChart = nextDeck.slides[0].elements.find((el) => el.kind === 'chart');
+    assert.deepEqual(
+      dataChart.chart.rows.map((r) => Number(r[1])),
+      [70 / 3, (30 + 60 + 80) / 3].map((n) => Number(n.toPrecision(15))),
+    );
+    await download(p, 'pptx', '六条报名更新后的原演示.pptx');
+    const deckLink = await f.call('POST', '/v1/documents/' + revised.id + '/share-links', {expiresInDays: 7, allowDownload: true});
+    assert.equal(deckLink.statusCode, 201);
+    const publicDeckReply = await f.app.inject({method:'GET', url:'/v1/shared/documents/'+deckLink.json().token});
+    assert.equal(publicDeckReply.statusCode,200);
+    const audience = readPresentation(publicDeckReply.json().document.body);
+    assert.equal(audience.source,undefined);
+    assert.ok(audience.slides[0].elements.some(el=>el.kind==='text' && el.text==='40'));
+    assert.ok(audience.slides.every(s=>!s.notes));
+    for (const secret of [sheet.id,weekly.id,speakerNote]) assert.ok(!publicDeckReply.body.includes(secret));
+    report.collection.sameDeckRefresh = {
+      publicAggregateOnly: true,
+      reportVersion: newest.version,
+      previousSummary: 32,
+      updatedSummary: 40,
+      originalPageIdsKept: true,
+      speakerNotesKept: true,
+      personalPageKept: true,
+      presentationVersions: [annotated.version, revised.version],
+      linkedRoundTrip: ['演示', '周报', '源表', '周报', '演示'],
     };
     await named(p, '打开文件').filter({ visible: true }).first().click();
     const center = p.getByRole('dialog', { name: '文件中心' });

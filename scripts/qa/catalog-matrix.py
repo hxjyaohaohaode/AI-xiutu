@@ -57,7 +57,7 @@ FLOW_EVIDENCE = {
     'F04':('handout','从桌面 Word 导入两节图文讲义，审阅提纲、选择配色、只改第二页标题与备注并放映。PowerPoint 再次读取原生图片、标题和私有备注。长文溢出、替换图片及更多模板仍需同场对照。'),
     'F03':('selectedWord','从原件与继承样式样稿逐段选择并另存，桌面 Word 重开三节、页码域、编号、表格、公式、图片和外链；其他 ZIP 部件逐字节一致。特殊对象提示与逐域预览仍待验。'),
     'F06':('groupPhotos','跨两页选择参照、排除一张、手选保护色，撤销重做后导出。嵌入照片与同一渲染引擎逐像素对照。多相机 RAW、真实混合光与中断续导仍待验。'),
-    'F11':('weekly','成员填写表单、拖放透视字段、按日期与条件钻取、生成周报并转演示。第五条新回答刷新均值至 32；匿名读者只能看到聚合结果。撤回同意后全载体自动传播仍待验。'),
+    'F11':('weekly','成员填写表单、拖放透视字段、按日期与条件钻取、生成周报并转演示。第五条新回答刷新均值至 32，匿名读者只能看到聚合结果。其他载体的撤回传播另验。'),
     'F15':('recovery','回收、48 小时恢复期限、作品历史和重复引用的保留由真实数据库验证。完整空间容量账本与恢复后的跨载体引用待同场验证。'),
     'F16':('budgeted','预算、派发记录、过期和撤回授权及重放由真实数据库验证；计费服务端使用替身，未取得真实计费供应方重试与结算证据。'),
     'F24':('graphicData','键盘展开公开图表和分箱表格后逐格比对图表快照。物理读屏与无障碍成品导出仍待验。'),
@@ -444,6 +444,27 @@ def measures(root):
         file='connected/community/browser.json';conditions['community']=file
         mark('29',[5],VERIFIED,'实际浏览器从一条群回复定位原文、返回原位置。清空、撤回、屏蔽或入群前的原文仍由 API 校验；无法读取时仅显示状态。',file)
         mark('29',[6,22],PARTIAL,'组合关键词、发送人、当地日或月和附件类型，打开带相邻消息的上下文并返回原结果。实际库验证夏令时回拨当天的 25 小时窗口和双页边界；海量记录及实机换端仍待验。',file)
+    trip=c.get('sameDeckRefresh',{})
+    newer=apps.get('refreshedPowerPoint',{})
+    if trip.get('updatedSummary')==newer.get('editableSummary')==40 and trip.get('originalPageIdsKept') and trip.get('personalPageKept') and trip.get('speakerNotesKept') and newer.get('pages')==3:
+        conditions['sameDeckRefresh']='connected/native.json'
+        mark('02',[9,10],VERIFIED,'从原演示查看生成时锁定的周报快照，进入当前周报与源表，沿相同路径返回演示。新数据先展示差异，读者的快照和原有版本保留。','connected/browser.json')
+        mark('02',[15],PARTIAL,'实际沿演示、周报、原表返回并逐级回到演示；透视可钻入原始记录。原图与文内段落的其他引用路径另验。','connected/browser.json')
+        mark('22',[26],PARTIAL,'第六条报名后在同一份演示确认 32 → 40，私人讲稿、自增页、所有页面标识不变。桌面 PowerPoint 重开并复算两个数值系列。其他载体仍待验。','connected/native.json')
+    photoQuality=load_json(root/'connected/影像实样/report.json')
+    captures=[r for r in photoQuality.get('cases',[]) if r.get('tool')=='workspace-cutout' and r.get('state')=='passed' and r.get('overflow')==0 and r.get('partialAlpha',0)>0 and r.get('exactRgbaBytes',0)>0]
+    if len(captures)>=4 and any(row.get('cloud',{}).get('replayed') for row in captures) and not photoQuality.get('failure'):
+        mark('07',[21],VERIFIED,'四种浏览器尺寸从人像工具获得真正透明的 PNG，解码后核对 1228800 个 RGBA 字节和半透明边缘。再通过私有接口保存并核对重复请求。','connected/影像实样/report.json')
+        mark('07',[7,13],PARTIAL,'在真实照片上执行本机主体分割并确认预览，保留真实透明边界。多商品的身份定位和遮挡要另外测量。','connected/影像实样/report.json')
+    cross=load_json(root/'connected/办公协作/report.json')
+    if cross.get('collaboration',{}).get('offlineMerge') and cross.get('collaboration',{}).get('lostResponseRecovered') and cross.get('pageErrors')==[]:
+        mark('20',[15,24],PARTIAL,'两位已登录编辑者在同段同时修改；离线编辑合并、已提交响应丢失后恢复及第六版正文均由实际浏览器核对。多终端审阅冲突差异仍待验。','connected/办公协作/report.json')
+    assistant=load_json(root/'connected/助手生图/report.json')
+    if assistant.get('imageCalls')==assistant.get('projectJobs')==1 and assistant.get('result',{}).get('dimensions')==[864,1536] and len(assistant.get('downloads',[]))==3 and assistant.get('pageErrors')==[]:
+        mark('09',[1,6,9],PARTIAL,'生产编辑器接收竖版候选，单次执行结算，导出三种真实可解码图片。任务使用隔离的供应方协议响应；线上画质和多候选同题另验。','connected/助手生图/report.json')
+    back=load_json(root/'connected/知识反链/backlinks.json')
+    if back.get('sources')==11 and len(back.get('linkKinds',[]))==5 and back.get('privateSourceDenied')==404 and back.get('returned') and back.get('reloaded'):
+        mark('02',[14],VERIFIED,'登录读者查看五种引用及共十一份授权来源并回到原文，不重复展示同一来源。不可访问来源不进入列表；直接请求返回 404。','connected/知识反链/backlinks.json')
     return evidence,conditions
 
 
@@ -538,6 +559,8 @@ def generate(source, root):
     for f in data['flows']:
         kind,observed=FLOW_EVIDENCE.get(f['id'],('',''))
         file=conditions.get(kind,'')
+        if f['id']=='F11' and conditions.get('sameDeckRefresh'):
+            observed+=' 第六条后在同一演示中预览 32 → 40，保留个人讲稿和追加页，PowerPoint 重开核对。'
         flow_rows.append([f['id'],f['title'],f['who'],f['steps'],f['keep'],f['fail'],f['test'],
                          '部分步骤已实测' if file else '待整条验收',observed if file else '',file,'、'.join(f['mods'])])
     write_sheet(book,'联动场景',('编号','目标','参与者','用户操作链','需要保留','异常分支','用户原定验收','整条状态','直接观察范围','证据文件','模块'),
