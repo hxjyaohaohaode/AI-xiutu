@@ -1,4 +1,6 @@
 export * from './table.js';
+export * from './pivot.js';
+export * from './pivot-report.js';
 export * from './sheet-form.js';
 export * from './personal-view.js';
 export * from './formulas.js';

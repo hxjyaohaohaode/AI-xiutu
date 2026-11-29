@@ -1,11 +1,12 @@
 import { strFromU8, unzipSync } from 'fflate';
 import {
-  documentFormatSchema, documentFonts, documentSizes, documentColors, documentGaps, documentLineSpacing, type ParagraphFormat, type TextStyle,
+  documentFormatSchema, isDocumentLink, type ParagraphFormat, type TextStyle,
   writeOfficeBlock,
   writePresentation,
   type DocumentFormat,
   type PresentationDoc,
 } from '@ai-xiutu/contracts';
+import { wordStyles } from './word-styles';
 import { readZip, type Item } from './archives';
 import { imageInfo } from './image-info';
 import { LIMITS, baseName, codeLanguages, extensionOf, fileKind } from './kinds';
@@ -133,40 +134,22 @@ const xmlText = (s: string) =>
 
 type Run = { text: string } & TextStyle;
 
-function docxRuns(paragraphXml: string): Run[] {
-  const runs: Run[] = [];
-  for (const match of paragraphXml.matchAll(/<w:r[ >][\s\S]*?<\/w:r>/g)) {
-    const xml = match[0];
-    const props = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(xml)?.[1] ?? '';
-    const on = (tag: string) => new RegExp(`<w:${tag}(?: w:val="(?:true|1|on|single)")?\\s*/>`).test(props);
-    let text = '';
-    for (const piece of xml.matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\s*\/>/g))
-      text += piece[0].startsWith('<w:tab') ? '\t' : piece[0].startsWith('<w:br') ? ' ' : xmlText(piece[1] ?? '');
-    if (!text) continue;
-    const fonts = /<w:rFonts\b[^>]*>/.exec(props)?.[0] ?? '';
-    const fontNames = [/\bw:eastAsia="([^"]+)"/.exec(fonts)?.[1], /\bw:ascii="([^"]+)"/.exec(fonts)?.[1]];
-    const font = fontNames.map(name => documentFonts.find(f=>f===name)).find(Boolean);
-    const size = documentSizes.find(n=>n === Number(/<w:sz\b[^>]*\bw:val="(\d+)"/.exec(props)?.[1])/2);
-    const ink = /<w:color\b[^>]*\bw:val="([a-f0-9]{6})"/i.exec(props)?.[1]?.toUpperCase();
-    const color = documentColors.find(c=>c==='#'+ink);
-    runs.push({
-      text, ...(font ? {font} : {}), ...(size ? {size} : {}), ...(color ? {color} : {}),
-      ...(on('b') ? { bold: true as const } : {}),
-      ...(on('i') ? { italic: true as const } : {}),
-      ...(/<w:u w:val="(?!none)/.test(props) ? { underline: true as const } : {}),
-      ...(on('strike') ? { strike: true as const } : {}),
-    });
+function docxRuns(paragraphXml:string,styles:ReturnType<typeof wordStyles>,parent:TextStyle,links:Map<string,string>):Run[] {
+  const runs:Run[]=[];
+  const ranges=[...paragraphXml.matchAll(/<w:hyperlink\b([^>]*?)>([\s\S]*?)<\/w:hyperlink>/g)].map(m=>({
+    start:m.index!,end:m.index!+m[0].length,url:links.get(/\br:id="([^"]*)"/.exec(m[1]!)?.[1]??''),
+  }));
+  let linkIndex=0;
+  for(const match of paragraphXml.matchAll(/<w:r[ >][\s\S]*?<\/w:r>/g)){
+    let text='';
+    for(const piece of match[0].matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\s*\/>/g))
+      text+=piece[0].startsWith('<w:tab')?'\t':piece[0].startsWith('<w:br')?' ':xmlText(piece[1]??'');
+    if(!text)continue;
+    while(ranges[linkIndex] && ranges[linkIndex]!.end<=match.index!) linkIndex++;
+    const range=ranges[linkIndex],url=range && range.start<=match.index! ? range.url : undefined;
+    runs.push({text,...styles.run(match[0],parent),...(url?{link:url}:{})});
   }
   return runs;
-}
-
-function headingLevel(paragraphXml: string, styles: Map<string, number>) {
-  const style = /<w:pStyle w:val="([^"]+)"/.exec(paragraphXml)?.[1];
-  if (!style) return 0;
-  if (styles.has(style)) return styles.get(style)!;
-  const m = /^(?:Heading|heading|标题)\s*([1-6])$/.exec(style);
-  if (m) return Number(m[1]);
-  return /^Title$/i.test(style) ? 1 : 0;
 }
 
 /**
@@ -174,15 +157,16 @@ function headingLevel(paragraphXml: string, styles: Map<string, number>) {
  * (as Markdown tables), and bold/italic/underline/strikethrough runs. Images,
  * comments, tracked changes and complex layout are listed as notes.
  */
-const docxWanted = (path: string) => /^word\/(document|styles|numbering)\.xml$/.test(path);
+const docxWanted = (path: string) => /^word\/(document|styles|numbering)\.xml$/.test(path) || path==='word/_rels/document.xml.rels';
 export function docxDocument(name: string, bytes: Uint8Array): DocumentDraft {
   const files = syncParts(bytes, (p) => docxWanted(p) || p.startsWith('word/media/'));
   return docxFromParts(name, files, Object.keys(files).filter((f) => f.startsWith('word/media/')).length);
 }
-export async function docxFromBlob(name: string, blob: Blob): Promise<DocumentDraft> {
+export type NativeParagraphSpan={start:number;end:number};
+export async function docxFromBlob(name: string, blob: Blob,nativeLines?:Map<number,NativeParagraphSpan>): Promise<DocumentDraft> {
   const { items } = await readZip(blob, '');
   const files = await readPackageParts(items, docxWanted, 48 * 1024 ** 2);
-  return docxFromParts(name, files, items.filter((item) => item.path.startsWith('word/media/')).length);
+  return docxFromParts(name, files, items.filter((item) => item.path.startsWith('word/media/')).length,undefined,nativeLines);
 }
 
 /** Keeps the text-only conversion available and gives the file center a local, ordered picture preview. */
@@ -249,15 +233,18 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
   return { draft, preview: { ...draft, body, formatting, notes, embeddedPictures }, images };
 }
 
-function docxFromParts(name: string, files: Parts, images: number, drawings?: Map<number, string[]>): DocumentDraft {
+function docxFromParts(name: string, files: Parts, images: number, drawings?: Map<number, string[]>,nativeLines?:Map<number,NativeParagraphSpan>): DocumentDraft {
   const documentXml = files['word/document.xml'];
   if (!documentXml) throw new Error('这不是有效的 Word 文档。');
   const xml = strFromU8(documentXml);
-  const styles = new Map<string, number>();
-  const stylesXml = files['word/styles.xml'] ? strFromU8(files['word/styles.xml']) : '';
-  for (const s of stylesXml.matchAll(/<w:style [^>]*w:styleId="([^"]+)"[\s\S]*?<\/w:style>/g)) {
-    const level = /<w:name w:val="(?:heading|Heading) ([1-6])"/.exec(s[0])?.[1];
-    if (level) styles.set(s[1]!, Number(level));
+  const styles=wordStyles(files['word/styles.xml']?strFromU8(files['word/styles.xml']):'');
+  const links=new Map<string,string>();
+  const relations=files['word/_rels/document.xml.rels'];
+  if(relations)for(const m of strFromU8(relations).matchAll(/<(?:\w+:)?Relationship\s[^>]*>/g)){
+    const attribute=(k:string)=>new RegExp('\\s'+k+'="([^"]*)"').exec(m[0])?.[1];
+    const target=xmlText(attribute('Target')??''),id=attribute('Id');
+    if(id && attribute('Type')?.endsWith('/hyperlink') && attribute('TargetMode')==='External' &&
+       /^(?:https?:\/\/|mailto:)/i.test(target) && isDocumentLink(target)) links.set(id,target);
   }
   // numId → whether level 0 is a numbered (not bulleted) format.
   const numberingXml = files['word/numbering.xml'] ? strFromU8(files['word/numbering.xml']) : '';
@@ -269,7 +256,8 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
   const numbered = new Map<string, boolean>();
   for (const n of numberingXml.matchAll(/<w:num w:numId="(\d+)"[^>]*>[\s\S]*?<w:abstractNumId w:val="(\d+)"/g))
     numbered.set(n[1]!, abstractNumbered.get(n[2]!) ?? false);
-  const body = /<w:body>([\s\S]*)<\/w:body>/.exec(xml)?.[1] ?? '';
+  const bodyMatch=/<w:body(?:\s[^>]*)?>([\s\S]*)<\/w:body>/.exec(xml);
+  const body=bodyMatch?.[1]??'',offset=bodyMatch?bodyMatch.index+bodyMatch[0].indexOf('>')+1:0;
   const lines: string[] = [];
   const paragraphs: DocumentFormat['paragraphs'] = [];
   const notes: string[] = [];
@@ -300,7 +288,7 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
     if (chunk.startsWith('<w:tbl>')) {
       const rows = [...chunk.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)].map((row) =>
         [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((cell) =>
-          docxRuns(cell[0]).map((r) => r.text).join('').replace(/\|/g, '｜').trim(),
+          docxRuns(cell[0],styles,{},links).map((r) => r.text).join('').replace(/\|/g, '｜').trim(),
         ),
       );
       if (rows.length) {
@@ -315,20 +303,9 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
       ordered = 0;
       continue;
     }
-    const props = /<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/.exec(chunk)?.[0] ?? '';
-    const ind = /<w:ind\b[^>]*>/.exec(props)?.[0] ?? '';
-    const hanging = /\bw:hanging="(-?\d+)"/.exec(ind)?.[1];
-    const indent = /\bw:firstLine="(-?\d+)"/.exec(ind)?.[1];
-    const points = hanging != null ? -Number(hanging) / 20 : indent != null ? Number(indent) / 20 : undefined;
-    const firstLine = points !== undefined && Math.abs(points) <= 144 ? points : undefined;
-    const gap = /<w:spacing\b[^>]*>/.exec(props)?.[0] ?? '';
-    const after = documentGaps.find(n=>n===Number(/\bw:after="(\d+)"/.exec(gap)?.[1])/20);
-    const spacing = /\bw:lineRule="(?:exact|atLeast)"/.test(gap)?undefined:documentLineSpacing.find(n=>n===Number(/\bw:line="(\d+)"/.exec(gap)?.[1])/240);
-    const alignment = /<w:jc\b[^>]*\bw:val="(left|right|center|both)"/.exec(props)?.[1];
-    const align:ParagraphFormat['align'] = alignment === 'both'?'justify':alignment as 'left'|'right'|'center'|undefined;
-    const properties = { ...(firstLine===undefined?{}:{firstLine}), ...(after===undefined?{}:{after}), ...(spacing?{spacing}:{}), ...(align?{align}:{}) };
-    const runs = docxRuns(chunk);
-    const level = headingLevel(chunk, styles);
+    nativeLines?.set(lines.length,{start:offset+block.index,end:offset+block.index+chunk.length});
+    const {run,paragraph:properties,level}=styles.paragraph(chunk);
+    const runs=docxRuns(chunk,styles,run,links);
     const list = /<w:numPr>/.test(chunk);
     const isNumbered = list && numbered.get(/<w:numId w:val="(\d+)"/.exec(chunk)?.[1] ?? '') === true;
     if (!runs.length) {

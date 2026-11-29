@@ -11,6 +11,7 @@ import { defaultLayout, withDocumentLayout, sameDocumentFormat, readPresentation
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
 import { editableBriefDeck, presentationFromBrief } from '../project-files/brief-presentation';
+import { SheetReportOrigin } from '../project-files/SheetReportOrigin';
 import { BriefOutline } from '../project-files/BriefOutline';
 import { ChartUpdatesPanel } from '../project-files/ChartUpdatesPanel';
 import { chartSourceUpdates } from '../project-files/chart-source-updates';
@@ -1706,6 +1707,17 @@ export function DocumentsView({
     setSelected(saved); setTitle(saved.title); setBody(saved.body); setFormatting(saved.formatting ?? null);
     currentDraft.current = saved;
   }
+  async function openReportDocument(id:string) {
+    const before=documentScope.current.selectedId;
+    try {
+      const list=projectDocumentsFromResponse(await api<unknown>(`/projects/${project.id}/documents`));
+      if(activeOwner.current!==ownerKey || before!==documentScope.current.selectedId)return;
+      const target=list.find(item=>item.id===id);
+      if(!target)throw new Error(t('这份文档已不可访问，请重新选择文档。'));
+      setDocs(list);
+      await choose(target);
+    }catch(cause){if(activeOwner.current===ownerKey && before===documentScope.current.selectedId)setError(errorMessage(cause));}
+  }
   function openReference(id: string, version: number) {
     setReference({ id, version });
   }
@@ -2136,6 +2148,9 @@ export function DocumentsView({
               onClick={() => void choose(linkBack).then((ok) => { if (ok) setLinkTrail((trail) => trail.slice(0, -1)); })}>
               <ArrowLeft size={15} aria-hidden />{t('返回 {v0}', { v0: linkBack.title })}
             </button>}
+            {selected && !presentation && !projectSheet && <SheetReportOrigin key={ownerKey+':'+selected.id}
+              doc={selected} canRefresh={canEdit && !dirty && !live && !pendingSave && !busy && !newerVersion && !conflict}
+              saved={receiveFormDocument} open={id=>void openReportDocument(id)}/>}
             {presentation?.source && <button type="button" className="text-button document-link-back"
               onClick={() => openReference(presentation.source!.documentId, presentation.source!.version)}>
               <FileText size={15} aria-hidden />{t('查看来源文档 V{v0}', { v0: presentation.source.version })}
@@ -2179,6 +2194,7 @@ export function DocumentsView({
             : presentation ? <PresentationEditor key={ownerKey + ':' + editorSession} document={presentation} title={title} projectId={project.id} sources={docs}
               readOnly={!canEdit || pending === 'read'} onChange={value => updateDraft({ title: currentDraft.current.title, body: value, formatting: null })} />
             : projectSheet && !sheetSource ? <ProjectSheetEditor key={ownerKey + ':' + editorSession} sheet={projectSheet} title={title}
+              onOpenReport={id=>void openReportDocument(id)}
               onGridReady={input => { if (focusNewBody.current) { focusNewBody.current=false; input.focus(); } }}
               destination={selected && actorId && !dirty && !busy && !pendingSave && !newerVersion && !conflict
                 ? { documentId:selected.id, version:selected.version, actorId, saved:receiveFormDocument } : undefined}

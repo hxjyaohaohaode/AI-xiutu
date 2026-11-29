@@ -156,6 +156,102 @@ test(
     }),
 );
 test(
+  'calendar history searches sender, attachments and message context within the current membership',
+  { skip: !url },
+  async () =>
+    withUsers(async (f) => {
+      const g = await api(f, 'POST', '/social/rooms', {
+        kind: 'group',
+        title: '编辑排期',
+        members: [f.actors.editor.id],
+      });
+      const p = '/social/rooms/' + g.id,
+        messages = p + '/messages';
+      const post = (body: string, actor: Actor = 'owner', extra: Record<string, unknown> = {}) =>
+        api(f, 'POST', messages, { key: randomUUID(), body, ...extra }, actor);
+      const privateEntry = await post('入群前的记录');
+      await api(f, 'POST', p + '/respond', { accept: true }, 'editor');
+      const first = await post('校稿一');
+      const parent = await post('排期二', 'editor');
+      const last = await post('修订三', 'owner', { replyTo: parent.id });
+      const outside = await post('次日提交');
+      const times = [
+        '2026-11-01T07:00:00Z',
+        '2026-11-01T08:30:00Z',
+        '2026-11-02T07:55:00Z',
+        '2026-11-02T08:00:00Z',
+      ];
+      for (const [index, entry] of [first, parent, last, outside].entries())
+        await f.db.query('UPDATE social_messages SET created_at=$2 WHERE id=$1', [
+          entry.id,
+          times[index],
+        ]);
+      const retrieve = async (query: string) =>
+        (await api(f, 'GET', messages + '?' + query, undefined, 'editor')).items;
+      const calendar = 'day=2026-11-01&timeZone=America%2FLos_Angeles';
+      assert.deepEqual(
+        (await retrieve(calendar + '&after=0&limit=2')).map((m: any) => m.id),
+        [first.id, parent.id],
+      );
+      assert.deepEqual(
+        (await retrieve(calendar + '&after=' + parent.seq)).map((m: any) => m.id),
+        [last.id],
+      );
+      assert.deepEqual(
+        (await retrieve(calendar + '&sender=' + f.actors.editor.id)).map((m: any) => m.id),
+        [parent.id],
+      );
+      assert.deepEqual(
+        (await retrieve('month=2026-11&after=0')).map((m: any) => m.id),
+        [first.id, parent.id, last.id, outside.id],
+      );
+      assert.deepEqual(
+        (await retrieve('around=' + parent.id + '&limit=3')).map((m: any) => m.id),
+        [first.id, parent.id, last.id],
+      );
+      await api(f, 'GET', messages + '?around=' + privateEntry.id, undefined, 'editor', 404);
+      await api(f, 'GET', messages + '?around=' + parent.id + '&q=x', undefined, 'editor', 400);
+      await api(f, 'GET', messages + '?around=' + parent.id, undefined, 'operator', 404);
+      await api(
+        f,
+        'GET',
+        messages + '?day=2026-11-01&timeZone=Invalid%2FZone',
+        undefined,
+        'editor',
+        400,
+      );
+      const bytes = Buffer.from('project notes');
+      const file = await api(f, 'POST', '/social/uploads', {
+        name: '工作说明.txt',
+        size: bytes.length,
+      });
+      await api(f, 'PUT', '/social/uploads/' + file.id, {
+        offset: 0,
+        data: bytes.toString('base64'),
+      });
+      const attached = await post('', 'owner', { attachment: file.id });
+      assert.deepEqual(
+        (await retrieve('media=file&q=' + encodeURIComponent('说明'))).map((m: any) => m.id),
+        [attached.id],
+      );
+      assert.equal((await retrieve('media=image')).length, 0);
+      await api(
+        f,
+        'PATCH',
+        messages + '/' + parent.id,
+        { action: 'withdraw', expectedVersion: 1 },
+        'editor',
+      );
+      await api(f, 'GET', messages + '?around=' + parent.id, undefined, 'editor', 404);
+      const reply = (await retrieve('q=' + encodeURIComponent('修订三')))[0];
+      assert.equal(reply.replyTo, null);
+      assert.equal(reply.replied, true);
+      await api(f, 'PUT', p + '/personal', { action: 'clear' }, 'editor');
+      await api(f, 'GET', messages + '?around=' + last.id, undefined, 'editor', 404);
+      assert.equal((await retrieve('media=file')).length, 0);
+    }),
+);
+test(
   'catalog F33/F34 · history boundary, drafts, reply search, edit, clear, withdraw, attachments and removed members',
   { skip: !url },
   () =>

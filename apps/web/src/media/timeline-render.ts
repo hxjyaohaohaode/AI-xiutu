@@ -3,6 +3,7 @@ import {
   duration,
   gainAt,
   timelineSize,
+  timelineFps,
   type Clip,
   type Timeline,
 } from './timeline-model';
@@ -170,7 +171,7 @@ export async function timelineVideo(
   [canvas.width, canvas.height] = timelineSize(t.format);
   const audio = new AudioContext(),
     dest = audio.createMediaStreamDestination(),
-    stream = canvas.captureStream(30);
+    stream = canvas.captureStream(timelineFps);
   dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
   const abort = new AbortController(),
     runtime = AbortSignal.any([

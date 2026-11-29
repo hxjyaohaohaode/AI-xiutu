@@ -55,11 +55,16 @@ SOCIAL = [
 FLOW_EVIDENCE = {
     'F01':('homeWriting','个人从首页直接新建并输入正文。相同文件的离线恢复、加入团队时预览范围与无权成员拒绝仍需同场验证。'),
     'F04':('handout','从桌面 Word 导入两节图文讲义，审阅提纲、选择配色、只改第二页标题与备注并放映。PowerPoint 再次读取原生图片、标题和私有备注。长文溢出、替换图片及更多模板仍需同场对照。'),
-    'F11':('forms','成员按条件填表，写入映射的源列并保留文档版本。完整仪表盘和周报的同次交付仍待联测。'),
+    'F03':('selectedWord','从原件与继承样式样稿逐段选择并另存，桌面 Word 重开三节、页码域、编号、表格、公式、图片和外链；其他 ZIP 部件逐字节一致。特殊对象提示与逐域预览仍待验。'),
+    'F06':('groupPhotos','跨两页选择参照、排除一张、手选保护色，撤销重做后导出。嵌入照片与同一渲染引擎逐像素对照。多相机 RAW、真实混合光与中断续导仍待验。'),
+    'F11':('weekly','成员填写表单、拖放透视字段、按日期与条件钻取、生成周报并转演示。第五条新回答刷新均值至 32；匿名读者只能看到聚合结果。撤回同意后全载体自动传播仍待验。'),
+    'F15':('recovery','回收、48 小时恢复期限、作品历史和重复引用的保留由真实数据库验证。完整空间容量账本与恢复后的跨载体引用待同场验证。'),
+    'F16':('budgeted','预算、派发记录、过期和撤回授权及重放由真实数据库验证；计费服务端使用替身，未取得真实计费供应方重试与结算证据。'),
+    'F24':('graphicData','键盘展开公开图表和分箱表格后逐格比对图表快照。物理读屏与无障碍成品导出仍待验。'),
     'F02':('pptx','打开 PowerPoint 制作的两页文件，选中原图原位修复并导出，再用 PowerPoint 检查两页独立图片。锁瓶标与真实 OpenAI 换背景仍待实测。'),
     'F07':('portrait','多人远照、遮挡、多人身形与实际像素。指定逆光、眼镜保护与人工自然度评审仍待完成'),
     'F08':('creation','同一海报导出 PNG、SVG、PPTX、PDF 和离线 HTML，核对像素与私有备注'),
-    'F09':('timeline','实际视频导入、修剪、字幕、截帧、进入修图、导出，音频视频流与时长已核对'),
+    'F09':('preciseTimeline','实际 MP4 在三个速度下逐帧修剪交界、滑移及滑动，设置音量关键帧、淡化和字幕并重开工程。带声成片、字幕和独立 WAV 经解码核对。缺失代理重连和多比例安全区仍待验。'),
     'F13':('timeline','网页设计器断点切换，独立 HTML 离线打开，图片和站内跳转有效'),
     'F05':('charts','修改源表后仅更新选中图表，其他成品留在原版本，刷新仍保留差异'),
     'F20':('office','两位作者进行文档协作并保存，第三个账号受权限限制'),
@@ -353,6 +358,73 @@ def measures(root):
         mark('26',[18],PARTIAL,'排版位置支持取样并保留色温、色调和参照。同批专业显影和跨相机复制待验。','depth/browser.json')
         if photo.get('shadowPixels')==7200 and photo.get('highlightPixels')==8100:
             mark('05',[66],VERIFIED,'真实渲染的排版色卡按通道叠色显示剪切。逐像素核对 7200 个阴影、8100 个高光及透明像素排除。','depth/browser.json')
+    def connected(file, key):
+        proof=load_json(root/'connected'/file)
+        shapes={(frame.get('width'),frame.get('height')) for frame in proof.get('frames',[]) if frame.get('overflow')==0 and (root/'connected'/str(frame.get('file',''))).is_file()}
+        return proof.get(key,{}) if proof.get('errors')==[] and {(1440,900),(820,1100),(390,844),(844,390)}<=shapes else {}
+    receipts=load_json(root/'connected/原生回归证据.json')
+    suite=receipts.get('summary',{})
+    if suite.get('tests',0)>0 and suite.get('tests')==suite.get('pass') and all(suite.get(k)==0 for k in ('fail','skipped','cancelled')):
+        native_path='connected/原生回归证据.json'
+        for case in receipts['cases']:
+            for key in case['ids']:
+                mod,num=key[1:].split('-')
+                mark(mod,[int(num)],VERIFIED if case['level']=='V' else PARTIAL,case['observed'],native_path)
+        if any(c['source'].endswith('/photo-trash.test.ts') for c in receipts['cases']): conditions['recovery']=native_path
+        if any('a confirmed dispatch' in c['test'] for c in receipts['cases']): conditions['budgeted']=native_path
+    apps=load_json(root/'connected/native.json')
+    word=connected('browser.json','word')
+    if word.get('donorTextAbsent') and word.get('savedSelectedOriginalCopy') and word.get('unselectedIdentical') and apps.get('word',{}).get('selectedSize')==16:
+        file='connected/browser.json'
+        mark('11',[17,46],VERIFIED,'在逐段差异中取消全选、仅勾选目标段落及规则，应用后同项目其他段落格式、正文、超链接与图像标识逐项相同。',file)
+        mark('11',[3,7,8,9,13,15],PARTIAL,'读取 Word 命名样式的继承，识别字体字号、首行缩进、段后距和右对齐，并在选段上写回。表格样式提取、各类固定行距与单独页设置没有纳入本例。',file)
+        packages=load_json(root/'connected/word-package.json')
+        exact=packages.get('陶艺记录36磅原件副本.docx',{})
+        if exact.get('allOtherBodyNodesIdentical') and exact.get('unchangedOtherParts',0)>0 and exact.get('selectedFirstLinePoints')==36 and apps.get('originalWord',{}).get('lastSectionPageField') and apps.get('exactWord',{}).get('equations')==1:
+            conditions['selectedWord']='connected/word-package.json'
+            mark('11',[16],VERIFIED,'原稿首行从 9 磅改到精确 36 磅，Word 重开三节及 PAGE 域。表格、表注、编号、公式、超链接、图片及全文字符一致，所选段外的正文节点和其余 25 个原包部件逐项相同。',conditions['selectedWord'])
+            mark('11',[19,20,21,30,32],PARTIAL,'从 Word 原稿另存时保留已有的三个节、页码域、公式、编号与外部链接。此例检验保真，新增或编辑这些对象另验。','connected/native.json')
+    c=connected('browser.json','collection')
+    if c.get('firstGrandMean')==apps.get('excel',{}).get('nativePivotGrandMean')==25 and c.get('updatedGrandMean')==apps.get('weekly',{}).get('mean')==32 and c.get('dragFields')==4 and c.get('drillKeepsCollectionOpen') and c.get('aggregatePublicRead') and c.get('sourceFieldsAbsent') and apps.get('powerpoint',{}).get('editableCharts')==1:
+        file='connected/browser.json'
+        conditions['weekly']=file
+        mark('13',[37,38,40],VERIFIED,'拖字段到行、列、数值及筛选；计算小组及总平均值，点交叉值钻入参与记录再回透视，其他成员仍可填写。Excel 原生透视复算四条总均值 25。',file)
+        mark('14',[24,27,30,33],VERIFIED,'身分与字段过滤控制钻取，按日、月、季度切换，按总聚合值排名并从底层记录重算其他。冻结周报包含来源版本、取数时间与口径，授权刷新后均值 32。',file)
+        mark('14',[25],PARTIAL,'汇总周报可单独分享，匿名读取不含源表 ID 与私人回答；多卡仪表盘编辑和各卡的独立授权仍待验。',file)
+        mark('22',[26],PARTIAL,'有权人刷新周报，以当前源版本生成新的快照。独立演示的图表保留生成时数值；全载体传播另验。',file)
+    p=connected('photos.json','photos')
+    if p.get('placements')==3 and p.get('underlyingAssetsUnchanged')==3 and p.get('successfulUndoRedo') and p.get('exportPixelCount')==102400 and p.get('meanAbsoluteAfter',100)<p.get('meanAbsoluteBefore',0):
+        file='connected/photos.json'; conditions['groupPhotos']=file
+        mark('04',[20],VERIFIED,'在两页三处置入的照片中选择参照与对照，逐张并排查看实际预览，未选照片维持原有配方。',file)
+        mark('22',[24],VERIFIED,'只修改选中的照片实例，保留参照图和排除的照片，撤销、重做并导出。PPTX 内这一张的 102400 个像素与引擎输出一致。',file)
+        mark('05',[38],PARTIAL,'从参照图求出曝光、色温、色调，可单张调整和保存。带蒙版的多区域自动建议仍待同题检验。',file)
+        mark('05',[36],PARTIAL,'手选要保护的肤色样点，参考匹配在相似颜色附近逐步减弱。在人像实样与色卡上核对，自动识别多人肤色及混合光仍待验。',file)
+        mark('22',[1],PARTIAL,'三份源素材均保持原始哈希，演示里的逐张调色独立。多种载体与裁剪版本仍待逐项比对。',file)
+        mark('08',[27],PARTIAL,'从参照和对照照片准确点取显示坐标的 RGB，用于色彩保护。跨图层不同尺寸区域平均采样待验。',file)
+    ch=connected('charts.json','charts')
+    if ch.get('registered')==24 and ch.get('variants')==29 and ch.get('keyboardTables') and ch.get('missingSeparatedFromZero') and ch.get('total')==145 and ch.get('bubbleAreaRatio')==9 and ch.get('areaGroupedAndStacked') and all(sum(binset)==8 for binset in ch.get('bins',[])):
+        file='connected/charts.json';conditions['graphicData']=file
+        for ids,observed in [
+            ([1,2,4],'分组与堆积柱形、横向长标签、重叠与累计面积的几何和数据表由浏览器核对。'),
+            ([3,5,6,7],'折线标明分类轴；非法占比被拒；散点的数值间距按比例，面积编码的两个气泡比为 9。'),
+            ([9,10,11,12],'两种分箱的频数和均为 8，箱线图离群 70；瀑布图显式小计 125、总计 145；热力图对 0 和缺失显示不同标记。'),
+            ([14,26],'核对桑基边的起点、终点和权重；键盘展开全部 29 个样例的同源数据表并逐格核对。')]:
+            mark('14',ids,VERIFIED,observed,file)
+        mark('24',[3,5,6,10],PARTIAL,'公开成品中以键盘从图表打开数据行、分箱和缺失标志。物理读屏、全应用焦点顺序和设备高对比模式仍待验。',file)
+    video=connected('timeline.json','timeline')
+    if video.get('rollSlipSlideRipple') and video.get('keyboard') and video.get('sourceRates')==[1,2,0.5] and video.get('videoWithAudio') and video.get('actualSeconds')==video.get('expectedSeconds') and len(video.get('keys',[]))==2:
+        file='connected/timeline.json';conditions['preciseTimeline']=file
+        mark('16',[14,15,16,17,19],VERIFIED,'在 30 fps 输出时间线操作三段不同速度的源片，逐帧波纹、滚动、滑移和滑动。保存重开核对每个源时间区间，并核对导出混音时长 5.216667 秒。',file)
+        mark('17',[3,5],VERIFIED,'按源时间设音量关键帧并调整淡化时长与曲线。重开后导出带声 WebM 及 WAV，抽取前后窗口测幅并核对时长与三个字幕区间。',file)
+    calls=load_json(root/'connected/direct-calls/results.json')
+    if len(calls.get('checks',[]))==4 and len(calls.get('views',[]))==4:
+        conditions['calls']='connected/direct-calls/results.json'
+        mark('25',[10],PARTIAL,'三位会话成员在线时从持续通话栏打开关联项目的会议笔记，记录和通话可切换；自动转写、负责人和截止日期仍待验。',conditions['calls'])
+    social=load_json(root/'connected/community/browser.json')
+    if social.get('complete') and not social.get('pageErrors') and any('查找位置' in check for check in social.get('checks',[])) and any('calendar history' in c['test'] for c in receipts.get('cases',[])):
+        file='connected/community/browser.json';conditions['community']=file
+        mark('29',[5],VERIFIED,'实际浏览器从一条群回复定位原文、返回原位置。清空、撤回、屏蔽或入群前的原文仍由 API 校验；无法读取时仅显示状态。',file)
+        mark('29',[6,22],PARTIAL,'组合关键词、发送人、当地日或月和附件类型，打开带相邻消息的上下文并返回原结果。实际库验证夏令时回拨当天的 25 小时窗口和双页边界；海量记录及实机换端仍待验。',file)
     return evidence,conditions
 
 

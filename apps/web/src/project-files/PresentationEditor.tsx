@@ -54,6 +54,7 @@ import { blankSlide, fitBox, newBox, snapBox } from './presentation-model';
 import { SlideMotionPanel, TimeField, objectLabel } from './SlideMotionPanel';
 import { copySlide, copySlideObject } from './slide-motion';
 import { SlideShow } from './SlideShow';
+import { PhotoMatchDialog, photoPlacements } from './PhotoMatchDialog';
 import { PlacedPhoto, PlacedPhotoDialog } from './PlacedPhoto';
 import { SiteSettings } from './SiteSettings';
 import { PageDownload } from './PageDownload';
@@ -210,6 +211,9 @@ export function PresentationEditor({
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [keepCrop, setKeepCrop] = useState(true);
   const [assetId, setAssetId] = useState('');
+  const pictures=useMemo(()=>photoPlacements(document),[document.slides]);
+  const photoKey=JSON.stringify(pictures.map(i=>[i.key,i.picture.assetId,i.picture.edit]));
+  const [photoMatch,setPhotoMatch]=useState<{key:string;reference:string}|null>(null);
   const [editingPicture, setEditingPicture] = useState<string | null>(null);
   const [sourceId, setSourceId] = useState('');
   // Chart designer: insert from a data document, or edit the selected chart element.
@@ -834,6 +838,7 @@ export function PresentationEditor({
             {selected.kind === 'image' && <><label>{t('替代文字')}<input maxLength={250} value={selected.alt}
               onChange={event => setElement({ ...selected, alt: event.target.value })}/></label>
               <button type="button" className="button button-secondary" onClick={() => setEditingPicture(selected.id)}>{t('原位修图')}</button>
+              {pictures.length>1 && !readOnly && <button type="button" className="text-button" onClick={()=>setPhotoMatch({key:photoKey,reference:slide.id+'/'+selected.id})}>{t('组照匹配')}</button>}
               <button type="button" className="text-button" onClick={() => { setReplaceId(selected.id); setKeepCrop(true); setInsert('image'); setAssetId(''); }}>{t('替换图片并保留位置')}</button></>}
             {selected.kind === 'chart' && (
               <button
@@ -968,6 +973,9 @@ export function PresentationEditor({
             </button></div></details>
           </div>
         ))}
+      {photoMatch && !readOnly && photoMatch.key===photoKey && <PhotoMatchDialog items={pictures} initial={photoMatch.reference} close={()=>setPhotoMatch(null)} apply={grades=>commit({...document,slides:document.slides.map(page=>({...page,elements:page.elements.map(p=>{
+        const grade=grades.get(page.id+'/'+p.id);return p.kind==='image'&&grade?{...p,edit:{...p.edit,version:1,colorMatch:grade}}:p;
+      })}))})}/>}
       {siteOpen && !readOnly && <SiteSettings deck={document} page={slide} title={title} onSave={commit} onClose={()=>setSiteOpen(false)}/>}
       {editingPicture && selected?.id === editingPicture && selected.kind === 'image' && !readOnly &&
         <PlacedPhotoDialog key={selected.id} picture={selected} onClose={() => setEditingPicture(null)} onApply={edit => {

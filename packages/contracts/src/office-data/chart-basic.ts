@@ -48,8 +48,8 @@ function categorySeries(table: DataTable, sameUnit = true): Series[] {
   return series;
 }
 
-function axisTitles() {
-  const { xTitle, yTitle } = chartOptions();
+function axisTitles(defaultX='') {
+  const { xTitle=defaultX, yTitle } = chartOptions();
   return (
     (xTitle ? `<text x="${(70 + plotRight()) / 2}" y="458" text-anchor="middle" class="muted" font-size="13">${xml(xTitle)}</text>` : '') +
     (yTitle
@@ -247,7 +247,7 @@ export function lineChart(table: DataTable) {
     referenceLines(y, all, series[0]!.percent, left, R) +
     categoryLabels(table.rows.map((row) => row[0]!), x, 432) +
     tips +
-    axisTitles() +
+    axisTitles('分类轴（等距）') +
     (series.length > 1 ? legend(series.map((s) => s.name), series.map(() => 'line')) : '')
   );
 }

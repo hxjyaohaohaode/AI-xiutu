@@ -50,15 +50,35 @@ export function ChatRoom({
     room = remote?.value;
   const [search, setSearch] = useState(''),
     [day, setDay] = useState(''),
+    [calendar, setCalendar] = useState<'day' | 'month'>('day'),
+    [sender, setSender] = useState(''),
+    [media, setMedia] = useState(''),
+    [anchor, setAnchor] = useState(''),
     [thread, setThread] = useState(''),
     [pages, setPages] = useState<number[]>([]);
-  const query = new URLSearchParams({
-    limit: '60',
-    ...(pages.length ? { before: String(pages.at(-1)) } : {}),
-    ...(search ? { q: search } : {}),
-    ...(day ? { day } : {}),
-    ...(thread ? { thread } : {}),
-  });
+  const filtering = Boolean(search || day || sender || media || thread);
+  const query = new URLSearchParams(
+    anchor
+      ? { limit: '31', around: anchor }
+      : {
+          limit: '60',
+          ...(day
+            ? { after: String(pages.at(-1) ?? 0) }
+            : pages.length
+              ? { before: String(pages.at(-1)) }
+              : {}),
+          ...(search ? { q: search } : {}),
+          ...(day
+            ? {
+                [calendar]: day,
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+              }
+            : {}),
+          ...(sender ? { sender } : {}),
+          ...(media ? { media } : {}),
+          ...(thread ? { thread } : {}),
+        },
+  );
   const history = useRemote<{ items: Message[] }>(
     '/social' + path + '/messages?' + query,
     tick,
@@ -117,21 +137,40 @@ export function ChatRoom({
   }, [room, storeKey]);
   const last = history?.value?.items.at(-1)?.seq ?? 0;
   useEffect(() => {
-    if (
-      pages.length ||
-      search ||
-      day ||
-      thread ||
-      !last ||
-      last <= lastRead.current ||
-      document.hidden
-    )
+    if (pages.length || filtering || anchor || !last || last <= lastRead.current || document.hidden)
       return;
     lastRead.current = last;
     void send('PUT', path + '/personal', { action: 'read', through: last }).catch(() => {
       lastRead.current = 0;
     });
-  }, [last, path, search, day, thread, pages.length]);
+  }, [last, path, filtering, anchor, pages.length]);
+  const located = useRef<HTMLElement | null>(null);
+  const historyElement = useRef<HTMLDivElement | null>(null);
+  const returnTo = useRef('');
+  function showContext(id: string, from: string) {
+    if (!anchor) returnTo.current = from;
+    setAnchor(id);
+  }
+  useEffect(() => {
+    if (anchor || !returnTo.current || !history?.value) return;
+    const row = historyElement.current?.querySelector<HTMLElement>(
+      '[data-message-id="' + returnTo.current + '"]',
+    );
+    returnTo.current = '';
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest' });
+  }, [anchor, history?.value]);
+  const locatedId = history?.value?.items.find((m) => m.id === anchor)?.id;
+  useEffect(() => {
+    if (!locatedId) return;
+    located.current?.focus({ preventScroll: true });
+    located.current?.scrollIntoView({ block: 'nearest' });
+  }, [locatedId]);
+  function filterBy(set: (s: string) => void, value: string) {
+    setPages([]);
+    setAnchor('');
+    set(value);
+  }
   function change(v: string) {
     dirty.current = true;
     setText(v);
@@ -487,37 +526,88 @@ export function ChatRoom({
           )}
         </div>
       )}
-      <div className="community-line">
+      <div className="community-history-tools">
         <input
           type="search"
+          maxLength={140}
           aria-label={t('搜索消息或附件')}
           placeholder={t('搜索消息或附件')}
           value={search}
-          onChange={(e) => {
-            setPages([]);
-            setSearch(e.target.value);
-          }}
+          onChange={(e) => filterBy(setSearch, e.target.value)}
         />
-        <input
-          type="date"
-          aria-label={t('按日期查找（UTC）')}
-          value={day}
-          onChange={(e) => {
-            setPages([]);
-            setDay(e.target.value);
-          }}
-        />
-        {thread && <button onClick={() => setThread('')}>{t('返回全部消息')}</button>}
+        <details className="history-filters">
+          <summary>
+            {t('筛选记录')}
+            {(day || sender || media) && ' · ' + [day, sender, media].filter(Boolean).length}
+          </summary>
+          <div className="community-line">
+            <label>
+              {t('日期范围')}
+              <select
+                aria-label={t('日期范围')}
+                value={calendar}
+                onChange={(e) => {
+                  setCalendar(e.target.value as 'day' | 'month');
+                  filterBy(setDay, '');
+                }}
+              >
+                <option value="day">{t('按日')}</option>
+                <option value="month">{t('按月')}</option>
+              </select>
+            </label>
+            <label>
+              {t('消息日期')} · {Intl.DateTimeFormat().resolvedOptions().timeZone}
+              <input
+                type={calendar === 'day' ? 'date' : 'month'}
+                aria-label={t('消息日期')}
+                value={day}
+                onChange={(e) => filterBy(setDay, e.target.value)}
+              />
+            </label>
+            <label>
+              {t('发信人')}
+              <select aria-label={t('发信人')} value={sender} onChange={(e) => filterBy(setSender, e.target.value)}>
+                <option value="">{t('全部成员')}</option>
+                {room.members
+                  .filter((m) => m.status === 'active')
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              {t('消息类别')}
+              <select aria-label={t('消息类别')} value={media} onChange={(e) => filterBy(setMedia, e.target.value)}>
+                <option value="">{t('全部消息')}</option>
+                {(['image', 'audio', 'file', 'reference'] as const).map((v, i) => (
+                  <option key={v} value={v}>
+                    {t(['图片', '音频', '文件', '项目引用'][i]!)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </details>
+        {anchor && (
+          <button type="button" className="text-button" onClick={() => setAnchor('')}>
+            {t(filtering ? '返回查找结果' : '返回全部消息')}
+          </button>
+        )}
+        {thread && !anchor && <button onClick={() => setThread('')}>{t('返回全部消息')}</button>}
       </div>
-      <div className="community-history" aria-label={t('聊天记录')}>
+      <div className="community-history" ref={historyElement} aria-label={t('聊天记录')}>
         <div className="community-line">
-          {items.length === 60 && (
-            <button onClick={() => setPages([...pages, items[0]!.seq])}>
-              {t('加载更早的消息')}
+          {!anchor && items.length === 60 && (
+            <button onClick={() => setPages([...pages, day ? items.at(-1)!.seq : items[0]!.seq])}>
+              {t(day ? '加载较晚消息' : '加载更早的消息')}
             </button>
           )}
-          {pages.length > 0 && (
-            <button onClick={() => setPages(pages.slice(0, -1))}>{t('返回较新消息')}</button>
+          {!anchor && pages.length > 0 && (
+            <button onClick={() => setPages(pages.slice(0, -1))}>
+              {t(day ? '返回较早消息' : '返回较新消息')}
+            </button>
           )}
         </div>
         {history?.error && <p role="alert">{history.error}</p>}
@@ -528,7 +618,14 @@ export function ChatRoom({
           </p>
         )}
         {items.map((m) => (
-          <article key={m.id} className={'community-bubble ' + (m.sender === actor ? 'own' : '')}>
+          <article
+            key={m.id}
+            ref={m.id === anchor ? located : undefined}
+            tabIndex={-1}
+            data-message-id={m.id}
+            data-located={m.id === anchor || undefined}
+            className={'community-bubble ' + (m.sender === actor ? 'own' : '')}
+          >
             <small>{m.hidden ? t(m.hidden === 'blocked' ? '已折叠' : '消息已撤回') : m.name}</small>
             {!m.hidden && (
               <>
@@ -548,7 +645,21 @@ export function ChatRoom({
                     {t('选择此消息')}
                   </label>
                 )}
+                {m.replied &&
+                  (m.replyTo ? (
+                    <button className="text-button" onClick={() => showContext(m.replyTo!, m.id)}>
+                      {t('定位被回复消息')}
+                    </button>
+                  ) : (
+                    <small>{t('原消息不可见')}</small>
+                  ))}
                 <p>{m.body}</p>
+                {m.edited && <small>{t('已编辑')}</small>}
+                {filtering && !anchor && (
+                  <button className="text-button" onClick={() => showContext(m.id, m.id)}>
+                    {t('查看前后消息')}
+                  </button>
+                )}
                 {m.attachment &&
                   (m.attachment.mime.startsWith('audio/') ? (
                     <audio controls src={'/v1/social' + path + '/messages/' + m.id + '/file'} />
@@ -565,57 +676,65 @@ export function ChatRoom({
                   ) : (
                     <small>{t('引用已不可访问')}</small>
                   ))}
-                <div className="community-line">
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setReply(m);
-                      setEditing(undefined);
-                    }}
-                  >
-                    {t('回复')}
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setPages([]);
-                      setThread(m.replyTo ?? m.id);
-                    }}
-                  >
-                    {t('话题串')}
-                  </button>
-                  {m.sender === actor ? (
-                    <>
-                      <button
-                        className="text-button"
-                        onClick={() => {
-                          setEditing(m);
-                          change(m.body ?? '');
-                          setReply(undefined);
-                        }}
-                      >
-                        {t('编辑')}
-                      </button>
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          void run(async () => {
-                            await send('PATCH', path + '/messages/' + m.id, {
-                              action: 'withdraw',
-                              expectedVersion: m.version,
-                            });
-                          })
-                        }
-                      >
-                        {t('撤回')}
-                      </button>
-                    </>
-                  ) : (
-                    <button className="text-button" onClick={() => onReport('message', m.id, id)}>
-                      {t('举报')}
+                <details className="history-message-actions">
+                  <summary aria-label={t('消息操作')}>···</summary>
+                  <div className="community-line">
+                    <button
+                      className="text-button"
+                      onClick={() => {
+                        setReply(m);
+                        setEditing(undefined);
+                      }}
+                    >
+                      {t('回复')}
                     </button>
-                  )}
-                </div>
+                    <button
+                      className="text-button"
+                      onClick={() => {
+                        setPages([]);
+                        setAnchor('');
+                        setSearch('');
+                        setDay('');
+                        setSender('');
+                        setMedia('');
+                        setThread(m.replyTo ?? m.id);
+                      }}
+                    >
+                      {t('话题串')}
+                    </button>
+                    {m.sender === actor ? (
+                      <>
+                        <button
+                          className="text-button"
+                          onClick={() => {
+                            setEditing(m);
+                            change(m.body ?? '');
+                            setReply(undefined);
+                          }}
+                        >
+                          {t('编辑')}
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            void run(async () => {
+                              await send('PATCH', path + '/messages/' + m.id, {
+                                action: 'withdraw',
+                                expectedVersion: m.version,
+                              });
+                            })
+                          }
+                        >
+                          {t('撤回')}
+                        </button>
+                      </>
+                    ) : (
+                      <button className="text-button" onClick={() => onReport('message', m.id, id)}>
+                        {t('举报')}
+                      </button>
+                    )}
+                  </div>
+                </details>
               </>
             )}
           </article>

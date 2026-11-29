@@ -95,10 +95,46 @@ try {
   await b.getByRole('textbox', { name: '消息内容' }).fill('讨论演示封面');
   await click(b, '发送');
   await a.getByText('讨论演示封面', { exact: true }).waitFor();
-  await a.getByRole('button', { name: '回复', exact: true }).last().click();
+  const original = a
+    .locator('article')
+    .filter({ has: a.getByText('讨论演示封面', { exact: true }) });
+  await original.getByLabel('消息操作').click();
+  await original.getByRole('button', { name: '回复', exact: true }).click();
   await a.getByRole('textbox', { name: '消息内容' }).fill('封面采用原图');
   await click(a, '发送');
   await b.getByText('封面采用原图', { exact: true }).waitFor();
+  const history = b.locator('.community-history');
+  await history.getByRole('button', { name: '定位被回复消息' }).click();
+  await history.locator('[data-located]').getByText('讨论演示封面', { exact: true }).waitFor();
+  await click(b, '返回全部消息');
+  const locate = b.getByRole('searchbox', { name: '搜索消息或附件' });
+  await locate.fill('封面采用原图');
+  await b.getByText('筛选记录', { exact: true }).click();
+  await b.getByLabel('发信人', { exact: true }).selectOption(f.actors.owner.id);
+  const today = await b.evaluate(() => {
+    const d = new Date();
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, '0'),
+      String(d.getDate()).padStart(2, '0'),
+    ].join('-');
+  });
+  await b.getByLabel('消息日期', { exact: true }).fill(today);
+  await b.getByLabel('日期范围', { exact: true }).selectOption('month');
+  await b.getByLabel('消息日期', { exact: true }).fill(today.slice(0, 7));
+  await click(b, '查看前后消息');
+  await history.locator('[data-located]').getByText('封面采用原图', { exact: true }).waitFor();
+  await history.getByText('讨论演示封面', { exact: true }).waitFor();
+  assert.equal(await history.getByText('加入前的内容', { exact: true }).count(), 0);
+  await click(b, '返回查找结果');
+  await history.getByRole('button', { name: '查看前后消息' }).waitFor();
+  assert.equal(await locate.inputValue(), '封面采用原图');
+  await b.getByLabel('消息类别', { exact: true }).selectOption('file');
+  await history.getByText('暂无消息', { exact: true }).waitFor();
+  await b.getByLabel('消息类别', { exact: true }).selectOption('');
+  await history.getByText('封面采用原图', { exact: true }).waitFor();
+  await inspect(b, '聊天查找与上下文');
+  log.push('回复定位、发送人及本地月份组合查找、回到前后消息与原查找位置，入群前消息不可见');
   log.push('好友双端申请与接受、建群邀请、入群前内容隔离及实时刷新回复');
   for (const [name, width, height] of [
     ['desktop', 1440, 900],
@@ -216,7 +252,7 @@ try {
 } finally {
   await writeFile(
     resolve(out, 'browser.json'),
-    JSON.stringify({ views, checks: log, pageErrors: errors, complete: log.length === 4 }, null, 2),
+    JSON.stringify({ views, checks: log, pageErrors: errors, complete: log.length === 5 && errors.length === 0 }, null, 2),
   );
   await browser?.close();
   await web?.close();

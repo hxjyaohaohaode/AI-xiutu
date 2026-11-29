@@ -10,6 +10,8 @@ export type Clip = {
   fadeIn: number;
   fadeOut: number;
   caption: string;
+  volumeKeys?: { time: number; gain: number }[];
+  fadeCurve?: 'linear' | 'equalPower' | 'smooth';
 };
 export type Timeline = {
   id: string;
@@ -20,6 +22,7 @@ export type Timeline = {
   clips: Clip[];
 };
 export type TimelineAsset = { owner: string; id: string; blob: Blob };
+export const timelineFps = 30;
 export const fileLimit = 96 * 1024 * 1024;
 export const timelineLimits = { clips: 48, seconds: 600, assetBytes: 256 * 1024 * 1024 };
 export const clipLength = (clip: Clip) => (clip.outPoint - clip.inPoint) / clip.rate;
@@ -29,10 +32,79 @@ export function duration(timeline: Timeline) {
 export function gainAt(clip: Clip, sourceTime: number) {
   const elapsed = Math.max(0, (sourceTime - clip.inPoint) / clip.rate),
     left = Math.max(0, (clip.outPoint - sourceTime) / clip.rate);
-  return (
-    clip.volume *
-    Math.min(1, clip.fadeIn ? elapsed / clip.fadeIn : 1, clip.fadeOut ? left / clip.fadeOut : 1)
+  const fade = Math.min(
+    1,
+    clip.fadeIn ? elapsed / clip.fadeIn : 1,
+    clip.fadeOut ? left / clip.fadeOut : 1,
   );
+  const curve =
+    clip.fadeCurve === 'equalPower'
+      ? Math.sin((fade * Math.PI) / 2)
+      : clip.fadeCurve === 'smooth'
+        ? fade * fade * (3 - 2 * fade)
+        : fade;
+  return clip.volume * curve * automationAt(clip, sourceTime);
+}
+export function automationAt(clip: Clip, time: number) {
+  const keys = clip.volumeKeys;
+  if (!keys?.length) return 1;
+  let lo = 0,
+    hi = keys.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (keys[mid]!.time < time) lo = mid + 1;
+    else hi = mid;
+  }
+  const right = keys[lo],
+    left = keys[lo - 1];
+  if (!right) return left!.gain;
+  if (right.time === time || right.time === 0) return right.gain;
+  const start = left?.time ?? 0,
+    gain = left?.gain ?? 1;
+  return (
+    gain + (right.gain - gain) * Math.min(1, Math.max(0, (time - start) / (right.time - start)))
+  );
+}
+export type TrimAction = 'ripple-in' | 'ripple-out' | 'roll' | 'slip' | 'slide';
+/** Frame offsets use delivery time. Convert each affected edge into its own source clock. */
+export function trimTimeline(
+  t: Timeline,
+  index: number,
+  action: TrimAction,
+  frames: number,
+): Timeline | null {
+  if (!Number.isSafeInteger(frames) || !frames || !t.clips[index]) return null;
+  const delta = frames / timelineFps,
+    clips = t.clips.slice();
+  function move(i: number, head: boolean, tail: boolean) {
+    const c = clips[i];
+    if (!c) return false;
+    const d = delta * c.rate,
+      next = { ...c, inPoint: c.inPoint + (head ? d : 0), outPoint: c.outPoint + (tail ? d : 0) };
+    if (!validClip(next) || next.outPoint > c.duration + 1e-7) return false;
+    clips[i] = next;
+    return true;
+  }
+  let ok = false;
+  switch (action) {
+    case 'ripple-in':
+      ok = move(index, true, false);
+      break;
+    case 'ripple-out':
+      ok = move(index, false, true);
+      break;
+    case 'roll':
+      ok = move(index, false, true) && move(index + 1, true, false);
+      break;
+    case 'slip':
+      ok = move(index, true, true);
+      break;
+    case 'slide':
+      ok = move(index - 1, false, true) && move(index + 1, true, false);
+      break;
+  }
+  const next = { ...t, clips };
+  return ok && duration(next) <= timelineLimits.seconds ? next : null;
 }
 export function validClip(c: Clip) {
   return (
@@ -50,6 +122,21 @@ export function validClip(c: Clip) {
     c.fadeOut >= 0 &&
     c.fadeIn <= 30 &&
     c.fadeOut <= 30 &&
+    (c.fadeCurve === undefined || ['linear', 'equalPower', 'smooth'].includes(c.fadeCurve)) &&
+    (c.volumeKeys === undefined ||
+      (Array.isArray(c.volumeKeys) &&
+        c.volumeKeys.length <= 96 &&
+        c.volumeKeys.every(
+          (k, i) =>
+            k &&
+            Number.isFinite(k.time) &&
+            Number.isFinite(k.gain) &&
+            k.time >= 0 &&
+            k.time <= c.duration &&
+            k.gain >= 0 &&
+            k.gain <= 1 &&
+            (!i || k.time > c.volumeKeys![i - 1]!.time),
+        ))) &&
     c.caption.length <= 300
   );
 }

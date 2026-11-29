@@ -53,6 +53,7 @@ export type Message = {
   version?: number;
   edited?: boolean;
   replyTo?: string;
+  replied?: boolean;
   mentioned?: boolean;
   attachment?: { name: string; mime: string };
   reference?: Partial<Source> & { available: boolean };

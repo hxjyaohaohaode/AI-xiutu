@@ -115,10 +115,11 @@ export function scatterChart(table: DataTable) {
   const options = chartOptions();
   const x = xAxis(Math.min(...xs.values), Math.max(...xs.values), 90, 880, 430, xs.percent);
   const y = yScale(Math.min(...ys.values), Math.max(...ys.values), 96, 430, 90, 880, ys.percent);
-  const maxSize = sizes ? Math.max(...sizes.values.map(Math.abs)) || 1 : 1;
+  if(sizes?.values.some(v=>v<0))throw Error('气泡面积需要非负数值。');
+  const maxSize = sizes ? Math.max(...sizes.values) || 1 : 1;
   const dots = table.rows
     .map((row, i) => {
-      const r = sizes ? 4 + 24 * Math.sqrt(Math.abs(sizes.values[i]!) / maxSize) : 6;
+      const r = sizes ? 26 * Math.sqrt(sizes.values[i]! / maxSize) : 6;
       const cx = x.x(xs.values[i]!),
         cy = y.y(ys.values[i]!);
       const tip = [row[0], table.headers[1] + ' ' + unitText(xs.values[i]!, xs.percent), table.headers[2] + ' ' + unitText(ys.values[i]!, ys.percent)];
@@ -133,6 +134,7 @@ export function scatterChart(table: DataTable) {
     x.marks +
     y.marks +
     dots +
+    (sizes ? label(880,80,'气泡面积 · '+table.headers[3]!,'end',' class="muted" font-size="12"') : '') +
     `<text x="485" y="466" text-anchor="middle" class="muted" font-size="13">${xml(options.xTitle || table.headers[1]!)}</text>` +
     `<text transform="translate(26 263) rotate(-90)" text-anchor="middle" class="muted" font-size="13">${xml(options.yTitle || table.headers[2]!)}</text>`
   );

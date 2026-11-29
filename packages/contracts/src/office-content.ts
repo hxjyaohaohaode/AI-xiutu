@@ -117,7 +117,12 @@ const toneValue = z.number().min(0).max(1);
 const placedCurve = z.array(z.tuple([toneValue,toneValue])).min(2).max(16).refine(points =>
   points[0]?.[0] === 0 && points.at(-1)?.[0] === 1 && points.every((p,i)=>!i || p[0] > points[i-1]![0]));
 export const placedPhotoRepairLimit = 16;
+export const placementColorMatchSchema = z.object({
+  version:z.literal(1), exposure:z.number().min(-5).max(5), temperature:z.number().int().min(-100).max(100), tint:z.number().int().min(-100).max(100),
+  protect:z.tuple([z.number().int().min(0).max(255),z.number().int().min(0).max(255),z.number().int().min(0).max(255)]).optional(),
+}).strict();
 export const placedPhotoEditSchema = z.object({
+  colorMatch:placementColorMatchSchema.optional(),
   neutralReference: z.tuple([z.number().int().min(0).max(255), z.number().int().min(0).max(255), z.number().int().min(0).max(255)]).optional(),
   healing: z.object({ recipeVersion: z.literal(4), points: z.array(z.object({ x: toneValue, y: toneValue, radius: z.number().min(.003).max(.08) }).strict()).min(1).max(placedPhotoRepairLimit) }).strict().optional(),
   version: z.literal(1), exposure: z.number().min(-5).max(5).optional(), brightness: signed,

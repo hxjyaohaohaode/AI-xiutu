@@ -1,5 +1,6 @@
 import type { OfficeChartSnapshot } from '@ai-xiutu/contracts';
 import { snapshotSvg } from '@ai-xiutu/contracts/office-data';
+import { t } from '../i18n';
 import './chart-view.css';
 
 /**
@@ -32,7 +33,69 @@ export function mountChart(
   tip.hidden = true;
   const canvas = document.createElement('div');
   canvas.className = 'chart-canvas';
-  host.replaceChildren(canvas, tip);
+  const details = document.createElement('details'),
+    summary = document.createElement('summary'),
+    content = document.createElement('div');
+  details.className = 'chart-data-table';
+  summary.textContent = t('图表数据');
+  details.append(summary, content);
+  host.replaceChildren(canvas, tip, details);
+  function buildTable() {
+    if (!details.open) {
+      content.replaceChildren();
+      return;
+    }
+    const region = document.createElement('div'),
+      table = document.createElement('table');
+    region.className = 'chart-values';
+    region.tabIndex = 0;
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', t('源数据表'));
+    table.createCaption().textContent = chart.title;
+    const head = table.createTHead().insertRow();
+    for (const name of chart.headers) {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = name;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const values of chart.rows) {
+      const row = body.insertRow();
+      values.forEach((v, i) => {
+        if (i) {
+          row.insertCell().textContent = v;
+        } else {
+          const key = document.createElement('th');
+          key.scope = 'row';
+          key.textContent = v;
+          row.append(key);
+        }
+      });
+    }
+    region.append(table);
+    const marks = Array.from(canvas.querySelectorAll('[data-tip]')).filter((n) =>
+      n.matches('rect,circle,path,line,ellipse,g,polygon,polyline'),
+    );
+    const expanded = content.querySelector('details')?.open ?? false;
+    content.replaceChildren(region);
+    if (marks.length) {
+      const list = document.createElement('ol'),
+        more = document.createElement('details'),
+        caption = document.createElement('summary');
+      list.tabIndex = 0;
+      caption.textContent = t('当前图中标记') + ' · ' + marks.length;
+      for (const mark of marks) {
+        const li = document.createElement('li');
+        li.textContent = mark.getAttribute('data-tip');
+        list.append(li);
+      }
+      more.open = expanded;
+      more.append(caption, list);
+      content.append(more);
+    }
+  }
+  details.addEventListener('toggle', buildTable);
 
   function render(animate: boolean) {
     let markup: string;
@@ -44,6 +107,7 @@ export function mountChart(
       message.className = 'chart-error';
       message.textContent = error instanceof Error ? error.message : String(error);
       canvas.append(message);
+      buildTable();
       return;
     }
     canvas.innerHTML = markup;
@@ -58,6 +122,7 @@ export function mountChart(
       if (!owner.closest('.legend-item')) owner.setAttribute('data-tip', title.textContent ?? '');
       title.remove();
     });
+    buildTable();
     svg.querySelectorAll<SVGGElement>('[data-legend]').forEach((item) => {
       const pressed = item.getAttribute('data-hidden') !== 'true';
       item.setAttribute('role', 'button');
@@ -76,7 +141,9 @@ export function mountChart(
   }
 
   function toggle(series: number) {
-    hidden = hidden.includes(series) ? hidden.filter((i) => i !== series) : [...hidden, series].sort((a, b) => a - b);
+    hidden = hidden.includes(series)
+      ? hidden.filter((i) => i !== series)
+      : [...hidden, series].sort((a, b) => a - b);
     render(false);
     hooks.onHidden?.(hidden);
     host.querySelector<SVGGElement>(`[data-legend="${series}"]`)?.focus();
@@ -133,6 +200,7 @@ export function mountChart(
       render(animate);
     },
     destroy() {
+      details.removeEventListener('toggle', buildTable);
       host.removeEventListener('pointermove', onMove);
       host.removeEventListener('pointerleave', onLeave);
       host.removeEventListener('click', onClick);

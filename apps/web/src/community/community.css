@@ -147,6 +147,46 @@
   gap: 0.5rem;
   padding: 0.8rem 0;
 }
+.community-history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.9rem;
+}
+.community-history-tools input[type='search'] {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.history-filters[open] {
+  flex-basis: 100%;
+}
+.history-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+.history-filters summary,
+.history-message-actions summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+.history-message-actions summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 1;
+  font-weight: 700;
+  list-style: none;
+}
+.history-message-actions summary::-webkit-details-marker {
+  display: none;
+}
+.community-bubble[data-located] {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
 .community-history {
   display: grid;
   align-content: start;

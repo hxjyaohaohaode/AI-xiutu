@@ -3,13 +3,14 @@ import {
   documentFormatSchema,
   formatMatchesBody,
   readOfficeBlock,
+  sameDocumentFormat,
   type DocumentFormat,
   type ParagraphFormat,
   type TextStyle,
 } from '@ai-xiutu/contracts';
 import { blockStyleOf } from './rich-commands';
 
-type Sample = {
+export type Sample = {
   block: Partial<Pick<ParagraphFormat, 'align' | 'spacing' | 'after' | 'firstLine' | 'indent'>>;
   inline: Partial<Pick<TextStyle, 'font' | 'size' | 'color'>>;
 };
@@ -23,23 +24,40 @@ export function matchSampleFormat(
   current: DocumentFormat | null | undefined,
   sourceBody: string,
   source: DocumentFormat,
+  groups = { paragraph: true, text: true },
 ) {
   const refs = new Map(source.paragraphs.map((p) => [p.line, p])),
     samples = new Map<string, Sample>();
+  let sourceFence = '';
   sourceBody.split(/\r\n?|\n/).forEach((text, line) => {
+    const marker = /^\s*(\x60{3,}|~{3,})/.exec(text)?.[1];
+    if (marker && !sourceFence) {
+      sourceFence = marker;
+      return;
+    }
+    if (sourceFence) {
+      if (
+        marker &&
+        marker[0] === sourceFence[0] &&
+        marker.length >= sourceFence.length &&
+        text.trim() === marker
+      )
+        sourceFence = '';
+      return;
+    }
     const p = refs.get(line);
     if (!p || !text.trim() || readOfficeBlock(text)) return;
     const role = classify(text);
     if (samples.has(role)) return;
     const block = Object.fromEntries(
-      blockFields.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]),
+      blockFields.filter((k) => groups.paragraph && p[k] !== undefined).map((k) => [k, p[k]]),
     );
     const start = blockStyleOf(text).prefix.length;
     const cover = p.runs.filter((r) => r.to > start);
     const inline = Object.fromEntries(
       runFields
         .filter((k) => {
-          if (!cover.length || cover[0]![k] === undefined) return false;
+          if (!groups.text || !cover.length || cover[0]![k] === undefined) return false;
           let at = start;
           for (const r of cover) {
             if (r.from > at || r[k] !== cover[0]![k]) return false;
@@ -55,6 +73,8 @@ export function matchSampleFormat(
   const existing = new Map(current?.paragraphs.map((p) => [p.line, p]));
   const out: ParagraphFormat[] = [],
     touched: string[] = [];
+  const changes: { line: number; text: string; before: ParagraphFormat; after: ParagraphFormat; sample:Sample }[] =
+    [];
   const lines = body.split(/\r\n?|\n/);
   let fenced = false;
   for (const [line, text] of lines.entries()) {
@@ -90,19 +110,52 @@ export function matchSampleFormat(
     }
     const next = { ...p, line, ...sample.block, runs };
     out.push(next);
-    touched.push(text.slice(0, 70));
+    const before = p ?? { line, runs: [] };
+    if (
+      !sameDocumentFormat({ version: 1, paragraphs: [before] }, { version: 1, paragraphs: [next] })
+    ) {
+      touched.push(text.slice(0, 70));
+      changes.push({ line, text, before, after: next,sample });
+    }
   }
   const layout = source.layout
     ? {
         ...(current?.layout ?? defaultLayout),
-        font: source.layout.font,
-        size: source.layout.size,
-        line: source.layout.line,
-        align: source.layout.align,
+        ...(groups.text ? { font: source.layout.font, size: source.layout.size } : {}),
+        ...(groups.paragraph ? { line: source.layout.line, align: source.layout.align } : {}),
       }
     : current?.layout;
   const format: DocumentFormat = { version: 1, paragraphs: out, ...(layout ? { layout } : {}) };
   if (!documentFormatSchema.safeParse(format).success || !formatMatchesBody(body, format))
     return null;
-  return { format, lines: touched.length, examples: touched.slice(0, 4), layout: !!source.layout };
+  const layoutChanged =
+    !!source.layout &&
+    !sameDocumentFormat(
+      { version: 1, paragraphs: [], layout: current?.layout },
+      { version: 1, paragraphs: [], layout },
+    );
+  return {
+    format,
+    changes,
+    lines: touched.length,
+    examples: touched.slice(0, 4),
+    layout: layoutChanged,
+  };
+}
+
+export function selectedSampleFormat(
+  current: DocumentFormat | null | undefined,
+  proposal: NonNullable<ReturnType<typeof matchSampleFormat>>,
+  excluded: ReadonlySet<number>,
+  useLayout: boolean,
+): DocumentFormat {
+  const paragraphs = new Map(current?.paragraphs.map((p) => [p.line, p]));
+  for (const change of proposal.changes)
+    if (!excluded.has(change.line)) paragraphs.set(change.line, change.after);
+  const layout = useLayout ? proposal.format.layout : current?.layout;
+  return {
+    version: 1,
+    paragraphs: [...paragraphs.values()].sort((a, b) => a.line - b.line),
+    ...(layout ? { layout } : {}),
+  };
 }

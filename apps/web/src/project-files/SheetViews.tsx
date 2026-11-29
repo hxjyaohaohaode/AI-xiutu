@@ -23,10 +23,12 @@ export function SheetViews({
   onSettings,
   onWrite,
   onOpenRecord,
+  onAnalysis,
   destination,
   personal,
 }: {
   destination?: FormDestination;
+  onAnalysis:()=>void;
   personal:boolean;
   sheet: ProjectSheet;
   settings: SheetView;
@@ -100,13 +102,13 @@ export function SheetViews({
   }
   return (
     <div className="sheet-views">
-      <ChoiceSelect<SheetView['mode']>
+      <ChoiceSelect<SheetView['mode'] | 'analysis'>
         ariaLabel={t('数据视图')}
         value={settings.mode}
         onValueChange={(mode) => {
           setNotice('');
           setLimit(80);
-          onSettings({ ...settings, mode });
+          if(mode==='analysis')onAnalysis();else onSettings({ ...settings, mode });
         }}
         size="compact"
         options={[
@@ -115,6 +117,7 @@ export function SheetViews({
           { value: 'board', label: t('分组看板') },
           { value: 'calendar', label: t('日历视图') },
           { value: 'gantt', label: t('甘特视图') },
+          { value: 'analysis', label: t('数据透视') },
           ...(!personal ? [{ value: 'form' as const, label: t('录入表单') }] : []),
         ]}
       />

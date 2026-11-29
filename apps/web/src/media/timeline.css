@@ -1,3 +1,10 @@
+.timeline-precision { min-width:0; }
+.timeline-precision summary { cursor:pointer; padding-block:.4rem; }
+.timeline-precision-row,.timeline-key-list { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .8rem; padding-block:.25rem; }
+.timeline-precision-row label { display:flex; align-items:center; gap:.45rem; }
+.timeline-precision-row input { max-width:8rem; }
+.timeline-precision-row output,.timeline-key-list { font-variant-numeric:tabular-nums; }
+.timeline-key-list { max-height:5.5rem; overflow:auto; }
 .timeline-studio .field,
 .timeline-studio .office-upload {
   display: grid;

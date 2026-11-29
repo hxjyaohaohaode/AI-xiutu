@@ -6,6 +6,7 @@ import { transaction, emit, type Database, type Queryable } from '@ai-xiutu/db';
 import { documentDto, validateDocumentContent } from './document-content.js';
 import { registerLiveDocuments } from './live-documents.js';
 import { registerOfficeAudio } from './office-audio.js';
+import { registerSheetReports } from './sheet-reports.js';
 import { registerSheetPersonalViews } from './sheet-personal-views.js';
 import { registerSheetFormResponses } from './sheet-form-responses.js';
 import { registerDocumentCollections } from './document-collections.js';
@@ -69,6 +70,7 @@ export function registerCollaboration(app: FastifyInstance, db: Database): void 
   registerDocumentCollections(app, db);
   registerSheetFormResponses(app, db);
   registerSheetPersonalViews(app, db);
+  registerSheetReports(app, db);
   app.get('/v1/projects/:id/comments', async (req) => {
     const user = requireUser(req);
     const p = z.object({ id }).parse(req.params);

@@ -1,4 +1,5 @@
 import {
+  applyColorMatch,
   createRecipe,
   createRecipeV4,
   createHealingOperationV4,
@@ -12,6 +13,7 @@ export function placedPhotoPixels(source: RGBAImage, edit: PlacedPhotoEdit): RGB
   const {
     version,
     neutralReference,
+    colorMatch,
     healing,
     rotation = 0,
     flipX = false,
@@ -25,7 +27,11 @@ export function placedPhotoPixels(source: RGBAImage, edit: PlacedPhotoEdit): RGB
     ...(curves ? { curves } : {}),
     geometry: { rotation, flipX, flipY, crop: crop ?? null },
   });
-  if (!healing) return renderRecipe(source, base);
+  const finish=(image:RGBAImage)=>{
+    const rendered=renderRecipe(image,base);
+    return colorMatch ? applyColorMatch(rendered,colorMatch) : rendered;
+  };
+  if (!healing) return finish(source);
   const side = Math.min(source.width, source.height);
   const repaired = renderEditorRecipe(
     source,
@@ -49,5 +55,5 @@ export function placedPhotoPixels(source: RGBAImage, edit: PlacedPhotoEdit): RGB
       ),
     }),
   );
-  return renderRecipe(repaired, base);
+  return finish(repaired);
 }

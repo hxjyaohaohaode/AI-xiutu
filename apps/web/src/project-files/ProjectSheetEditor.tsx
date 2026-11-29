@@ -7,8 +7,9 @@ import { calculateSheet, calculatedCellText, calculatedTable } from '@ai-xiutu/c
 import { t } from '../i18n';
 import './project-sheet.css';
 import { SheetViews } from './SheetViews';
+import { SheetAnalysis } from './SheetAnalysis';
 import { PersonalViewControls, personalViewOf } from './PersonalSheetView';
-import type { PersonalSheetView } from '@ai-xiutu/contracts/office-data';
+import type { PersonalSheetView, PivotSpec } from '@ai-xiutu/contracts/office-data';
 import type { FormDestination } from './SheetForm';
 
 export function ProjectSheetEditor({
@@ -16,9 +17,10 @@ export function ProjectSheetEditor({
   title,
   readOnly,
   onChange,
-  onSource, chart, onChart, destination, onGridReady,
+  onSource, chart, onChart, destination, onGridReady, onOpenReport,
 }: {
   destination?: FormDestination;
+  onOpenReport?: (id:string)=>void;
   onGridReady?: (input: HTMLTextAreaElement) => void;
   sheet: ProjectSheet;
   title: string;
@@ -26,6 +28,9 @@ export function ProjectSheetEditor({
   onChange: (body: string) => boolean;
   onSource: () => void; chart: DocumentLayout['chart']; onChart: (chart: DocumentLayout['chart']) => boolean;
 }) {
+  const [analysis,setAnalysis]=useState(false);
+  const [drill,setDrill]=useState<PivotSpec|null>(null);
+  useEffect(()=>{setDrill(null);setAnalysis(false);},[destination?.documentId,destination?.actorId]);
   const firstCell=useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (firstCell.current && !readOnly) onGridReady?.(firstCell.current); },[onGridReady,readOnly]);
   const [page, setPage] = useState(0),
@@ -40,9 +45,9 @@ export function ProjectSheetEditor({
   const [readerView,setReaderView] = useState<SheetView|null>(null);
   const { table } = sheet;
   const savedSettings: SheetView = personal ?? (readOnly ? readerView : null) ?? sheet.view ?? defaultSheetView;
-  const settings = useMemo(() => ({ ...savedSettings,
+  const settings = useMemo(() => ({ ...savedSettings,...(drill?{mode:'grid' as const}:{}),
     group: Math.min(savedSettings.group,table.headers.length-1), sort: Math.min(savedSettings.sort,table.headers.length-1)
-  }),[savedSettings,table.headers.length]);
+  }),[savedSettings,table.headers.length,drill]);
   const results = useMemo(() => calculateSheet(table), [table]);
   const selectedAddress = columnName(selection.col) + (selection.row + 1);
   const activeCalculation = results.get(selectedAddress);
@@ -120,6 +125,13 @@ export function ProjectSheetEditor({
       }}
     />;
   };
+  function openRecord(row:number,col:number) {
+    const view={...settings,mode:'grid' as const};
+    if(settings.mode!=='grid'){
+      if(personal)setPersonal(personalViewOf(view));else if(readOnly)setReaderView(view);else if(!applyGrid(setProjectSheetView(sheet,view)))return;
+    }
+    setPage(Math.floor((row-1)/rowsPerPage));setColumn(Math.floor(col/colsPerPage));setSelection({row,col});
+  }
   return (
     <section className="project-sheet" aria-label={t('工作表')}>
       <div className="project-sheet-bar">
@@ -147,13 +159,11 @@ export function ProjectSheetEditor({
       </div>
       {destination && <PersonalViewControls docId={destination.documentId} columns={table.headers.length} settings={settings}
         personal={personal} change={setPersonal}/>}
-      <SheetViews sheet={sheet} personal={!!personal} destination={destination} settings={settings} readOnly={readOnly} results={results} onWrite={applyGrid}
-        onSettings={v=>{if(personal){setPersonal(personalViewOf(v));return true;}if(readOnly){setReaderView(v);return true;} return applyGrid(setProjectSheetView(sheet,v));}}
-        onOpenRecord={(row,col)=>{
-          const view={...settings,mode:'grid' as const};
-          if(personal)setPersonal(personalViewOf(view));else if(readOnly)setReaderView(view);else if(!applyGrid(setProjectSheetView(sheet,view)))return;
-          setPage(Math.floor((row-1)/rowsPerPage));setColumn(Math.floor(col/colsPerPage));setSelection({row,col});
-        }}/>
+      {drill&&!analysis&&<button type="button" className="text-button" onClick={()=>setAnalysis(true)}>{t('返回数据透视')}</button>}
+      {analysis && <SheetAnalysis table={table} title={title} destination={destination} readOnly={readOnly} initialSpec={drill??undefined} openRecord={(row,col,spec)=>{setDrill(spec);setPage(Math.floor((row-1)/rowsPerPage));setColumn(Math.floor(col/colsPerPage));setSelection({row,col});}} openReport={onOpenReport} close={()=>{setAnalysis(false);setDrill(null);}}/>}
+      <SheetViews onAnalysis={()=>setAnalysis(true)} sheet={sheet} personal={!!personal} destination={destination} settings={settings} readOnly={readOnly} results={results} onWrite={applyGrid}
+        onSettings={v=>{setDrill(null);if(personal){setPersonal(personalViewOf(v));return true;}if(readOnly){setReaderView(v);return true;} return applyGrid(setProjectSheetView(sheet,v));}}
+        onOpenRecord={openRecord}/>
       {settings.mode==='grid' && <><div className="project-sheet-formula">
         <label htmlFor="project-sheet-expression">{selectedAddress}</label>
         <span aria-hidden="true">ƒx</span>

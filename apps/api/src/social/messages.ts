@@ -51,10 +51,40 @@ export function registerMessages(app: FastifyInstance, db: Database) {
         after: z.coerce.number().int().nonnegative().optional(),
         q: z.string().trim().max(140).optional(),
         day: z.iso.date().optional(),
+        month: z
+          .string()
+          .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+          .optional(),
+        timeZone: z
+          .string()
+          .min(1)
+          .max(96)
+          .refine((v) => {
+            try {
+              new Intl.DateTimeFormat('en', { timeZone: v });
+              return /^[A-Za-z][A-Za-z0-9_+/.-]*$/.test(v);
+            } catch {
+              return false;
+            }
+          })
+          .default('UTC'),
+        sender: id.optional(),
+        media: z.enum(['image', 'audio', 'file', 'reference']).optional(),
+        around: id.optional(),
         thread: id.optional(),
         limit: z.coerce.number().int().min(1).max(100).default(60),
       })
+      .refine((q) => !(q.day && q.month), 'Choose one calendar interval')
+      .refine(
+        (q) =>
+          !q.around ||
+          [q.before, q.after, q.q, q.day, q.month, q.thread, q.sender, q.media].every(
+            (v) => v === undefined,
+          ),
+        'A message context cannot be filtered',
+      )
       .parse(req.query);
+    const anchor = q.around ? await visibleMessage(db, room, q.around, actor) : null;
     const { rows } = await db.query(
       `SELECT x.id,x.seq,x.sender,u.display_name,x.body,x.reply_to,x.mentions,x.everyone,x.reference,x.version,x.created_at,x.edited_at,x.withdrawn_at,
       a.id attachment_id,a.name attachment_name,a.mime, social_blocked($2,x.sender) blocked,
@@ -63,8 +93,14 @@ export function registerMessages(app: FastifyInstance, db: Database) {
       JOIN social_rooms live ON live.id=m.room_id AND social_room_allowed(live.id,$2) AND live.closed_at IS NULL AND (live.kind<>'dm' OR NOT social_blocked(live.dm_lo,live.dm_hi))
       LEFT JOIN social_uploads a ON a.id=x.attachment WHERE x.room_id=$1 AND x.seq>greatest(m.since_seq,m.cleared_seq,$3::int)
       AND ($4::int IS NULL OR x.seq<$4) AND ($5::text IS NULL OR (x.withdrawn_at IS NULL AND NOT social_blocked($2,x.sender) AND
-        (strpos(lower(x.body),lower($5))>0 OR strpos(lower(a.name),lower($5))>0))) AND ($6::date IS NULL OR (x.created_at AT TIME ZONE 'UTC')::date=$6)
+        (strpos(lower(x.body),lower($5))>0 OR strpos(lower(a.name),lower($5))>0))) AND ($6::date IS NULL OR
+        (x.created_at >= ($6::date::timestamp AT TIME ZONE $13::text) AND x.created_at < (($6::date + CASE WHEN $14 THEN interval '1 month' ELSE interval '1 day' END) AT TIME ZONE $13::text)))
       AND ($7::uuid IS NULL OR ((x.reply_to=$7 OR x.id=$7) AND EXISTS(SELECT 1 FROM social_messages t WHERE t.id=$7 AND t.room_id=x.room_id AND t.seq>greatest(m.since_seq,m.cleared_seq) AND NOT social_blocked($2,t.sender) AND t.withdrawn_at IS NULL)))
+      AND (($10::uuid IS NULL AND $11::text IS NULL) OR (x.withdrawn_at IS NULL AND NOT social_blocked($2,x.sender)
+        AND ($10::uuid IS NULL OR x.sender=$10)
+        AND ($11::text IS NULL OR ($11='image' AND a.mime LIKE 'image/%') OR ($11='audio' AND a.mime LIKE 'audio/%')
+          OR ($11='file' AND a.id IS NOT NULL AND a.mime NOT LIKE 'image/%' AND a.mime NOT LIKE 'audio/%') OR ($11='reference' AND x.reference IS NOT NULL))))
+      AND ($12::int IS NULL OR (x.seq >= $12::bigint - (($8::int-1)/2) AND EXISTS(SELECT 1 FROM social_messages target WHERE target.room_id=x.room_id AND target.seq=$12 AND target.seq>greatest(m.since_seq,m.cleared_seq) AND target.withdrawn_at IS NULL AND NOT social_blocked($2,target.sender))))
       ORDER BY CASE WHEN $9 THEN x.seq END ASC,x.seq DESC LIMIT $8`,
       [
         room,
@@ -72,13 +108,18 @@ export function registerMessages(app: FastifyInstance, db: Database) {
         q.after ?? 0,
         q.before ?? null,
         q.q || null,
-        q.day ?? null,
+        q.day ?? (q.month ? q.month + '-01' : null),
         q.thread ?? null,
         q.limit,
-        q.after !== undefined,
+        q.after !== undefined || !!anchor,
+        q.sender ?? null,
+        q.media ?? null,
+        anchor?.seq ?? null,
+        q.timeZone,
+        !!q.month,
       ],
     );
-    const ordered = q.after !== undefined ? rows : rows.reverse();
+    const ordered = q.after !== undefined || anchor ? rows : rows.reverse();
     return {
       items: await Promise.all(
         ordered.map(async (x) =>
@@ -93,6 +134,7 @@ export function registerMessages(app: FastifyInstance, db: Database) {
                 version: x.version,
                 createdAt: x.created_at,
                 edited: !!x.edited_at,
+                replied: !!x.reply_to,
                 replyTo: x.reply_visible ? x.reply_to : null,
                 mentioned: x.mentions.includes(actor) || x.everyone,
                 attachment: x.attachment_id

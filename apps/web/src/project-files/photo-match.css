@@ -1,0 +1,109 @@
+.photo-match {
+  display: grid;
+  gap: 0.8rem;
+}
+.match-choices,
+.match-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+}
+.match-choices label {
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.match-choices select {
+  min-width: 0;
+  width: 100%;
+}
+.match-pair figure {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(7rem, 29vh, 16rem);
+}
+.match-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.match-image img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.match-pair figcaption {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  padding-top: 0.24rem;
+}
+.match-picker {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: crosshair;
+  background: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.match-strength {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.match-strength label,
+.match-options label {
+  display: grid;
+  grid-template-columns: minmax(4em, auto) minmax(4rem, 1fr) 3em;
+  align-items: center;
+  gap: 0.6rem;
+}
+.match-strength label {
+  flex: 1;
+}
+.match-options summary,
+.match-targets summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+.match-options label {
+  margin: 0.4rem 0;
+}
+.match-targets ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+  max-height: 12rem;
+  overflow: auto;
+}
+.match-targets label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2rem;
+}
+.match-swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  margin-inline-end: 0.4em;
+}
+.photo-match > .button {
+  justify-self: end;
+}

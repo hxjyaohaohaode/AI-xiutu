@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, InlineError } from '../components/Ui';
+import { TimelinePrecision } from './TimelinePrecision';
 import { ChoiceSelect } from '../components/ChoiceSelect';
 import { api, downloadBlob, errorMessage } from '../lib/api';
 import { t } from '../i18n';
@@ -549,6 +550,7 @@ export function TimelineStudio({
                       </label>
                     ))}
                   </div>
+                  <TimelinePrecision key={clip.id} timeline={timeline} index={index} position={position} seek={at} update={edit} change={change}/>
                   <label className="field">
                     {t('片段字幕')}
                     <textarea

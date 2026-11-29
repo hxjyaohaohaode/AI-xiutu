@@ -359,15 +359,19 @@ function donut(table: DataTable) {
 function heatmap(table: DataTable) {
   if (table.headers.length < 3 || table.headers.length > 17 || table.rows.length < 2 || table.rows.length > 24)
     throw new Error('热力图需要 2–24 行分类与 2–16 列数值。');
-  const percent = numeric(table, 0, 1).percent;
+  let unit:boolean|undefined;
   const grid = table.rows.map((_, i) =>
     table.headers.slice(1).map((__, j) => {
+      if(table.rows[i]![j+1]==='')return null;
       const n = numeric(table, i, j + 1);
-      if (n.percent !== percent) throw new Error('请统一热力图的数值单位。');
+      if (unit!==undefined && n.percent !== unit) throw new Error('请统一热力图的数值单位。');
+      unit=n.percent;
       return n.value;
     }),
   );
-  const flat = grid.flat();
+  const flat = grid.flat().filter((n):n is number=>n!==null);
+  if(!flat.length) throw Error('热力图至少需要一个有效数值。');
+  const percent=unit??false;
   const lo = Math.min(...flat), hi = Math.max(...flat);
   const diverging = lo < 0 && hi > 0;
   const cols = grid[0]!.length, rows = grid.length;
@@ -391,6 +395,7 @@ function heatmap(table: DataTable) {
       row
         .map((v, j) => {
           const x = left + j * w, y = top + i * h;
+          if(v===null)return `<g class="mark"><title>${xml(table.rows[i]![0]!+' · '+table.headers[j+1]!+' · 缺失')}</title><rect x="${x}" y="${y}" width="${w-2}" height="${h-2}" rx="3" fill="none" stroke="${theme.grid}"/><path d="M${x+3},${y+h-4} l${w-8},-${h-8}" stroke="${theme.grid}"/></g>`;
           const text = h >= 18 && w >= 40
             ? `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="12" fill="${dark(v) === (neutral[0]! > 128) ? '#FFFFFF' : '#1F2937'}">${xml(unitText(v, percent))}</text>`
             : '';
@@ -408,7 +413,7 @@ function heatmap(table: DataTable) {
       return `<rect x="${left + t * 300}" y="${scaleY}" width="74" height="10" fill="${color(v)}"/>${label(left + t * 300 + 37, scaleY + 26, unitText(v, percent), 'middle')}`;
     })
     .join('');
-  return cells + rowLabels + colLabels + scale;
+  return cells + rowLabels + colLabels + scale + (flat.length<rows*cols ? label(left+390,scaleY+10,'╱ 缺失','start'):'');
 }
 
 /** Squarified treemap (Bruls, Huizing, van Wijk 2000) inside a fixed rectangle. */
@@ -478,13 +483,18 @@ function funnel(table: DataTable) {
 }
 
 function waterfall(table: DataTable) {
-  const { items, percent } = pairs(table, '瀑布图', 24, true);
-  let running = 0;
-  const bars = items.map((item) => {
-    const start = running;
-    running += item.value;
-    return { ...item, start, end: running };
+  if(![2,3].includes(table.headers.length)||table.rows.length<2||table.rows.length>24)throw Error('瀑布图需要 2–24 行项目与变化值，可增加小计类型列。');
+  let running=0, unit:boolean|undefined;
+  const bars=table.rows.map((row,i)=>{
+    const name=row[0]!.trim(),role=row[2]?.trim()||'变化',subtotal=role==='小计'||role==='subtotal';
+    if(!name || (!subtotal && role!=='变化' && role!=='change'))throw Error('请填写项目名称，并将类型设为变化或小计。');
+    const n=subtotal&&row[1]===''?null:numeric(table,i,1);
+    if(n){if(unit!==undefined&&n.percent!==unit)throw Error('请统一瀑布图的数值单位。');unit=n.percent;}
+    if(subtotal){if(n&&Math.abs(n.value-running)>1e-10*Math.max(1,Math.abs(running)))throw Error('小计须留空或等于此前变化值之和。');
+      return {name,value:running,start:0,end:running,subtotal};}
+    const start=running;running+=n!.value;return {name,value:n!.value,start,end:running,subtotal};
   });
+  const percent=unit??false;
   const values = [0, running, ...bars.flatMap((b) => [b.start, b.end])];
   const { y, grid } = yAxis(Math.min(...values), Math.max(...values), 86, 414, percent);
   const count = bars.length + 1, band = 820 / count, w = band * 0.62;
@@ -492,10 +502,11 @@ function waterfall(table: DataTable) {
   const marks = bars
     .map((b, i) => {
       const top = y(Math.max(b.start, b.end)), height = Math.max(1, Math.abs(y(b.start) - y(b.end)));
-      const fill = b.value >= 0 ? paint(0) : paint(2);
+      const fill = b.subtotal ? paint(1) : b.value >= 0 ? paint(0) : paint(2);
+      const printed=(b.subtotal?'小计 ':b.value>=0?'+':'')+unitText(b.value,percent);
       const connector = `<line x1="${x(i) + w}" x2="${x(i + 1)}" y1="${y(b.end)}" y2="${y(b.end)}" class="axis" stroke-dasharray="3 3"/>`;
-      return `<rect x="${x(i)}" y="${top}" width="${w}" height="${height}" rx="${chartOptions().barRadius ?? 2}" fill="${fill}"><title>${xml(b.name + ' · ' + (b.value >= 0 ? '+' : '') + unitText(b.value, percent))}</title></rect>${connector}` +
-        `<text x="${x(i) + w / 2}" y="${top - 6}" text-anchor="middle" font-size="12">${xml((b.value >= 0 ? '+' : '') + unitText(b.value, percent))}</text>` +
+      return `<rect x="${x(i)}" y="${top}" width="${w}" height="${height}" rx="${chartOptions().barRadius ?? 2}" fill="${fill}"><title>${xml(b.name+' · '+printed)}</title></rect>${connector}` +
+        `<text x="${x(i) + w / 2}" y="${top - 6}" text-anchor="middle" font-size="12">${xml(printed)}</text>` +
         label(x(i) + w / 2, 440, short(b.name, 8), 'middle');
     })
     .join('');
