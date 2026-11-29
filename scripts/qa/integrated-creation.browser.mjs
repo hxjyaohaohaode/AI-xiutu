@@ -116,8 +116,11 @@ try {
   await modal.getByText('修复点 1/16', {exact:true}).waitFor();
   await modal.getByRole('button', {name:'撤销上一处修复'}).click();
   await modal.getByText('修复点 0/16', {exact:true}).waitFor();
-  const pictureBox = await point.locator('img').boundingBox();
-  await point.click({position:{x:pictureBox.width*.54,y:pictureBox.height*.48}});
+  await point.scrollIntoViewIfNeeded();
+  const repairImage = point.locator('img');
+  await until(() => repairImage.evaluate(el => el.complete && el.naturalWidth && el.getBoundingClientRect().width>40));
+  const pictureBox = await repairImage.boundingBox();
+  await page.mouse.click(pictureBox.x+pictureBox.width*.54,pictureBox.y+pictureBox.height*.48);
   await modal.getByText('修复点 1/16', {exact:true}).waitFor();
   await capture('placement-repair', '.placed-photo-preview');
   await modal.getByRole('button', {name:'光线',exact:true}).click();
@@ -134,6 +137,8 @@ try {
     );
   }, 30000);
   const deck = readPresentation(doc.body);
+  const storedPoint=deck.slides[0].elements.find(el=>el.kind==='image')?.edit?.healing?.points[0];
+  assert.ok(storedPoint && Math.abs(storedPoint.x-.54)<.01 && Math.abs(storedPoint.y-.48)<.01, 'The selected image coordinates must survive save and reload: '+JSON.stringify(storedPoint));
   assert.equal(deck.canvas, 'portrait');
   assert.ok(deck.slides[0].notes);
   report.steps.push(

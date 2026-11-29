@@ -363,7 +363,7 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
     spend(Math.ceil(s.length / 16));
     return s.length > 32767 ? issue('#LIMIT!') : s;
   }
-  function dimensions(expr: Expr) {
+  function dimensions(expr: Expr): [number, number] | null {
     if (expr.kind === 'cell') return [1, 1];
     if (expr.kind !== 'range') return null;
     const a = coordinate(expr.first)!, b = coordinate(expr.last)!;

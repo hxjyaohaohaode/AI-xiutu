@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   placedPhotoRepairLimit,
   type PlacedPhotoEdit,
@@ -86,6 +86,7 @@ export function PlacedPhotoDialog({
   const [group, setGroup] = useState('light');
   const [compare, setCompare] = useState(false);
   const [radius, setRadius] = useState(2);
+  const press = useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
   const [cursor, setCursor] = useState({ x: 0.5, y: 0.5 });
   const repairing = group === 'healing';
   const points = edit.healing?.points ?? [];
@@ -131,7 +132,7 @@ export function PlacedPhotoDialog({
     <Modal
       title={t('原位修图')}
       subtitle={picture.alt}
-      className="studio-dialog"
+      className="studio-dialog placed-photo-modal"
       wide
       onClose={onClose}
     >
@@ -160,17 +161,35 @@ export function PlacedPhotoDialog({
                     y: Math.max(0, Math.min(1, old.y + d[1])),
                   }));
                 }}
+                onPointerDown={(event) => {
+                  press.current = null;
+                  if (!event.isPrimary || event.button !== 0) return;
+                  const picture = event.currentTarget.querySelector('img');
+                  if (!picture?.complete || !picture.naturalWidth) return;
+                  const rect = picture.getBoundingClientRect();
+                  const x = (event.clientX - rect.left) / rect.width,
+                    y = (event.clientY - rect.top) / rect.height;
+                  if (x >= 0 && x <= 1 && y >= 0 && y <= 1)
+                    press.current = { x, y, clientX: event.clientX, clientY: event.clientY };
+                }}
+                onPointerCancel={() => {
+                  press.current = null;
+                }}
                 onClick={(event) => {
                   if (!event.detail) {
                     repairAt(cursor.x, cursor.y);
                     return;
                   }
-                  const rect = event.currentTarget.querySelector('img')!.getBoundingClientRect();
-                  if (rect.width && rect.height)
-                    repairAt(
-                      Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-                      Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
-                    );
+                  const selected = press.current;
+                  press.current = null;
+                  if (
+                    selected &&
+                    Math.hypot(
+                      event.clientX - selected.clientX,
+                      event.clientY - selected.clientY,
+                    ) <= 8
+                  )
+                    repairAt(selected.x, selected.y);
                 }}
               >
                 <img src={preview.image} alt={picture.alt} />
@@ -187,7 +206,7 @@ export function PlacedPhotoDialog({
           )}
         </div>
         <div>
-          <div className="inline-actions">
+          <div className="inline-actions placed-photo-tabs">
             {(
               [
                 ['light', '光线'],

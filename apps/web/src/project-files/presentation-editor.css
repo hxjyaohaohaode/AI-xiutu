@@ -270,3 +270,9 @@
 }
 .placed-photo-target img { display: block; width: auto; height: auto; }
 .placed-photo-target i { pointer-events: none; position: absolute; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid white; box-shadow: 0 0 0 1px #242424; }
+
+.placed-photo-modal .inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; }
+.placed-photo-modal .inline-actions .text-button { min-height: 32px; }
+.placed-photo-modal .placed-photo-tabs { gap: .25rem; margin-block-end: .5rem; }
+.placed-photo-tabs .text-button { padding: .3rem .55rem; border: 1px solid var(--line); border-radius: 6px; }
+.placed-photo-tabs .text-button[aria-pressed='true'] { color: var(--ink); background: var(--surface-secondary); }
