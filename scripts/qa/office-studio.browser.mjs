@@ -179,6 +179,7 @@ try {
     return page;
   };
   [owner, editor] = await Promise.all([context('owner'), context('editor')]);
+  await owner.locator('.document-new-options summary').click();
   const templates = owner.getByRole('combobox', { name: '从模板新建', exact: true });
   await templates.click();
   await owner.getByRole('option', { name: '创作简报', exact: true }).click();
@@ -317,6 +318,7 @@ try {
   await slides.getByLabel('幻灯片文字', { exact: true }).fill('画布位置保留');
   const element = slides.getByRole('button', { name: '画布位置保留', exact: true });
   await element.scrollIntoViewIfNeeded();
+  await slides.locator('summary').filter({hasText:'位置与图层'}).click();
   const startingX = Number(await slides.getByLabel('X', { exact: true }).inputValue());
   const box = await element.boundingBox();
   await owner.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

@@ -128,7 +128,7 @@ function textBox(
   };
 }
 
-export function presentationFromBrief(source: Source): string {
+export function editableBriefDeck(source: Source): PresentationDoc {
   const slides: PresentationSlide[] = [];
   for (const section of sectionsOf(source)) {
     // Long headings keep their full wording in the body. Only slide navigation names are shortened.
@@ -179,12 +179,11 @@ export function presentationFromBrief(source: Source): string {
       });
     }
   }
-  const deck: PresentationDoc = {
-    version: 1,
-    source: { documentId: source.id, version: source.version },
-    slides,
-  };
-  const body = writePresentation(deck);
+  return { version: 1, source: { documentId: source.id, version: source.version }, slides };
+}
+
+export function presentationFromBrief(source: Source): string {
+  const body = writePresentation(editableBriefDeck(source));
   if (!body) throw new Error(t('演示内容超过保存范围。'));
   return body;
 }

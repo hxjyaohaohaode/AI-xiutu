@@ -1,4 +1,6 @@
 export * from './table.js';
+export * from './sheet-form.js';
+export * from './personal-view.js';
 export * from './formulas.js';
 export {
   readProjectSheet,

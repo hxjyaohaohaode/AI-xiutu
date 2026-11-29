@@ -1,9 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CaretLeft,
-  CaretRight,
   Check,
-  CornersOut,
   DownloadSimple,
   Eye,
   FileDoc,
@@ -24,7 +21,7 @@ import {
 import { readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { t, useLocale } from '../i18n';
 import { RichDocumentEditor } from './RichDocumentEditor';
-import { SlideContent, slidePosition } from './PresentationEditor';
+import { SlideShow } from './SlideShow';
 import { ProjectSheetEditor } from './ProjectSheetEditor';
 import { OfficeAssetUrl } from './office-asset-url';
 import './shared-document.css';
@@ -35,85 +32,8 @@ type Shared = {
   expiresAt: string | null;
 };
 
-/** Read-only slide viewer: stage, thumbnail rail, keyboard navigation and full-screen presenting. */
 function SlideViewer({ deck }: { deck: PresentationDoc }) {
-  const [page, setPage] = useState(0);
-  const [presenting, setPresenting] = useState(false);
-  const stage = useRef<HTMLDivElement>(null);
-  const last = deck.slides.length - 1;
-  const go = useCallback((n: number) => setPage((p) => Math.max(0, Math.min(last, typeof n === 'number' ? n : p))), [last]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) setPage((p) => Math.min(last, p + 1));
-      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) setPage((p) => Math.max(0, p - 1));
-      else if (e.key === 'Home') setPage(0);
-      else if (e.key === 'End') setPage(last);
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [last]);
-  useEffect(() => {
-    const exit = () => setPresenting(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', exit);
-    return () => document.removeEventListener('fullscreenchange', exit);
-  }, []);
-  const slide = deck.slides[page]!;
-  const render = (index: number, className: string) => {
-    const s = deck.slides[index]!;
-    return (
-      <div className={'slide-canvas ' + className} style={{ backgroundColor: s.background }}>
-        {s.elements.map((element) => (
-          <div className="slide-object" key={element.id} style={slidePosition(element)}>
-            <SlideContent element={element} />
-          </div>
-        ))}
-      </div>
-    );
-  };
-  return (
-    <div className="sv">
-      <div className="sv-main">
-        <div ref={stage} className={'sv-stage' + (presenting ? ' sv-presenting' : '')} onClick={() => presenting && go(page + 1)}>
-          {render(page, 'sv-slide')}
-          {presenting && (
-            <span className="sv-counter" aria-live="polite">
-              {page + 1} / {deck.slides.length}
-            </span>
-          )}
-        </div>
-        <div className="sv-bar">
-          <button type="button" onClick={() => go(page - 1)} disabled={page === 0} aria-label={t('上一页')}>
-            <CaretLeft size={18} />
-          </button>
-          <span aria-live="polite">
-            {page + 1} / {deck.slides.length} · {slide.name}
-          </span>
-          <button type="button" onClick={() => go(page + 1)} disabled={page === last} aria-label={t('下一页')}>
-            <CaretRight size={18} />
-          </button>
-          <button
-            type="button"
-            className="sv-present"
-            onClick={() => void stage.current?.requestFullscreen?.().then(() => setPresenting(true)).catch(() => {})}
-          >
-            <CornersOut size={16} aria-hidden />
-            {t('全屏演示')}
-          </button>
-        </div>
-      </div>
-      <nav className="sv-rail" aria-label={t('幻灯片列表')}>
-        {deck.slides.map((s, i) => (
-          <button key={s.id} type="button" aria-current={i === page ? 'page' : undefined} onClick={() => go(i)} aria-label={`${i + 1} · ${s.name}`}>
-            <span className="sv-index">{i + 1}</span>
-            {render(i, 'sv-thumb')}
-          </button>
-        ))}
-      </nav>
-    </div>
-  );
+  return <SlideShow deck={deck} />;
 }
 
 /**

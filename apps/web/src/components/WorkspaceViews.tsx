@@ -10,7 +10,8 @@ import { defaultLayout, withDocumentLayout, sameDocumentFormat, readPresentation
   writeOfficeBlock, type OfficeBlock, type DocumentFormat } from '@ai-xiutu/contracts';
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
-import { presentationFromBrief } from '../project-files/brief-presentation';
+import { editableBriefDeck, presentationFromBrief } from '../project-files/brief-presentation';
+import { BriefOutline } from '../project-files/BriefOutline';
 import { ChartUpdatesPanel } from '../project-files/ChartUpdatesPanel';
 import { chartSourceUpdates } from '../project-files/chart-source-updates';
 import { rememberOfficeLocation } from '../project-files/office-location';
@@ -1188,6 +1189,7 @@ export function DocumentsView({
   const focusNewBody = useRef(false);
   const [editorSession, setEditorSession] = useState(0);
   const [sampleOpen, setSampleOpen] = useState(false);
+  const [outline, setOutline] = useState<{ owner: string; source: ProjectDocument; deck: ReturnType<typeof editableBriefDeck> } | null>(null);
   const [sheetSource, setSheetSource] = useState(false);
   const projectSheet = useMemo(() => formatting?.paragraphs.length ? null : readProjectSheet(body), [body, formatting]);
   const presentation = useMemo(() => readPresentation(body), [body]);
@@ -1490,6 +1492,7 @@ export function DocumentsView({
       editingLineage.current = captured.draft.lineage;
     }
     setSelected(doc);
+    setOutline(null);
     setLiveId(null);
     setJumpHeading(undefined);
     setCreating(!doc);
@@ -1642,13 +1645,23 @@ export function DocumentsView({
     if (!requestedDocumentId) { openingRequested.current = null; return; }
     if (loading || renderedOwner !== ownerKey || openingRequested.current === requestedDocumentId) return;
     openingRequested.current = requestedDocumentId;
-    const target = docs.find(doc => doc.id === requestedDocumentId);
-    if (!target) {
-      setError('链接的文档不存在，或你没有访问权限。');
-      onDocumentOpened?.();
-      return;
+    const requested = requestedDocumentId;
+    const valid = () => activeOwner.current === ownerKey && openingRequested.current === requested;
+    async function openRequested() {
+      try {
+        let target = docs.find(doc => doc.id === requested);
+        if (!target) {
+          const response = await api<{documents: ProjectDocument[]}>('/projects/' + project.id + '/documents');
+          if (!valid()) return;
+          target = projectDocumentsFromResponse(response).find(doc => doc.id === requested);
+        }
+        if (!valid()) return;
+        if (target) await choose(target);
+        else setError('链接的文档不存在，或你没有访问权限。');
+      } catch (cause) { if (valid()) setError(errorMessage(cause)); }
+      finally { if (valid()) onDocumentOpened?.(); }
     }
-    void choose(target).finally(onDocumentOpened);
+    void openRequested();
   }, [requestedDocumentId, loading, docs, ownerKey, renderedOwner]);
   useEffect(() => {
     if (selected && !requestedDocumentId && renderedOwner === ownerKey) rememberOfficeLocation(project.id, selected.id);
@@ -1660,7 +1673,7 @@ export function DocumentsView({
     onWorkHandled?.(workIntent.id);
     if (workIntent.kind === 'files') { setFileCenter(true); return; }
     if (!canEdit) { setError('当前项目没有编辑权限。'); return; }
-    focusNewBody.current = ['document','brief','meeting'].includes(workIntent.kind);
+    focusNewBody.current = ['document','brief','meeting','sheet'].includes(workIntent.kind);
     void choose(null, blankWork(workIntent.kind)).then(opened => {
       if (opened && activeOwner.current === ownerKey) setAutoSave(true);
       else focusNewBody.current = false;
@@ -1685,6 +1698,14 @@ export function DocumentsView({
     setFormatting(document.formatting ?? null);
     currentDraft.current = document;
   }
+  function receiveFormDocument(saved: ProjectDocument) {
+    if (activeOwner.current !== ownerKey || documentScope.current.selectedId !== saved.id) return;
+    setReloadToken(token => token + 1);
+    if (documentScope.current.selectedId !== saved.id || (documentScope.current.version ?? 0) > saved.version ||
+        documentDrafts.get(actorId, project.id) || saveLock.current) return;
+    setSelected(saved); setTitle(saved.title); setBody(saved.body); setFormatting(saved.formatting ?? null);
+    currentDraft.current = saved;
+  }
   function openReference(id: string, version: number) {
     setReference({ id, version });
   }
@@ -1695,11 +1716,31 @@ export function DocumentsView({
       const source = dirty ? await persistCurrentDraft() : selected;
       if (!source || activeOwner.current !== ownerKey || documentDrafts.get(actorId, project.id) ||
           documentScope.current.selectedId !== source.id || !documentScope.current.canEdit) return;
-      const next = presentationFromBrief(source);
-      const suffix = t('汇报演示') + (linkedDeck ? ' V' + source.version : '');
-      const name = source.title.slice(0, 117 - suffix.length) + ' · ' + suffix;
-      if (await choose(null, { title: name, body: next }, true, source)) setAutoSave(true);
+      if (readProjectSheet(source.body)) {
+        await createFromSource(source, presentationFromBrief(source));
+      } else {
+        setOutline({ owner: ownerKey, source, deck: editableBriefDeck(source) });
+      }
     } catch (cause) { setError(errorMessage(cause)); }
+  }
+  async function createFromSource(source: ProjectDocument, next: string) {
+    const suffix = t('汇报演示') + (linkedDeck ? ' V' + source.version : '');
+    const name = source.title.slice(0, 117 - suffix.length) + ' · ' + suffix;
+    if (await choose(null, { title: name, body: next }, true, source)) setAutoSave(true);
+  }
+  async function acceptOutline(body: string) {
+    if (!outline || outline.owner !== ownerKey || activeOwner.current !== ownerKey) return;
+    const source = outline.source;
+    const latest = projectDocumentsFromResponse(await api<unknown>(`/projects/${project.id}/documents`)).find(doc => doc.id === source.id);
+    if (activeOwner.current !== ownerKey || documentScope.current.selectedId !== source.id) return;
+    if (!latest || !documentScope.current.canEdit || latest.version !== source.version ||
+        documentScope.current.version !== source.version || documentDrafts.get(actorId, project.id)) {
+      setOutline(null);
+      setError(t('讲义状态已变化，请读取最新版本后重新审阅。'));
+      return;
+    }
+    await createFromSource(source, body);
+    setOutline(null);
   }
   // Internal `doc:` links resolve only against this project's scoped document list.
   async function openLinkedDocument(id: string, heading?: string) {
@@ -1777,6 +1818,8 @@ export function DocumentsView({
   return (
     <div className="content-view studio-view documents-view">
       {confirmation.dialog}
+      {outline?.owner === ownerKey && outline.source.id === selected?.id && canEdit && <BriefOutline key={outline.source.id + ':' + outline.source.version}
+        deck={outline.deck} sourceTitle={outline.source.title} onCreate={acceptOutline} onClose={() => setOutline(null)}/>}
       {reference && <OfficeReferenceDialog key={reference.id + ':' + reference.version} {...reference} onClose={() => setReference(null)} />}
       <div className="view-heading" data-motion="view-header">
         <div>
@@ -1875,7 +1918,7 @@ export function DocumentsView({
         </p>
       )}
       {!selected && !creating && <InlineError message={error} />}
-      <div className="documents-layout" data-mobile-view={mobileList ? 'list' : 'editor'}>
+      <div className="documents-layout document-workspace" data-mobile-view={mobileList ? 'list' : 'editor'}>
         <aside
           className="surface document-list"
           data-motion="document-list"
@@ -1901,7 +1944,7 @@ export function DocumentsView({
               {t('新建文档')}
             </button>
           )}
-          {canEdit && (
+          {canEdit && <details className="document-new-options"><summary>{t('更多新建方式')}</summary>
             <div className="office-new-files" aria-label={t('新建文件')}>
               <button type="button" className="text-button" disabled={busy || pendingSave || !!recoveryDraft}
                 onClick={() => void choose(null, { title: t('未命名演示'), body: writePresentation(blankPresentation(t('幻灯片') + ' 1'))! })
@@ -1914,8 +1957,7 @@ export function DocumentsView({
                 {t('新建工作表')}
               </button>
             </div>
-          )}
-          {canEdit && <ChoiceSelect className="document-template-chooser" ariaLabel={t('从模板新建')}
+          <ChoiceSelect className="document-template-chooser" ariaLabel={t('从模板新建')}
             placeholder={t('从模板新建')} value=""
             disabled={busy || !!pendingSave || !!recoveryDraft}
             options={[
@@ -1930,9 +1972,9 @@ export function DocumentsView({
                 title: t(value === 'report' ? '项目简报' : value === 'brief' ? '创作简报' : '会议笔记'),
                 body: headings.map((heading) => `## ${t(heading)}\n\n`).join('\n'),
               }, false);
-            }} />}
-          {canEdit && <SpreadsheetImport key={'spreadsheet-import:' + ownerKey} disabled={busy || !!pendingSave || !!recoveryDraft}
-            onImport={(draft) => choose(null, draft)} />}
+            }} />
+          <SpreadsheetImport key={'spreadsheet-import:' + ownerKey} disabled={busy || !!pendingSave || !!recoveryDraft}
+            onImport={(draft) => choose(null, draft)} /></details>}
           <button type="button" className="text-button document-file-center" onClick={() => setFileCenter(true)}>
             <FolderOpen size={16} aria-hidden />
             {t('打开文件')}
@@ -2134,9 +2176,12 @@ export function DocumentsView({
                   return true;
                 }} />
             </Suspense>
-            : presentation ? <PresentationEditor key={editorSession} document={presentation} title={title} projectId={project.id} sources={docs}
+            : presentation ? <PresentationEditor key={ownerKey + ':' + editorSession} document={presentation} title={title} projectId={project.id} sources={docs}
               readOnly={!canEdit || pending === 'read'} onChange={value => updateDraft({ title: currentDraft.current.title, body: value, formatting: null })} />
-            : projectSheet && !sheetSource ? <ProjectSheetEditor key={editorSession} sheet={projectSheet} title={title}
+            : projectSheet && !sheetSource ? <ProjectSheetEditor key={ownerKey + ':' + editorSession} sheet={projectSheet} title={title}
+              onGridReady={input => { if (focusNewBody.current) { focusNewBody.current=false; input.focus(); } }}
+              destination={selected && actorId && !dirty && !busy && !pendingSave && !newerVersion && !conflict
+                ? { documentId:selected.id, version:selected.version, actorId, saved:receiveFormDocument } : undefined}
               chart={formatting?.layout?.chart ?? 'bar'} onChart={chart => updateDraft({...currentDraft.current,
                 formatting: withDocumentLayout(formatting, {...(formatting?.layout ?? defaultLayout), chart})})}
               onSource={()=>setSheetSource(true)} readOnly={!canEdit || pending === 'read'}

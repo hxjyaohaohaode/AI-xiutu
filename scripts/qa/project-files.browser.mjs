@@ -274,6 +274,7 @@ try {
   }
   report.formatting = { version: styledDocument.version, font: 'SimSun', spacing: 1.5, chart: 'line',
     viewports: 4, formats: ['docx','pptx','xlsx','svg'] };
+  await page.locator('.document-new-options summary').click();
   const [fileChooser] = await Promise.all([page.waitForEvent('filechooser'),
     page.getByRole('button', { name: '导入表格', exact: true }).click()]);
   await fileChooser.setFiles({ name: '武汉项目进展.xlsx',

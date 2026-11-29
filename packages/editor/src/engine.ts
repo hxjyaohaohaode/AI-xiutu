@@ -16,6 +16,8 @@ import type {
   RGBAImage,
 } from './types.js';
 
+import { balanceStops } from './white-balance.js';
+
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 const DECODE = Float32Array.from({ length: 256 }, (_, i) => srgbToLinear(i / 255));
 const IDENTITY_BYTES = Int16Array.from(DECODE, (_, index) => index);
@@ -78,9 +80,9 @@ export function tone(a: Adjustments): Tone {
   const tint = a.tint / 100;
   return {
     gains: [
-      2 ** (a.exposure + 0.35 * temperature + 0.12 * tint),
-      2 ** (a.exposure - 0.18 * tint),
-      2 ** (a.exposure - 0.35 * temperature + 0.12 * tint),
+      2 ** (a.exposure + balanceStops.temperature * temperature + balanceStops.tintRedBlue * tint),
+      2 ** (a.exposure + balanceStops.tintGreen * tint),
+      2 ** (a.exposure - balanceStops.temperature * temperature + balanceStops.tintRedBlue * tint),
     ],
     brightness: 2 ** (-a.brightness / 100),
     contrast: 2 ** (a.contrast / 100),

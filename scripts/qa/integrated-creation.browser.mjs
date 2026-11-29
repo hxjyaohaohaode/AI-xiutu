@@ -93,13 +93,17 @@ try {
   ).project;
   assert.ok(home?.id);
   await page.getByRole('textbox', { name: '文档标题', exact: true }).fill(title);
+  await editor.locator('summary').filter({hasText: '放映与页面设置'}).click();
   await editor.getByLabel('演讲者备注', { exact: true }).fill('PRIVATE NOTE for export checks');
   await editor.getByLabel('页面名称', { exact: true }).fill('陶艺招募');
   await button('项目图片').click();
   const upload = editor.getByLabel('上传本地图片', { exact: true });
   await until(() => upload.isEnabled());
   await upload.setInputFiles('apps/web/public/about/stories/ceramics-original.webp');
+  const options = page.locator('.document-new-options');
+  await options.locator('summary').click();
   assert.equal(await page.getByRole('button', {name:'导入表格',exact:true}).count(),1);
+  await options.locator('summary').click();
   const picker = editor.getByLabel('选择项目图片', { exact: true });
   await until(() => picker.inputValue());
   await editor.getByRole('button', { name: '插入', exact: true }).click();

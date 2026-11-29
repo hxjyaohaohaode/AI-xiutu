@@ -12,6 +12,7 @@ import { readZip, type Item } from './archives';
 import type { DocumentDraft, EmbeddedPicture } from './convert';
 import { imageInfo } from './image-info';
 import { baseName } from './kinds';
+import { readSlideMotion } from '../project-files/pptx-motion';
 
 const MiB = 1024 ** 2;
 const simplified = '部分对象使用了母版样式、组合、图表或动画，导入后请对照原稿检查。';
@@ -218,7 +219,7 @@ export async function importPptx(
     if (speakerText.length > 4000) throw new Error('单页备注超过 4000 字，请缩短后导入。');
     const tree = first(slide, 'spTree');
     if (!tree) throw new Error('演示文稿的布局文件不完整。');
-    if (first(slide, 'timing') || first(slide, 'transition')) notes.add(simplified);
+    const targets = new Map<string, string>();
     const elements: SlideElement[] = [];
     let title = '';
     for (const shape of Array.from(tree.children)) {
@@ -227,6 +228,7 @@ export async function importPptx(
         notes.add(simplified);
         continue;
       }
+      const before = elements.length;
       const props = direct(shape, 'spPr'),
         transform = direct(props, 'xfrm');
       const box = frame(transform, cx, cy, elements.length, notes);
@@ -285,6 +287,12 @@ export async function importPptx(
             title = text.split('\n')[0]!;
         }
       }
+      const nativeId = first(shape, 'cNvPr')?.getAttribute('id');
+      if (elements.length === before + 1 && nativeId) targets.set(nativeId, elements[before]!.id);
+      const lock = first(shape, 'spLocks') ?? first(shape, 'picLocks');
+      if (lock?.getAttribute('noMove') === '1' && lock.getAttribute('noResize') === '1') {
+        for (const item of elements.slice(before)) item.positionLocked = true;
+      }
       if (elements.length > 64) throw new Error('单页超过 64 个可编辑对象，请拆页后导入。');
     }
     const bg = first(slide, 'bgPr');
@@ -292,6 +300,7 @@ export async function importPptx(
       id: crypto.randomUUID(),
       name: (title || '幻灯片 ' + (slides.length + 1)).slice(0, 120),
       background: rgb(bg, '#FFFFFF'),
+      ...readSlideMotion(slide, targets, () => notes.add('部分动画或切换超出支持范围，请对照原稿检查。')),
       elements,
       ...(speakerText ? { notes: speakerText } : {}),
       ...(slide.getAttribute('show') === '0' ? { hidden: true } : {}),

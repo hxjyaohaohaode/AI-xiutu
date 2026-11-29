@@ -11,6 +11,7 @@ import type { PlacedPhotoEdit } from '@ai-xiutu/contracts';
 export function placedPhotoPixels(source: RGBAImage, edit: PlacedPhotoEdit): RGBAImage {
   const {
     version,
+    neutralReference,
     healing,
     rotation = 0,
     flipX = false,

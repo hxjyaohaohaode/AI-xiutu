@@ -1,5 +1,5 @@
 import { officeCharts, type DocumentLayout } from '@ai-xiutu/contracts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChartBar, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { chartNames, chartSvg } from '@ai-xiutu/contracts/office-data';
 import { columnName, editProjectCell, expandProjectSheet, pasteProjectCells, fillProjectCells, defaultSheetView, setProjectSheetView, type SheetView, type ProjectSheet } from '@ai-xiutu/contracts/office-data';
@@ -7,20 +7,27 @@ import { calculateSheet, calculatedCellText, calculatedTable } from '@ai-xiutu/c
 import { t } from '../i18n';
 import './project-sheet.css';
 import { SheetViews } from './SheetViews';
+import { PersonalViewControls, personalViewOf } from './PersonalSheetView';
+import type { PersonalSheetView } from '@ai-xiutu/contracts/office-data';
+import type { FormDestination } from './SheetForm';
 
 export function ProjectSheetEditor({
   sheet,
   title,
   readOnly,
   onChange,
-  onSource, chart, onChart,
+  onSource, chart, onChart, destination, onGridReady,
 }: {
+  destination?: FormDestination;
+  onGridReady?: (input: HTMLTextAreaElement) => void;
   sheet: ProjectSheet;
   title: string;
   readOnly: boolean;
   onChange: (body: string) => boolean;
   onSource: () => void; chart: DocumentLayout['chart']; onChart: (chart: DocumentLayout['chart']) => boolean;
 }) {
+  const firstCell=useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (firstCell.current && !readOnly) onGridReady?.(firstCell.current); },[onGridReady,readOnly]);
   const [page, setPage] = useState(0),
     [column, setColumn] = useState(0);
   const [showChart, setShowChart] = useState(false),
@@ -29,9 +36,13 @@ export function ProjectSheetEditor({
   const [selection, setSelection] = useState({ row: 1, col: 0 });
   const [fillCount, setFillCount] = useState(1);
   const [editing, setEditing] = useState<string | null>(null);
+  const [personal,setPersonal] = useState<PersonalSheetView|null>(null);
   const [readerView,setReaderView] = useState<SheetView|null>(null);
-  const settings = (readOnly ? readerView : null) ?? sheet.view ?? defaultSheetView;
   const { table } = sheet;
+  const savedSettings: SheetView = personal ?? (readOnly ? readerView : null) ?? sheet.view ?? defaultSheetView;
+  const settings = useMemo(() => ({ ...savedSettings,
+    group: Math.min(savedSettings.group,table.headers.length-1), sort: Math.min(savedSettings.sort,table.headers.length-1)
+  }),[savedSettings,table.headers.length]);
   const results = useMemo(() => calculateSheet(table), [table]);
   const selectedAddress = columnName(selection.col) + (selection.row + 1);
   const activeCalculation = results.get(selectedAddress);
@@ -86,6 +97,7 @@ export function ProjectSheetEditor({
       aria-label={address}
       aria-invalid={!!calculation?.value && typeof calculation.value === 'object'}
       title={calculation ? calculatedCellText(calculation.value) : undefined}
+      ref={row === 1 && col === 0 ? firstCell : undefined}
       data-selected={address === selectedAddress}
       readOnly={readOnly}
       value={!row && headerDraft?.col === col ? headerDraft.value : calculation ? shown : value}
@@ -133,11 +145,13 @@ export function ProjectSheetEditor({
           <button type="button" className="text-button" onClick={() => expand('column')}>{t('添加列')}</button>
         </>}
       </div>
-      <SheetViews sheet={sheet} settings={settings} readOnly={readOnly} results={results} onWrite={applyGrid}
-        onSettings={v=>{if(readOnly)setReaderView(v);else applyGrid(setProjectSheetView(sheet,v));}}
+      {destination && <PersonalViewControls docId={destination.documentId} columns={table.headers.length} settings={settings}
+        personal={personal} change={setPersonal}/>}
+      <SheetViews sheet={sheet} personal={!!personal} destination={destination} settings={settings} readOnly={readOnly} results={results} onWrite={applyGrid}
+        onSettings={v=>{if(personal){setPersonal(personalViewOf(v));return true;}if(readOnly){setReaderView(v);return true;} return applyGrid(setProjectSheetView(sheet,v));}}
         onOpenRecord={(row,col)=>{
           const view={...settings,mode:'grid' as const};
-          if(readOnly)setReaderView(view);else if(!applyGrid(setProjectSheetView(sheet,view)))return;
+          if(personal)setPersonal(personalViewOf(view));else if(readOnly)setReaderView(view);else if(!applyGrid(setProjectSheetView(sheet,view)))return;
           setPage(Math.floor((row-1)/rowsPerPage));setColumn(Math.floor(col/colsPerPage));setSelection({row,col});
         }}/>
       {settings.mode==='grid' && <><div className="project-sheet-formula">

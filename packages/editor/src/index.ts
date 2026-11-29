@@ -43,6 +43,7 @@ export {
   translateCurvePoints,
   compileCurveFunction,
 } from './curves.js';
+export { sampleWhiteBalance, channelClipping } from './white-balance.js';
 export { radialMaskWeight } from './mask.js';
 export { renderRecipeTiled, validateTiledImage, DEFAULT_TILE_SIZE, TILE_HALO } from './tiled.js';
 export { readImageHeader, MAX_HEADER_BYTES, ImageHeaderError } from './headers.js';

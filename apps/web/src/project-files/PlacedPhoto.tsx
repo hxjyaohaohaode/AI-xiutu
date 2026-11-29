@@ -5,6 +5,7 @@ import {
   type SlideElement,
 } from '@ai-xiutu/contracts';
 import { PlacedCurves } from './PlacedCurves';
+import { PhotoProof } from './PhotoProof';
 import { TOOLS } from '@ai-xiutu/editor';
 import { Modal, InlineError } from '../components/Ui';
 import { PrecisionRange } from '../editor/PrecisionRange';
@@ -85,6 +86,8 @@ export function PlacedPhotoDialog({
   const [edit, setEdit] = useState<PlacedPhotoEdit>(picture.edit ?? neutral);
   const [group, setGroup] = useState('light');
   const [compare, setCompare] = useState(false);
+  const [sampling,setSampling] = useState(false), [clipping,setClipping] = useState(false);
+  const [sampleLimited,setSampleLimited] = useState(false);
   const [radius, setRadius] = useState(2);
   const press = useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
   const [cursor, setCursor] = useState({ x: 0.5, y: 0.5 });
@@ -92,7 +95,8 @@ export function PlacedPhotoDialog({
   const points = edit.healing?.points ?? [];
   const preview = usePhoto(
     picture.assetId,
-    repairing ? { version: 1, healing: edit.healing } : edit,
+    repairing && !compare ? { version: 1, healing: edit.healing } :
+      compare || sampling ? {version:1,rotation:edit.rotation,flipX:edit.flipX,flipY:edit.flipY,crop:edit.crop} : edit,
   );
   function repairAt(x: number, y: number) {
     if (points.length >= placedPhotoRepairLimit) return;
@@ -138,7 +142,7 @@ export function PlacedPhotoDialog({
     >
       <div className="placed-photo-layout">
         <div className="placed-photo-preview">
-          {(compare || preview.image) &&
+          {preview.image &&
             (repairing && !compare ? (
               <button
                 type="button"
@@ -199,9 +203,11 @@ export function PlacedPhotoDialog({
                 />
               </button>
             ) : (
-              <img src={compare ? preview.url : preview.image} alt={picture.alt} />
+              <PhotoProof url={preview.image} alt={picture.alt} sampling={sampling && !compare} clipping={clipping && !compare}
+                onSample={sample => { setEdit(old => ({...old,temperature:sample.temperature,tint:sample.tint,neutralReference:sample.rgb}));
+                  setSampleLimited(sample.limited);setSampling(false); }}/>
             ))}
-          {!compare && !preview.image && !preview.error && (
+          {!preview.image && !preview.error && (
             <span role="status">{t('正在生成预览')}</span>
           )}
         </div>
@@ -222,12 +228,18 @@ export function PlacedPhotoDialog({
                 className="text-button"
                 aria-pressed={group === value}
                 key={value}
-                onClick={() => setGroup(value)}
+                onClick={() => { setGroup(value);setSampling(false);setClipping(false); }}
               >
                 {t(label)}
               </button>
             ))}
           </div>
+          {group === 'color' && <div className="inline-actions">
+            <button type="button" className="text-button" aria-pressed={sampling} onClick={() => {setSampling(!sampling);setCompare(false);setClipping(false);}}>{t('中性取样')}</button>
+            {edit.neutralReference && <output>{'RGB ' + edit.neutralReference.join(' · ')}{sampleLimited && ' · ' + t('已达调节上限')}</output>}
+          </div>}
+          {group === 'light' && <button type="button" className="text-button" aria-pressed={clipping}
+            onClick={() => { setClipping(!clipping);setCompare(false); }}>{t('高光阴影溢出警告')}</button>}
           {repairing && (
             <div className="stack-form">
               <p>{t('在原图上点选污点。键盘可用方向键定位，回车修复。')}</p>
@@ -346,17 +358,17 @@ export function PlacedPhotoDialog({
           type="button"
           className="text-button"
           aria-pressed={compare}
-          onClick={() => setCompare(!compare)}
+          onClick={() => {setCompare(!compare);setSampling(false);setClipping(false);}}
         >
           {t('对比原图')}
         </button>
-        <button type="button" className="text-button" onClick={() => setEdit(neutral)}>
+        <button type="button" className="text-button" onClick={() => {setEdit(neutral);setSampling(false);setSampleLimited(false);}}>
           {t('重置')}
         </button>
         <button
           type="button"
           className="button button-primary"
-          disabled={!preview.image || !!preview.error}
+          disabled={!preview.image || !!preview.error || sampling}
           onClick={() => onApply(edit === neutral ? undefined : edit)}
         >
           {t('应用到此处')}

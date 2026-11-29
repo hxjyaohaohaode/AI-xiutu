@@ -24,6 +24,9 @@ import {
   ArrowsOutLineHorizontal,
   ArrowsOutLineVertical,
   Plus,
+  Play,
+  FilmStrip,
+  LockSimple,
   SquaresFour,
   TextT,
 } from '@phosphor-icons/react';
@@ -48,6 +51,9 @@ import {
   type DataTable,
 } from '@ai-xiutu/contracts/office-data';
 import { blankSlide, fitBox, newBox, snapBox } from './presentation-model';
+import { SlideMotionPanel, TimeField, objectLabel } from './SlideMotionPanel';
+import { copySlide, copySlideObject } from './slide-motion';
+import { SlideShow } from './SlideShow';
 import { PlacedPhoto, PlacedPhotoDialog } from './PlacedPhoto';
 import { SiteSettings } from './SiteSettings';
 import { PageDownload } from './PageDownload';
@@ -67,12 +73,6 @@ export const slidePosition = (item: SlideElement): CSSProperties => ({
   height: percent(item.height, slideSize.height),
 });
 
-function elementName(element: SlideElement) {
-  if (element.kind === 'text') return element.text.slice(0, 80) || t('文字');
-  if (element.kind === 'image') return element.alt;
-  if (element.kind === 'chart') return element.chart.title;
-  return t(element.shape === 'ellipse' ? '椭圆' : '矩形');
-}
 
 export function SlideContent({ element }: { element: SlideElement }) {
   const resolveAsset = useContext(OfficeAssetUrl);
@@ -186,6 +186,9 @@ export function PresentationEditor({
 }) {
   useLocale();
   const [siteOpen,setSiteOpen] = useState(false);
+  const [motionOpen,setMotionOpen] = useState(false), [show,setShow] = useState(false);
+  const [copied,setCopied] = useState<ReturnType<typeof copySlideObject> | null>(null);
+  const draggedPage = useRef<string | null>(null);
   const [pageId, setPageId] = useState(document.slides[0]!.id);
   const [selectedId, setSelectedIdState] = useState<string | null>(null);
   // Multi-selection for align/distribute: Shift, ⌘ or Ctrl adds or removes objects.
@@ -274,6 +277,10 @@ export function PresentationEditor({
     });
   }
   function setElement(element: SlideElement) {
+    const previous = slide.elements.find(item => item.id === element.id);
+    if (previous?.positionLocked) {
+      element = { ...element, x: previous.x, y: previous.y, width: previous.width, height: previous.height, rotation: previous.rotation };
+    }
     updateSlide({
       ...slide,
       elements: slide.elements.map((item) => (item.id === element.id ? fitBox(element) : item)),
@@ -281,7 +288,7 @@ export function PresentationEditor({
   }
   const arrangeIds = group.length ? group : selectedId ? [selectedId] : [];
   function arrange(next: SlideElement[]) {
-    updateSlide({ ...slide, elements: next.map((item) => fitBox(item)) });
+    updateSlide({ ...slide, elements: next.map((item, i) => slide.elements[i]?.positionLocked ? slide.elements[i]! : fitBox(item)) });
   }
   function addElement(element: SlideElement) {
     if (updateSlide({ ...slide, elements: [...slide.elements, element] })) {
@@ -290,14 +297,8 @@ export function PresentationEditor({
     }
   }
   function addPage(copy = false) {
-    const next = blankSlide(t('幻灯片') + ' ' + (document.slides.length + 1));
-    if (copy) {
-      next.background = slide.background;
-      next.notes = slide.notes;
-      next.action = slide.action;
-      next.hidden = slide.hidden;
-      next.elements = slide.elements.map((item) => ({ ...item, id: crypto.randomUUID() }));
-    }
+    const name = t('幻灯片') + ' ' + (document.slides.length + 1);
+    const next = copy ? copySlide(slide, name) : blankSlide(name);
     const slides = [...document.slides];
     slides.splice(slides.indexOf(slide) + 1, 0, next);
     if (commit({ ...document, slides })) {
@@ -322,8 +323,15 @@ export function PresentationEditor({
     [slides[i], slides[j]] = [slides[j]!, slides[i]!];
     commit({ ...document, slides });
   }
+  function pasteObject(value = copied, offset = false) {
+    if (!value || readOnly || slide.elements.length >= 64) return;
+    const id = crypto.randomUUID();
+    const item = fitBox({ ...value.item, id, x: value.item.x + (offset ? 24 : 0), y: value.item.y + (offset ? 24 : 0) });
+    const cues = [...(slide.cues ?? []), ...value.cues.map(cue => ({...cue, elementId: id}))];
+    if (updateSlide({ ...slide, elements: [...slide.elements, item], cues: cues.length ? cues : undefined })) setSelectedId(id);
+  }
   function removeElement(id: string) {
-    if (updateSlide({ ...slide, elements: slide.elements.filter((item) => item.id !== id) }))
+    if (updateSlide({ ...slide, cues: slide.cues?.filter(cue => cue.elementId !== id), elements: slide.elements.filter((item) => item.id !== id) }))
       setSelectedId(null);
   }
   function moveElement(direction: number) {
@@ -347,7 +355,7 @@ export function PresentationEditor({
     }
     if (!group.includes(item.id) || group.length < 2) setSelectedId(item.id);
     else setSelectedIdState(item.id);
-    if (readOnly || !stage.current) return;
+    if (readOnly || item.positionLocked || !stage.current) return;
     const { width, height } = stage.current.getBoundingClientRect();
     if (!width || !height) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -403,6 +411,12 @@ export function PresentationEditor({
       return;
     }
     if (readOnly) return;
+    if ((event.ctrlKey || event.metaKey) && ['c','v'].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+      if (event.key.toLowerCase() === 'c') setCopied(copySlideObject(slide, element));
+      else pasteObject();
+      return;
+    }
     if (event.key === 'Enter' && element.kind === 'image') {
       event.preventDefault();
       setSelectedId(element.id);
@@ -421,7 +435,7 @@ export function PresentationEditor({
       ArrowDown: [0, 1],
     } as const;
     const arrow = axes[event.key as keyof typeof axes];
-    if (arrow) {
+    if (arrow && !element.positionLocked) {
       event.preventDefault();
       const n = event.shiftKey ? 10 : 1;
       setSelectedId(element.id);
@@ -469,6 +483,7 @@ export function PresentationEditor({
           </button>
           <button
             type="button"
+            title={t('插入文字')}
             onClick={() =>
               addElement({
                 ...newBox(580, 120),
@@ -483,10 +498,11 @@ export function PresentationEditor({
             }
           >
             <TextT size={17} />
-            {t('插入文字')}
+            <span className="sr-only">{t('插入文字')}</span>
           </button>
           <button
             type="button"
+            title={t('插入形状')}
             onClick={() =>
               addElement({
                 ...newBox(360, 220),
@@ -497,23 +513,25 @@ export function PresentationEditor({
             }
           >
             <SquaresFour size={17} />
-            {t('插入形状')}
+            <span className="sr-only">{t('插入形状')}</span>
           </button>
           <button
             type="button"
+            title={t('项目图片')}
             aria-expanded={insert === 'image'}
             onClick={() => { setReplaceId(null); setInsert(insert === 'image' ? null : 'image'); }}
           >
             <Image size={17} />
-            {t('项目图片')}
+            <span className="sr-only">{t('项目图片')}</span>
           </button>
           <button
             type="button"
+            title={t('插入图表')}
             aria-expanded={insert === 'chart'}
             onClick={() => setInsert(insert === 'chart' ? null : 'chart')}
           >
             <ChartLine size={17} />
-            {t('插入图表')}
+            <span className="sr-only">{t('插入图表')}</span>
           </button>
           <button
             type="button"
@@ -531,6 +549,9 @@ export function PresentationEditor({
           >
             <ArrowClockwise size={17} />
           </button>
+          <button type="button" onClick={() => setShow(true)}><Play size={17}/>{t('放映')}</button>
+          <button type="button" disabled={!slide.elements.length} onClick={() => setMotionOpen(true)}><FilmStrip size={17}/>{t('动画窗格')}</button>
+          {copied && <button type="button" onClick={() => pasteObject()}>{t('粘贴对象')}</button>}
           <button type="button" onClick={()=>setSiteOpen(true)}>{t('网页设计')}</button>
           <PageDownload slide={slide} canvas={document.canvas}/>
           {slide.elements.length > 0 && (
@@ -544,7 +565,7 @@ export function PresentationEditor({
               {slide.elements
                 .map((item, index) => (
                   <option key={item.id} value={item.id}>
-                    {index + 1} · {elementName(item).replace(/\s+/g, ' ')}
+                    {index + 1} · {objectLabel(item).replace(/\s+/g, ' ')}
                   </option>
                 ))
                 .reverse()}
@@ -552,6 +573,11 @@ export function PresentationEditor({
           )}
         </div>
       )}
+      {readOnly && <button type="button" className="text-button" onClick={() => setShow(true)}><Play size={16}/>{t('放映')}</button>}
+      {show && <SlideShow deck={document} initialId={slide.id} author onTimings={readOnly ? undefined : times => commit({
+        ...document, slides: document.slides.map(page => times.has(page.id) ? { ...page, advanceMs: times.get(page.id)! } : page),
+      })} close={() => setShow(false)}/>}
+      {motionOpen && !readOnly && <SlideMotionPanel slide={slide} selected={selected?.id} update={updateSlide} close={() => setMotionOpen(false)}/>}
       {insert && !readOnly && (
         <div className="slide-insert">
           {insert === 'image' ? (
@@ -605,6 +631,18 @@ export function PresentationEditor({
               type="button"
               key={item.id}
               aria-current={slide.id === item.id ? 'page' : undefined}
+              draggable={!readOnly}
+              onDragStart={e => { draggedPage.current = item.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain',item.id); }}
+              onDragEnd={() => { draggedPage.current = null; }}
+              onDragOver={e => { if (!readOnly && draggedPage.current) e.preventDefault(); }}
+              onDrop={e => {
+                e.preventDefault(); const id = draggedPage.current; draggedPage.current = null;
+                const from = document.slides.find(page => page.id === id);
+                if (!readOnly && from && from.id !== item.id) {
+                  const slides = document.slides.filter(page => page.id !== from.id);
+                  slides.splice(i, 0, from); commit({ ...document, slides });
+                }
+              }}
               onClick={() => {
                 cancelGesture();
                 setPageId(item.id);
@@ -632,7 +670,7 @@ export function PresentationEditor({
           {slide.elements.map((original) => {
             const element = preview?.element.id === original.id ? preview.element : original;
             const active = selectedId === element.id || group.includes(element.id);
-            const name = elementName(element);
+            const name = objectLabel(element);
             return (
               <div
                 key={element.id}
@@ -654,7 +692,7 @@ export function PresentationEditor({
                 >
                   <SlideContent element={element} />
                 </button>
-                {selectedId === element.id && group.length < 2 && !readOnly && (
+                {selectedId === element.id && group.length < 2 && !element.positionLocked && !readOnly && (
                   <button
                     type="button"
                     className="slide-resize"
@@ -682,6 +720,7 @@ export function PresentationEditor({
       {!readOnly &&
         (selected ? (
           <div className="slide-inspector">
+            <details className="slide-more slide-arrangement"><summary>{t('对齐与分布')}</summary>
             <div className="slide-arrange" role="toolbar" aria-label={t('排列')}>
               <span>{t(arrangeIds.length > 1 ? '对齐所选 {v0} 个对象' : '对齐到幻灯片', { v0: arrangeIds.length })}</span>
               {(
@@ -710,8 +749,7 @@ export function PresentationEditor({
                 onClick={() => arrange(matchSize(slide.elements, arrangeIds, 'width'))}>{t('统一宽度')}</button>
               <button type="button" className="text-button" disabled={arrangeIds.length < 2}
                 onClick={() => arrange(matchSize(slide.elements, arrangeIds, 'height'))}>{t('统一高度')}</button>
-              <small>{t('按住 Shift 点选多个对象')}</small>
-            </div>
+            </div></details>
             {selected.kind === 'text' && (
               <>
                 <label className="slide-object-text">
@@ -816,6 +854,9 @@ export function PresentationEditor({
                 />
               </label>
             )}
+            <details className="slide-more slide-geometry"><summary>{t('位置与图层')}</summary><div className="slide-detail-row">
+            <label className="slide-check"><input type="checkbox" checked={!!selected.positionLocked}
+              onChange={e => setElement({ ...selected, positionLocked: e.target.checked || undefined })}/><LockSimple size={15}/>{t('锁定位置')}</label>
             {(
               [
                 ['x', 'X'],
@@ -830,6 +871,7 @@ export function PresentationEditor({
                 <input
                   aria-label={t(label)}
                   type="number"
+                  disabled={!!selected.positionLocked}
                   value={selected[key]}
                   onChange={(e) => {
                     if (Number.isFinite(e.target.valueAsNumber))
@@ -847,16 +889,7 @@ export function PresentationEditor({
             <button
               type="button"
               className="text-button"
-              onClick={() =>
-                addElement(
-                  fitBox({
-                    ...selected,
-                    id: crypto.randomUUID(),
-                    x: selected.x + 24,
-                    y: selected.y + 24,
-                  }),
-                )
-              }
+              onClick={() => pasteObject(copySlideObject(slide, selected), true)}
             >
               {t('复制元素')}
             </button>
@@ -867,6 +900,8 @@ export function PresentationEditor({
             >
               {t('删除元素')}
             </button>
+            <button type="button" className="text-button" onClick={() => setCopied(copySlideObject(slide, selected))}>{t('跨页复制')}</button>
+            </div></details>
           </div>
         ) : (
           <div className="slide-inspector">
@@ -890,6 +925,15 @@ export function PresentationEditor({
               commit({ ...document, canvas: event.target.value as keyof typeof canvasFormats })}>
               {(Object.keys(canvasFormats) as (keyof typeof canvasFormats)[]).map(key => <option key={key} value={key}>{t(canvasNames[key])}</option>)}
             </select></label>
+            <details className="slide-more"><summary>{t('放映与页面设置')}</summary><div className="slide-detail-row">
+            <label>{t('页面切换')}<select aria-label={t('页面切换')} value={slide.transition ?? ''} onChange={e => updateSlide({ ...slide, transition: e.target.value as PresentationSlide['transition'] || undefined })}>
+              {([['','无'],['fade','淡化'],['black','经黑淡化'],['wipe','擦除'],['push','推进']] as const).map(([key,label]) => <option key={key} value={key}>{t(label)}</option>)}
+            </select></label>
+            {slide.transition && <label>{t('切换速度')}<select aria-label={t('切换速度')} value={slide.transitionSpeed ?? 'med'} onChange={e => updateSlide({ ...slide, transitionSpeed: e.target.value as PresentationSlide['transitionSpeed'] })}>
+              {([['fast','快'],['med','中'],['slow','慢']] as const).map(([key,label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>}
+            <label className="slide-check"><input type="checkbox" checked={!!slide.advanceMs} onChange={e => updateSlide({ ...slide, advanceMs: e.target.checked ? 5000 : undefined })}/>{t('自动换页')}</label>
+            {slide.advanceMs !== undefined && <TimeField key={slide.id + ':' + slide.advanceMs} label="停留秒数" value={slide.advanceMs} min={100} max={3600000}
+              onApply={advanceMs => updateSlide({ ...slide, advanceMs })}/>}
             <label>{t('演讲者备注')}<textarea value={slide.notes ?? ''} maxLength={4000}
               onChange={event => updateSlide({ ...slide, notes: event.target.value })}/></label>
             <label><input type="checkbox" checked={!!slide.hidden}
@@ -921,7 +965,7 @@ export function PresentationEditor({
               onClick={removePage}
             >
               {t('删除当前页')}
-            </button>
+            </button></div></details>
           </div>
         ))}
       {siteOpen && !readOnly && <SiteSettings deck={document} page={slide} title={title} onSave={commit} onClose={()=>setSiteOpen(false)}/>}

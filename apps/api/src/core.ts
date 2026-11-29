@@ -215,7 +215,7 @@ export async function lockProjectMutation(
   projectId: string,
   actorId: string,
   authHash?: string,
-  permission: 'edit' | 'admin' = 'edit',
+  permission: 'read' | 'edit' | 'admin' = 'edit',
 ) {
   const hint = await projectAccess(tx, projectId, actorId, permission);
   await lockActiveUser(tx, actorId);

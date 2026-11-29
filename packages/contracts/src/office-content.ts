@@ -18,6 +18,7 @@ const box = z.object({
   width: z.number().int().min(36).max(slideSize.width),
   height: z.number().int().min(30).max(slideSize.height),
   rotation: z.number().int().min(-180).max(180),
+  positionLocked: z.literal(true).optional(),
 });
 export const chartThemes = [
   'studio',
@@ -117,6 +118,7 @@ const placedCurve = z.array(z.tuple([toneValue,toneValue])).min(2).max(16).refin
   points[0]?.[0] === 0 && points.at(-1)?.[0] === 1 && points.every((p,i)=>!i || p[0] > points[i-1]![0]));
 export const placedPhotoRepairLimit = 16;
 export const placedPhotoEditSchema = z.object({
+  neutralReference: z.tuple([z.number().int().min(0).max(255), z.number().int().min(0).max(255), z.number().int().min(0).max(255)]).optional(),
   healing: z.object({ recipeVersion: z.literal(4), points: z.array(z.object({ x: toneValue, y: toneValue, radius: z.number().min(.003).max(.08) }).strict()).min(1).max(placedPhotoRepairLimit) }).strict().optional(),
   version: z.literal(1), exposure: z.number().min(-5).max(5).optional(), brightness: signed,
   contrast: signed, highlights: signed, shadows: signed, whites: signed, blacks: signed,
@@ -146,6 +148,15 @@ const slideElement = z.discriminatedUnion('kind', [
   box.extend({ kind: z.literal('image'), assetId: elementId, alt: z.string().max(250), fit: z.literal('stretch').optional(), edit: placedPhotoEditSchema.optional() }).strict(),
   box.extend({ kind: z.literal('chart'), chart: officeChartSnapshotSchema }).strict(),
 ]);
+const slideCue = z.object({
+  elementId,
+  effect: z.enum(['appear', 'fade']),
+  phase: z.enum(['enter', 'exit']),
+  start: z.enum(['click', 'with', 'after']),
+  durationMs: z.number().int().min(1).max(60000),
+  delayMs: z.number().int().min(0).max(60000),
+}).strict();
+export type SlideCue = z.infer<typeof slideCue>;
 export const presentationSchema = z
   .object({
     version: z.literal(1),
@@ -168,6 +179,10 @@ export const presentationSchema = z
               catch { return false; }
             }) }).strict().optional(),
             notes: z.string().max(4000).optional(),
+            cues: z.array(slideCue).max(128).optional(),
+            transition: z.enum(['fade', 'black', 'wipe', 'push']).optional(),
+            transitionSpeed: z.enum(['fast', 'med', 'slow']).optional(),
+            advanceMs: z.number().int().min(100).max(3600000).optional(),
             hidden: z.boolean().optional(),
             elements: z.array(slideElement).max(64),
           })
@@ -186,6 +201,10 @@ export const presentationSchema = z
         return;
       }
       ids.add(slide.id);
+      const targets = new Set(slide.elements.map(item => item.id));
+      if (slide.cues?.some(cue => !targets.has(cue.elementId))) {
+        ctx.addIssue({ code: 'custom', message: 'Animation target must belong to its slide' });
+      }
       for (const element of slide.elements) {
         if (
           ids.has(element.id) ||

@@ -12,6 +12,8 @@ import {
 import { t } from '../i18n';
 import { ChoiceSelect } from '../components/ChoiceSelect';
 import { SheetCalendar } from './SheetCalendar';
+import { SheetGantt } from './SheetGantt';
+import { SheetFormDesigner, SheetResponseFields, type FormDestination } from './SheetForm';
 
 export function SheetViews({
   sheet,
@@ -21,15 +23,20 @@ export function SheetViews({
   onSettings,
   onWrite,
   onOpenRecord,
+  destination,
+  personal,
 }: {
+  destination?: FormDestination;
+  personal:boolean;
   sheet: ProjectSheet;
   settings: SheetView;
   readOnly: boolean;
   results: ReadonlyMap<string, CalculatedCell>;
-  onSettings: (view: SheetView) => void;
+  onSettings: (view: SheetView) => boolean;
   onWrite: (body: string | null) => boolean;
   onOpenRecord: (row:number,col:number) => void;
 }) {
+  const [design,setDesign] = useState(false);
   const { table } = sheet,
     [limit, setLimit] = useState(80),
     [form, setForm] = useState<Record<number, string>>({}),
@@ -107,9 +114,11 @@ export function SheetViews({
           { value: 'records', label: t('记录列表') },
           { value: 'board', label: t('分组看板') },
           { value: 'calendar', label: t('日历视图') },
-          { value: 'form', label: t('录入表单') },
+          { value: 'gantt', label: t('甘特视图') },
+          ...(!personal ? [{ value: 'form' as const, label: t('录入表单') }] : []),
         ]}
       />
+      {settings.mode === 'gantt' && <SheetGantt headers={table.headers} rows={rows} settings={settings} onSettings={onSettings} onOpen={onOpenRecord}/>}
       {settings.mode === 'calendar' && <SheetCalendar key={settings.startColumn??'auto'} headers={table.headers} rows={rows} settings={settings} onSettings={onSettings} onOpen={onOpenRecord}/>}
       {(settings.mode === 'board' || settings.mode === 'records') && (
         <>
@@ -261,7 +270,11 @@ export function SheetViews({
           )}
         </>
       )}
-      {settings.mode === 'form' && (
+      {settings.mode === 'form' && !readOnly && <button type="button" className="text-button form-designer-trigger" onClick={() => setDesign(true)}>{t('设计录入表单')}</button>}
+      {design && !readOnly && <SheetFormDesigner headers={table.headers} initial={settings.form} close={() => setDesign(false)} save={form => onSettings({ ...settings,form })}/>}
+      {settings.mode === 'form' && settings.form && <SheetResponseFields key={settings.form.id} form={settings.form} headers={table.headers}
+        editable={!readOnly} destination={destination} local={values => !readOnly && onWrite(addProjectRecord(sheet,values))}/>}
+      {settings.mode === 'form' && !settings.form && (
         <div className="sheet-entry">
           <div className="sheet-fields">
             {table.headers.map((h, i) => (

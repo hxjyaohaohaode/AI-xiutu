@@ -53,6 +53,8 @@ SOCIAL = [
     ('31', [1,2,4,5,8,9,10,11,12,13], '岗位报名、并发最后名额、本人确认、选加入项目群、单文件授权与退队、确认署名与撤下成果'),
 ]
 FLOW_EVIDENCE = {
+    'F04':('handout','从桌面 Word 导入两节图文讲义，审阅提纲、选择配色、只改第二页标题与备注并放映。PowerPoint 再次读取原生图片、标题和私有备注。长文溢出、替换图片及更多模板仍需同场对照。'),
+    'F11':('forms','成员按条件填表，写入映射的源列并保留文档版本。完整仪表盘和周报的同次交付仍待联测。'),
     'F02':('pptx','打开 PowerPoint 制作的两页文件，选中原图原位修复并导出，再用 PowerPoint 检查两页独立图片。锁瓶标与真实 OpenAI 换背景仍待实测。'),
     'F07':('portrait','多人远照、遮挡、多人身形与实际像素。指定逆光、眼镜保护与人工自然度评审仍待完成'),
     'F08':('creation','同一海报导出 PNG、SVG、PPTX、PDF 和离线 HTML，核对像素与私有备注'),
@@ -290,6 +292,63 @@ def measures(root):
     word_native=load_json(root/'office-native/docx-roundtrip-native.json')
     if word.get('bodyOrderPreserved') and word.get('projectAppend') and word.get('errors')==[] and word_native.get('inlinePictures')==2:
         mark('11',[28],PARTIAL,'含行内图的真实 Word 文件在本机预览、保存、追加、重开与导出。同一张素材用于两处，桌面 Word 再次打开确认两张行内图。浮动与锚定未覆盖。','office-native/docx-import-browser.json')
+    depth = load_json(root/'depth/browser.json')
+    native = load_json(root/'depth/native-roundtrip.json')
+    suite = load_json(root/'depth/运行核验.json')
+    viewports = {(1440,900),(820,1100),(390,844),(844,390)}
+    def frames(feature):
+        rows = [r for r in depth.get('frames',[]) if r['feature']==feature]
+        return {(r['width'],r['height']) for r in rows}==viewports and all(r['overflow']<=1 and (root/'depth'/r['file']).is_file() for r in rows)
+    creation=depth.get('creation',{})
+    if depth.get('errors')==[] and frames('统一新建') and creation.get('primary')==6 and creation.get('expanded')==14 and creation.get('keyboard'):
+        if creation.get('documentFocus'):
+            mark('01',[1],VERIFIED,'登录后从首页直接新建文档，无需选项目，光标落在正文且可立即输入。','depth/browser.json')
+        if creation.get('sheetFocus'):
+            mark('01',[3],VERIFIED,'从首页直接新建工作表，首个数据格 A2 获得焦点，键入 12 后读回原值。','depth/browser.json')
+    motion=depth.get('presentation',{})
+    fx=native.get('nativeEffects',[])
+    if depth.get('errors')==[] and frames('动画窗格') and frames('讲者放映') and motion.get('playbackObserved') and len(fx)==4 and fx[0]['duration']==1.2 and fx[0]['delay']==.25 and native.get('entryEffect')==1793 and native.get('secondAdvanceSeconds')==7.5:
+        path='depth/native-roundtrip.json'
+        conditions['motion']=path
+        mark('12',[24,38],VERIFIED,'为指定对象编辑进入、退出、单击、同时与接续。浏览器验证显隐时序，桌面 PowerPoint 逐个读取对象、顺序、延迟和持续时间。',path)
+        mark('12',[28],VERIFIED,'第一页经黑淡化，第二页单独改为推进，再用 PowerPoint 读取不同切换及 7.5 秒停留。',path)
+        if motion.get('animationBrush') and motion.get('reorder'):
+            mark('12',[27,39],VERIFIED,'将所选效果复制到另一对象，前移、后移再保存。原生动画序列保留目标、触发和时长。',path)
+        if motion.get('dragRetainsNotesAndCues'):
+            mark('12',[4],VERIFIED,'拖动页面交换位置并实际保存，核对跟随页面的备注与动画后移回。','depth/browser.json')
+        if motion.get('lockedGeometry') and motion.get('editableText'):
+            mark('12',[49],VERIFIED,'锁定位置后无法修改坐标，方向键不会移动元素，仍可改标题。重开保存版本保留锁。','depth/browser.json')
+        if motion.get('crossPage'):
+            mark('12',[52],PARTIAL,'跨页粘贴后得到独立可编辑对象及绑定到新对象的动画。不同主题之间的选择待验。','depth/browser.json')
+        mark('12',[31,32],VERIFIED,'同屏看到当前页、下一页、私有备注和计时。逐页排练、手工修改停留秒数，保存后 PowerPoint 重开核对。','depth/browser.json')
+        mark('12',[33,41,46],PARTIAL,'放映中显示临时激光点，可按页跳转。原生动画及切换往返实测，运动路径、母版及保留墨迹待验。','depth/browser.json')
+    handout=depth.get('handout',{})
+    word_source=load_json(root/'depth/讲义原稿-native.json')
+    converted=load_json(root/'depth/讲义转演示-native.json')
+    if frames('讲义提纲') and handout.get('staleRejected') and handout.get('show') and handout.get('onlySelectedTitleChanged') and word_source.get('headings')==2 and converted.get('pages')==2 and converted.get('editableText') and converted.get('notes') and converted.get('nativePictures')==1:
+        conditions['handout']='depth/讲义转演示-native.json'
+        mark('12',[2],VERIFIED,'桌面 Word 的两节图文讲义按标题形成提纲、正文形成讲者备注。网页内只改第二页，两个标题、一张原生图片及私有备注在桌面 PowerPoint 重新打开后逐项读回。',conditions['handout'])
+        mark('11',[39],PARTIAL,'提纲可查看来源文稿版本与每页原文。当前支持单份文稿；多来源交叉整理仍待验。',conditions['handout'])
+    forms=depth.get('form',{})
+    if depth.get('errors')==[] and frames('条件表单设计') and forms.get('mappedOrder')==[1,0,2] and forms.get('viewerSubmitted') and forms.get('formulaLiteral') and forms.get('conditional') and forms.get('bounds'):
+        path='depth/browser.json'
+        conditions['forms']=path
+        mark('15',[14,16,17],VERIFIED,'调整题序并映射到原表列，按前题答案显示人数，越界时阻止提交；合法回答写回，刷新保留，等号开头仍是文字。',path)
+        mark('15',[1,2,15,18],PARTIAL,'实测成员身份和文本、数字、日期、单选多选题。附件、矩阵、匿名身份策略及原选项改名后的数据迁移待验。',path)
+        if suite.get('formsAndPrivateViews') and suite.get('fail')==0 and suite.get('skipped')==0:
+            mark('15',[19,20],VERIFIED,'PostgreSQL 并发提交同一编号只落一条并可重取回执。截止、名额、同人限制和撤权均由 API 拒绝，最后一个名额只被领取一次。','depth/运行核验.json')
+    gantt=depth.get('gantt',{})
+    if frames('工期依赖') and all(gantt.get(name) for name in ['inclusiveDays','dependencyNavigation','cycle','missing','overlap']) and gantt.get('sourceCell')=='B6':
+        mark('15',[10],VERIFIED,'甘特条按实际起止日期画出工期，可跳前置任务、识别失效依赖、循环和日期重叠，并定位原网格。','depth/browser.json')
+    if all(depth.get('personalView',{}).get(k) for k in ['viewerSaved','restoredAfterReload','publicUntouched','ownerIsolated']) and suite.get('formsAndPrivateViews'):
+        mark('15',[12],VERIFIED,'只读成员单独保存筛选视图，刷新后重新打开；他人和公共表格均保持原状，同人跨窗口并发保存检查版本。','depth/browser.json')
+    photo=depth.get('photo',{})
+    if frames('排版照片色阶') and photo.get('sample')==[136,121,113] and photo.get('rendered')==[123,123,123] and suite.get('neutralAndClipping'):
+        mark('05',[16],VERIFIED,'在排版照片的中性点取样得到可编辑色温与色调，保存配方后读取参照 RGB。校色后同一像素为 123、123、123。','depth/browser.json')
+        mark('05',[20],PARTIAL,'从手选中性区域自动求解两个色彩参数并保存参照。自动寻找中性区域仍待验。','depth/browser.json')
+        mark('26',[18],PARTIAL,'排版位置支持取样并保留色温、色调和参照。同批专业显影和跨相机复制待验。','depth/browser.json')
+        if photo.get('shadowPixels')==7200 and photo.get('highlightPixels')==8100:
+            mark('05',[66],VERIFIED,'真实渲染的排版色卡按通道叠色显示剪切。逐像素核对 7200 个阴影、8100 个高光及透明像素排除。','depth/browser.json')
     return evidence,conditions
 
 

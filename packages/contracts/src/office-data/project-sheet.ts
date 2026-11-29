@@ -1,12 +1,16 @@
 import { z } from 'zod';
+import { sheetFormSchema } from './sheet-form.js';
+import { personalSheetViewSchema } from './personal-view.js';
 import { delimited, type DataTable } from './table.js';
 import { columnName, translateFormula } from './formulas.js';
 export { columnName } from './formulas.js';
 
 const formulaPrefix = '> Formulas v1 ';
 const viewPrefix = '> Sheet view v1 ';
-const viewSchema = z.object({ mode:z.enum(['grid','records','board','form','calendar']), startColumn:z.number().int().min(0).max(255).optional(), endColumn:z.number().int().min(0).max(255).optional(), group:z.number().int().min(0).max(255),
-  order:z.enum(['source','asc','desc']), sort:z.number().int().min(0).max(255), query:z.string().max(140) }).strict();
+const viewSchema = personalSheetViewSchema.extend({
+  mode: z.enum(['grid','records','board','form','calendar','gantt']),
+  form: sheetFormSchema.optional(),
+});
 export type SheetView = z.infer<typeof viewSchema>;
 export const defaultSheetView:SheetView = {mode:'grid',group:1,order:'source',sort:0,query:''};
 
@@ -58,6 +62,7 @@ export function readProjectSheet(body: string): ProjectSheet | null {
   const literals = new Set<number>();
   const rows = delimited(rest.slice(open[0].length, -open[1]!.length - 1), '\t', literals);
   if (!rows) return null;
+  if (view?.form?.questions.some(q => q.column >= rows[0]!.length)) return null;
   if (formulas) {
     const addresses = new Set(Object.keys(formulas));
     for (let r = 1; addresses.size && r < rows.length; r++)
@@ -196,7 +201,7 @@ function storeSheet(
 }
 
 export function setProjectSheetView(sheet:ProjectSheet,view:SheetView) {
-  if(!viewSchema.safeParse(view).success || view.group>=sheet.table.headers.length || view.sort>=sheet.table.headers.length || [view.startColumn,view.endColumn].some(c=>c!==undefined && c>=sheet.table.headers.length))return null;
+  if(!viewSchema.safeParse(view).success || view.group>=sheet.table.headers.length || view.sort>=sheet.table.headers.length || view.form?.questions.some(q => q.column >= sheet.table.headers.length) || [view.startColumn,view.endColumn,view.taskColumn,view.dependencyColumn].some(c=>c!==undefined && c>=sheet.table.headers.length))return null;
   const provenance = sheet.source.startsWith(viewPrefix)?sheet.source.slice(sheet.source.indexOf('\n\n')+2):sheet.source;
   const source = viewPrefix+JSON.stringify(view)+'\n\n'+provenance;
   return storeSheet(source,[sheet.table.headers,...sheet.table.rows],sheet.table.textCells??new Set(),{...sheet.table.formulas});

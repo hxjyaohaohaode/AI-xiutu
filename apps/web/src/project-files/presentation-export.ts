@@ -2,6 +2,7 @@ import { canvasFrame, slideSize, type OfficeChartSnapshot, type PresentationDoc 
 import { chartSeries, chartThemeStyles, snapshotSvg, snapshotTable } from '@ai-xiutu/contracts/office-data';
 import { placedPhotoBlob } from './placed-photo';
 import { officePng } from './office-images';
+import { addPowerPointMotion } from './pptx-motion';
 
 function nativeSeries(chart: OfficeChartSnapshot) {
   if ((chart.kind !== 'bar' && chart.kind !== 'line') ||
@@ -105,5 +106,5 @@ export async function exportPresentation(title: string, presentation: Presentati
       }
     }
   }
-  return (await deck.write({ outputType: 'blob' })) as Blob;
+  return addPowerPointMotion((await deck.write({ outputType: 'blob' })) as Blob, presentation);
 }
