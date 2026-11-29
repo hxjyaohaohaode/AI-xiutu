@@ -384,6 +384,25 @@ def measures(root):
             conditions['selectedWord']='connected/word-package.json'
             mark('11',[16],VERIFIED,'原稿首行从 9 磅改到精确 36 磅，Word 重开三节及 PAGE 域。表格、表注、编号、公式、超链接、图片及全文字符一致，所选段外的正文节点和其余 25 个原包部件逐项相同。',conditions['selectedWord'])
             mark('11',[19,20,21,30,32],PARTIAL,'从 Word 原稿另存时保留已有的三个节、页码域、公式、编号与外部链接。此例检验保真，新增或编辑这些对象另验。','connected/native.json')
+    images=load_json(root/'connected/portrait/report.json')
+    landmarks=load_json(root/'connected/人像局部精修.json')
+    controls=load_json(root/'connected/人像编辑器/report.json').get('devices',[])
+    cases=images.get('cases',[])
+    if len(cases)==18 and not any(c.get('error') for c in cases):
+        path='connected/portrait/report.json'
+        for n,k in {**PORTRAIT,14:'skinBlemish',53:'noseWidth'}.items():
+            examples=images.get('inventory',{}).get(k,{}).get('examples',[])
+            samples=[x['photo'] for x in examples if not x.get('error') and x.get('directions') and all(d['changedPixels']>0 for d in x['directions'])]
+            if samples: mark('06',[n],PARTIAL,'在真实识别人像上渲染该参数并检查零值恒等。可用样张含 '+'、'.join(samples)+'。局部自然度和原目录其余条件仍待验证。',path)
+    if len(controls)==4 and all(s.get('independentEyes') and s.get('overflow')==0 and not s.get('pageErrors') for s in controls) and len(landmarks.get('sideChecks',[]))==2 and all(s['ownPixels']>0 and s['peerPixels']==0 for s in landmarks['sideChecks']):
+        path='connected/人像局部精修.json'
+        mark('06',[2,25,52],PARTIAL,'四种尺寸的真实编辑器分别设置左右眼；实拍中一侧改变时另一眼逐像素相同。大眼在 0、25、65 三档复算。特定眼镜与双人选侧样例另验。',path)
+        if all(landmarks.get('bothEyes',{}).get(s,0)>0 for s in ['leftEye','rightEye']):
+            mark('06',[3],PARTIAL,'统一眼睛大小同时改变本人双眼，左右两个局部控制分别读回独立数值；不同倾角的其他成对部位仍待验。',path)
+        for number,key in [(31,'innerCanthus'),(32,'outerCanthus'),(41,'faceLength'),(48,'chinWidth'),(50,'foreheadWidth'),(51,'cheekVolume'),(60,'lipPosition'),(65,'browSpacing'),(66,'browArch'),(29,'eyeLevel')]:
+            examples=landmarks.get('tools',{}).get(key,[])
+            if examples and all(x.get('directionsVerified') and x['positivePixels']>0 and x['negativePixels']>0 for x in examples):
+                mark('06',[number],PARTIAL if number==29 else VERIFIED,'在 '+str(len(examples))+' 张部位可见的实拍图上用 -65、0、+65 分别生成配方。以本人的双眼轴、口鼻方向和目标部位核对变形方向，检查真实像素与 alpha，归零还原原片。'+('当前垂直调节随可见双眼联动。' if number==29 else ''),path)
     c=connected('browser.json','collection')
     if c.get('firstGrandMean')==apps.get('excel',{}).get('nativePivotGrandMean')==25 and c.get('updatedGrandMean')==apps.get('weekly',{}).get('mean')==32 and c.get('dragFields')==4 and c.get('drillKeepsCollectionOpen') and c.get('aggregatePublicRead') and c.get('sourceFieldsAbsent') and apps.get('powerpoint',{}).get('editableCharts')==1:
         file='connected/browser.json'

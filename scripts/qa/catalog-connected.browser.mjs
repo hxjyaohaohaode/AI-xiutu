@@ -316,6 +316,14 @@ try {
     const style = p.getByRole('dialog', { name: '套用样稿排版' });
     await label(style, '本机 Word 样稿').setInputFiles(resolve(out, '继承样式样稿.docx'));
     const first = style.locator('.sample-lines li').filter({ hasText: '沿器口描出曲线' });
+    await first.waitFor();
+    assert.equal(
+      await style
+        .locator('.sample-lines summary')
+        .filter({ hasText: /^\s*\|/ })
+        .count(),
+      0,
+    );
     await first.locator('summary').click();
     await first.getByText(/样稿格式.*16 pt.*18 pt/).waitFor();
     await named(style, '全不选').click();
@@ -336,6 +344,9 @@ try {
     await named(style, '全不选').click();
     await first.getByRole('checkbox').check();
     if (await layout.count()) await layout.uncheck();
+    if (!((await first.locator('details').getAttribute('open')) === ''))
+      await first.locator('summary').click();
+    await first.getByText(/样稿格式.*18 pt/).waitFor();
     await capture(p, style, '样稿逐段选择');
     const fetchCopy = p.waitForEvent('download');
     await label(style, '选段另存 Word 原稿副本').setInputFiles(resolve(out, '陶艺记录原稿.docx'));

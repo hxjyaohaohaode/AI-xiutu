@@ -10,6 +10,17 @@ export interface FaceMove {
   gain: number;
 }
 
+export const localFaceDetails: ReadonlySet<string> = new Set([
+  'innerCanthus',
+  'outerCanthus',
+  'faceLength',
+  'chinWidth',
+  'foreheadWidth',
+  'cheekVolume',
+  'browSpacing',
+  'browArch',
+]);
+
 export const classicFaceFeatures = [
   'faceSlim',
   'faceNarrow',
@@ -31,7 +42,11 @@ const visible = (point: Point | undefined): point is Point =>
   !!point && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
 
 /** Keep supports attached to the visible mesh, with image-pixel distances on rolled faces. */
-export function faceLandmarkMoves(target: PortraitTarget, { width, height }: Dimensions) {
+export function faceLandmarkMoves(
+  target: PortraitTarget,
+  { width, height }: Dimensions,
+  sceneDetails = false,
+) {
   const moves = new Map<string, FaceMove[]>();
   const { leftEye, rightEye, lips, oval } = target.contours;
   if (!leftEye?.length || !rightEye?.length || !lips?.length || !oval?.length) return moves;
@@ -119,6 +134,52 @@ export function faceLandmarkMoves(target: PortraitTarget, { width, height }: Dim
       Math.max(0, (Math.abs(along(eye) - noseMid) / eyeDistance - 0.12) / 0.28),
     );
     if (visibility < 0.12) continue;
+    if (sceneDetails && target.visibleParts) {
+      const parts = target.visibleParts;
+      const outline = side < 0 ? leftEye : rightEye;
+      const eyeVisible = side < 0 ? parts.leftEye : parts.rightEye;
+      if (eyeVisible && outline.every(visible)) {
+        const corners = [...outline].sort((a, b) => side * (along(a) - along(b)));
+        const width = span(outline, along),
+          height = span(outline, vertical);
+        if (width >= 7 && height >= Math.max(2, width * 0.1)) {
+          add('innerCanthus', corners[0], -side * width * 0.115, 0, width * 0.3, visibility);
+          add('outerCanthus', corners.at(-1), side * width * 0.13, 0, width * 0.36, visibility);
+        }
+        if (brow?.length && brow.every(visible)) {
+          const width = span(brow, along);
+          if (width >= 7) {
+            const mid = center(brow),
+              middle = brow.filter((p) => Math.abs(along(p) - along(mid)) <= width * 0.33);
+            const peak = middle.sort((a, b) => vertical(a) - vertical(b))[0];
+            add('browArch', peak, 0, -width * 0.13, width * 0.38, visibility);
+            if (parts.leftEye && parts.rightEye && !parts.profile)
+              add('browSpacing', mid, side * width * 0.14, 0, width * 0.63, visibility);
+          }
+        }
+      }
+      if (!parts.profile && parts.leftEye && parts.rightEye && parts.mouth) {
+        add(
+          'chinWidth',
+          mark(mesh.lower[0]),
+          side * faceWidth * 0.033,
+          0,
+          faceWidth * 0.14,
+          visibility,
+        );
+        if (target.contours.hairline?.length)
+          add(
+            'foreheadWidth',
+            mark(side < 0 ? 332 : 103),
+            side * faceWidth * 0.03,
+            0,
+            faceWidth * 0.185,
+            visibility,
+          );
+        const cheek = mark(side < 0 ? 425 : 205);
+        add('cheekVolume', cheek, 0, 0, faceWidth * 0.16, visibility * 0.36, 'bulge');
+      }
+    }
     for (const [i, point] of mesh.mid.entries()) {
       add(
         'faceSlim',
@@ -190,6 +251,18 @@ export function faceLandmarkMoves(target: PortraitTarget, { width, height }: Dim
       add('smile', mark(mesh.corner), 0, -lipWidth * 0.065, lipWidth * 0.29, visibility);
   }
   const chin = mark(152);
+  if (
+    sceneDetails &&
+    target.visibleParts &&
+    !target.visibleParts.profile &&
+    target.visibleParts.leftEye &&
+    target.visibleParts.rightEye &&
+    target.visibleParts.mouth
+  ) {
+    add('faceLength', chin, 0, faceHeight * 0.045, faceWidth * 0.245, 0.86);
+    if (target.contours.hairline?.length)
+      add('faceLength', mark(10), 0, -faceHeight * 0.02, faceWidth * 0.21, 0.68);
+  }
   add('chin', chin, 0, faceHeight * 0.06, faceWidth * 0.28, 0.9);
   for (const index of [148, 377])
     add('chin', mark(index), 0, faceHeight * 0.027, faceWidth * 0.2, 0.5);

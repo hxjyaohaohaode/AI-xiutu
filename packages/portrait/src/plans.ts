@@ -30,8 +30,8 @@ import {
   type PortraitTarget,
   type PortraitValues,
 } from './types.js';
-import { classicFaceFeatures, faceLandmarkMoves } from './face-landmark-moves.js';
-import { eyeTransformIds, featureTransforms, mouthTransformIds } from './feature-transforms.js';
+import { classicFaceFeatures, faceLandmarkMoves, localFaceDetails } from './face-landmark-moves.js';
+import { eyeTransformIds, featureTransforms, mouthTransformIds, localAffineDetails } from './feature-transforms.js';
 import { contourTools, portraitContour } from './contour-shaping.js';
 import { finePartMoves, finePartTools } from './fine-part-moves.js';
 import {
@@ -419,7 +419,7 @@ function computeGeometry(
     target.kind === 'face' && schemaVersion === 4
       ? facialDetailMoves(target, safe.frame, version >= 2, version >= 4)
       : null;
-  const classic = version && detail ? faceLandmarkMoves(target, safe.frame) : null;
+  const classic = version && detail ? faceLandmarkMoves(target, safe.frame, version >= 5) : null;
   const eligibleClassic =
     version >= 4 && target.visibleParts && classic
       ? new Map(
@@ -470,6 +470,13 @@ function computeGeometry(
       version >= 2,
       version >= 4,
     ).length > 0;
+  const localAffines = new Set<string>();
+  if (version >= 5 && classic && target.visibleParts) {
+    for (const id of localAffineDetails) {
+      const moves = featureTransforms(target, safe.frame, key => Number(id === key), true, true, true);
+      if (moves.length) localAffines.add(id);
+    }
+  }
   const lipAffineAvailable =
     !!classic &&
     featureTransforms(
@@ -486,6 +493,7 @@ function computeGeometry(
     contoursAvailable,
     eyeAffineAvailable,
     lipAffineAvailable,
+    localAffines,
   };
 }
 type CachedGeometry = ReturnType<typeof computeGeometry>;
@@ -521,11 +529,17 @@ function toolAvailability(
     contoursAvailable,
     eyeAffineAvailable,
     lipAffineAvailable,
+    localAffines,
   } = geometryFor(safe, target, schemaVersion, version);
   return PORTRAIT_TOOLS.filter((t) => t.target === target.kind).map((tool) => {
     let reason: string | null = null;
     const parts = version >= 4 ? target.visibleParts : undefined;
     if (
+      (localFaceDetails.has(tool.id) && !classic?.has(tool.id)) ||
+      (localAffineDetails.has(tool.id) && !localAffines.has(tool.id))
+    ) {
+      reason = '该部位的可见轮廓不足，无法精确塑形。';
+    } else if (
       parts &&
       (parts.pixels < 34 ||
         (eyeControls.has(tool.id) && !parts.leftEye && !parts.rightEye) ||
@@ -731,6 +745,10 @@ export function applyPortraitValues<T extends LayeredRecipe>(
       materials[key] = material;
     }
   }
+  // Older recipes keep one parameter snapshot per primitive. A large face stack
+  // distributes the same target snapshot across its owned primitives so every
+  // origin stays inside the shared 64-property limit, including color and seal.
+  const distributeValues = Object.keys(values).length > 54;
   const provenance = (
     parameterId: string,
     value: number,
@@ -741,7 +759,7 @@ export function applyPortraitValues<T extends LayeredRecipe>(
     parameterId,
     value,
     parameters: {
-      ...values,
+      ...(distributeValues ? {} : values),
       ...(refined ? { portraitGeometry: version } : {}),
       ...(shade
         ? { makeupR: shade[0], makeupG: shade[1], makeupB: shade[2], makeupA: shade[3] }
@@ -1384,6 +1402,7 @@ export function applyPortraitValues<T extends LayeredRecipe>(
       const eyeRestraint = restraint([
         ...smallFaceRestraint,
         'lowerLid',
+        'eyeLevel', 'innerCanthus', 'outerCanthus',
         'irisScale',
         ...(precise ? ['pupilSize'] : []),
       ]);
@@ -1393,7 +1412,7 @@ export function applyPortraitValues<T extends LayeredRecipe>(
         'noseTip',
         'noseLength',
       ]);
-      const lipRestraint = restraint([...smallFaceRestraint, 'upperLip', 'lowerLip', 'smile']);
+      const lipRestraint = restraint([...smallFaceRestraint, 'upperLip', 'lowerLip', 'smile', 'lipPosition']);
       for (const [point, strength] of [
         [le, eyeRestraint],
         [re, eyeRestraint],
@@ -1411,7 +1430,7 @@ export function applyPortraitValues<T extends LayeredRecipe>(
           pin(
             point,
             faceScale * (coordinated ? 0.038 : 0.069),
-            (coordinated && (index === 13 || index === 14) ? 1 : lipRestraint) * 0.76,
+            (coordinated && !value('lipPosition') && (index === 13 || index === 14) ? 1 : lipRestraint) * 0.76,
           );
       }
       if (
@@ -1699,6 +1718,16 @@ export function applyPortraitValues<T extends LayeredRecipe>(
         index === first ? { ...stroke, id: warps[0]!.id } : stroke,
       );
   }
+  if (distributeValues) {
+    const owners = [...regions, ...retouches, ...paints, ...warps];
+    const active = Object.entries(values).filter(([, n]) => n !== 0);
+    if (owners.length && active.length > owners.length * 54) throw Error('人物参数超过配方容量。');
+    if (owners.length) {
+      active.forEach(([key, n], i) => {
+        owners[i % owners.length]!.origin!.parameters![key] = n;
+      });
+    }
+  }
   const nextStrokes = replaceOwned(priorStrokes, warps, targetId);
   const guards = unusedGuards(nextStrokes);
   if (guardMask && warps.length) {
@@ -1707,21 +1736,27 @@ export function applyPortraitValues<T extends LayeredRecipe>(
     else if (!recipe.warp.strokes.some((stroke) => stroke.guardId === guardId && !owned(stroke)))
       guards[index] = { id: guardId, mask: guardMask };
   }
-  return sealAutomaticPrimitives(
-    parseLayeredRecipe({
-      ...recipe,
-      regionEdits: replaceOwned(recipe.regionEdits, regions, targetId),
-      ...(recipe.schemaVersion === 4
-        ? { retouch: replaceOwned(recipe.retouch, retouches, targetId) }
-        : {}),
-      paintLayers: replaceOwned(recipe.paintLayers, paints, targetId),
-      warp: {
-        ...recipe.warp,
-        enabled: recipe.warp.enabled || warps.length > 0,
-        strokes: nextStrokes,
-        guards,
-      },
-    }),
-    targetId,
-  ) as T;
+  try {
+    return sealAutomaticPrimitives(
+      parseLayeredRecipe({
+        ...recipe,
+        regionEdits: replaceOwned(recipe.regionEdits, regions, targetId),
+        ...(recipe.schemaVersion === 4
+          ? { retouch: replaceOwned(recipe.retouch, retouches, targetId) }
+          : {}),
+        paintLayers: replaceOwned(recipe.paintLayers, paints, targetId),
+        warp: {
+          ...recipe.warp,
+          enabled: recipe.warp.enabled || warps.length > 0,
+          strokes: nextStrokes,
+          guards,
+        },
+      }),
+      targetId,
+    ) as T;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('compound mask budget exceeded'))
+      throw Error('当前组合超过蒙版容量，请先减少一个局部效果或妆层。');
+    throw error;
+  }
 }

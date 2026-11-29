@@ -8,6 +8,8 @@ import {
   type DataTable,
 } from '@ai-xiutu/contracts/office-data';
 import { applyColorMatch, colorSignature, matchColor } from '@ai-xiutu/editor';
+import { editableBriefDeck } from '../src/project-files/brief-presentation.js';
+import { writePresentation } from '@ai-xiutu/contracts';
 import { messageBlocks } from '@ai-xiutu/contracts/office-data';
 const field = (args: Record<string, unknown>) =>
   pivotSpecSchema.parse({ row: '分类', value: '数量', op: 'sum', ...args });
@@ -112,6 +114,41 @@ test('pivot populations, weighted Top N and explicit missing values across perio
   );
   assert.ok(
     messageBlocks(escaped).some((block) => block.kind === 'table' && block.rows[0]?.[0] === label),
+  );
+});
+test('report slides retain exact numbers in editable charts and notes while summary and aligned groups fit the slide', () => {
+  const table = {
+    kind: 'table' as const,
+    line: 0,
+    headers: ['活动', '班级', '数量'],
+    rows: [
+      ['手工', '一班', '25'],
+      ['手工', '一班', '20'],
+      ['手工', '一班', '25'],
+      ['摄影', '一班', '30'],
+    ],
+  };
+  const body = pivotReport(
+    table,
+    field({ row: '活动', column: '班级', op: 'average' }),
+    3,
+    '2026-11-29T07:00:00Z',
+  );
+  const deck = editableBriefDeck({
+    id: 'deb7efbf-2f5c-4d1e-adba-236e6fcefb73',
+    version: 2,
+    title: '开放日',
+    body,
+    formatting: null,
+  });
+  assert.equal(deck.slides.length, 2);
+  assert.ok(writePresentation(deck));
+  const [summary, detail] = deck.slides;
+  assert.ok(summary?.notes?.includes('源表版本 V3'));
+  assert.ok(!summary?.elements.some((e) => e.kind === 'text' && e.text.includes('T07:00')));
+  assert.ok(detail?.notes?.includes('23.3333333333333'));
+  assert.ok(
+    detail?.elements.some((e) => e.kind === 'text' && e.text === '23.33' && e.align === 'right'),
   );
 });
 test('color matching preserves transparent and sampled pixels and can be faded back to identity', () => {

@@ -49,7 +49,7 @@ export function BriefOutline({
       return {
         headingId: heading?.id,
         title: heading?.text ?? slide.name,
-        notes: body.map((item) => item.text).join('\n'),
+        notes: slide.notes ?? body.map((item) => item.text).join('\n'),
       };
     }),
   );
@@ -79,7 +79,7 @@ export function BriefOutline({
             return {
               ...item,
               text: heading ? pageTitle : item.text,
-              color: heading ? palette.title : palette.body,
+              color: heading || item.bold ? palette.title : palette.body,
             };
           }
           return item.kind === 'shape' ? { ...item, color: palette.accent } : item;
@@ -117,7 +117,11 @@ export function BriefOutline({
         <div className="outline-choices">
           <label>
             {t('提纲页面')}
-            <select aria-label={t('提纲页面')} value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+            <select
+              aria-label={t('提纲页面')}
+              value={index}
+              onChange={(e) => setIndex(Number(e.target.value))}
+            >
               {pages.map((p, i) => (
                 <option key={deck.slides[i]!.id} value={i}>
                   {i + 1} / {pages.length} · {p.title || '—'}
@@ -127,7 +131,11 @@ export function BriefOutline({
           </label>
           <label>
             {t('演示配色')}
-            <select aria-label={t('演示配色')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+            <select
+              aria-label={t('演示配色')}
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as Theme)}
+            >
               {(Object.keys(themes) as Theme[]).map((key) => (
                 <option key={key} value={key}>
                   {t(themes[key].name)}

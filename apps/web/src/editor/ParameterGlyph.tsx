@@ -111,6 +111,18 @@ const portraitMarks: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
     </>
   ),
+  leftEyeSize: <>{eye}<path d="M2 4v5h5m-5 0 5-5"/></>,
+  rightEyeSize: <>{eye}<path d="M22 4v5h-5m5 0-5-5"/></>,
+  eyeLevel: <>{eye}<path d="M12 2v5m-2-3 2-2 2 2M12 22v-5"/></>,
+  innerCanthus: <>{eye}<circle cx="4.6" cy="12" r="2.1" fill="currentColor"/></>,
+  outerCanthus: <>{eye}<circle cx="19.4" cy="12" r="2.1" fill="currentColor"/></>,
+  chinWidth: <>{face}<path d="M7 17h10m-9-2-2 2 2 2m8-4 2 2-2 2"/></>,
+  foreheadWidth: <>{face}<path d="M7 8h10m-9-2-2 2 2 2m8-4 2 2-2 2"/></>,
+  faceLength: <>{face}<path d="M12 5v13m-2-11 2-2 2 2m-4 9 2 2 2-2"/></>,
+  cheekVolume: <>{face}<circle cx="8" cy="13" r="1.7"/><circle cx="16" cy="13" r="1.7"/></>,
+  lipPosition: <>{lips}<path d="M12 2v5m-2-3 2-2 2 2M12 22v-4"/></>,
+  browSpacing: <path d="M2 9q4-4 8-2m4 0q4-2 8 2M7 15H2l2-2m-2 2 2 2m13-2h5l-2-2m2 2-2 2"/>,
+  browArch: <path d="M3 15q3-2 7-7 3-3 11 4M10 4V1m-2 3 2-3 2 3"/>,
   meshLight: (
     <>
       <path d="m12 3-7 5 2 10 5 4 5-4 2-10ZM5 8l7 5 7-5M7 18l5-5 5 5M12 3v19" />

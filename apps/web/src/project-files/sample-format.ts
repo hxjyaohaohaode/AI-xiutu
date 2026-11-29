@@ -8,6 +8,7 @@ import {
   type ParagraphFormat,
   type TextStyle,
 } from '@ai-xiutu/contracts';
+import { messageBlocks } from '@ai-xiutu/contracts/office-data';
 import { blockStyleOf } from './rich-commands';
 
 export type Sample = {
@@ -17,6 +18,16 @@ export type Sample = {
 const classify = (text: string) => /^(#{1,6}) /.exec(text)?.[1] ?? blockStyleOf(text).style;
 const blockFields = ['align', 'spacing', 'after', 'firstLine', 'indent'] as const;
 const runFields = ['font', 'size', 'color'] as const;
+
+function paragraphLines(body: string) {
+  const allowed = new Set<number>();
+  for (const block of messageBlocks(body, 256)) {
+    if (block.kind === 'code' || block.kind === 'table') continue;
+    const count = block.kind === 'list' ? block.items.length : block.text.split('\n').length;
+    for (let i = 0; i < count; i++) allowed.add(block.line + i);
+  }
+  return allowed;
+}
 
 /** Apply formatting by paragraph role. Links, revision references and text always belong to the destination. */
 export function matchSampleFormat(
@@ -28,25 +39,10 @@ export function matchSampleFormat(
 ) {
   const refs = new Map(source.paragraphs.map((p) => [p.line, p])),
     samples = new Map<string, Sample>();
-  let sourceFence = '';
+  const sourceLines = paragraphLines(sourceBody);
   sourceBody.split(/\r\n?|\n/).forEach((text, line) => {
-    const marker = /^\s*(\x60{3,}|~{3,})/.exec(text)?.[1];
-    if (marker && !sourceFence) {
-      sourceFence = marker;
-      return;
-    }
-    if (sourceFence) {
-      if (
-        marker &&
-        marker[0] === sourceFence[0] &&
-        marker.length >= sourceFence.length &&
-        text.trim() === marker
-      )
-        sourceFence = '';
-      return;
-    }
     const p = refs.get(line);
-    if (!p || !text.trim() || readOfficeBlock(text)) return;
+    if (!p || !sourceLines.has(line) || !text.trim() || readOfficeBlock(text)) return;
     const role = classify(text);
     if (samples.has(role)) return;
     const block = Object.fromEntries(
@@ -73,18 +69,21 @@ export function matchSampleFormat(
   const existing = new Map(current?.paragraphs.map((p) => [p.line, p]));
   const out: ParagraphFormat[] = [],
     touched: string[] = [];
-  const changes: { line: number; text: string; before: ParagraphFormat; after: ParagraphFormat; sample:Sample }[] =
-    [];
+  const changes: {
+    line: number;
+    text: string;
+    before: ParagraphFormat;
+    after: ParagraphFormat;
+    sample: Sample;
+  }[] = [];
   const lines = body.split(/\r\n?|\n/);
-  let fenced = false;
+  const targetLines = paragraphLines(body);
   for (const [line, text] of lines.entries()) {
-    const p = existing.get(line),
-      fence = /^\s*(?:\x60{3,}|~{3,})/.test(text);
+    const p = existing.get(line);
     const sample =
-      !fenced && !fence && text.trim() && !readOfficeBlock(text)
+      targetLines.has(line) && text.trim() && !readOfficeBlock(text)
         ? samples.get(classify(text))
         : undefined;
-    if (fence) fenced = !fenced;
     if (!sample) {
       if (p) out.push(p);
       continue;
@@ -115,7 +114,7 @@ export function matchSampleFormat(
       !sameDocumentFormat({ version: 1, paragraphs: [before] }, { version: 1, paragraphs: [next] })
     ) {
       touched.push(text.slice(0, 70));
-      changes.push({ line, text, before, after: next,sample });
+      changes.push({ line, text, before, after: next, sample });
     }
   }
   const layout = source.layout

@@ -67,11 +67,15 @@ try {
   $deck=$powerpoint.Presentations.Open((Join-Path $root '开放日参与汇报.pptx'),-1,0,0)
   $charts=@($deck.Slides | ForEach-Object { $_.Shapes | Where-Object {$_.HasChart -eq -1} })
   if($charts.Count -ne 1){throw 'Missing editable PowerPoint chart'}
+  $firstTexts=@($deck.Slides.Item(1).Shapes | Where-Object {$_.HasTextFrame -eq -1} | ForEach-Object {$_.TextFrame.TextRange.Text})
+  $detailTexts=@($deck.Slides.Item(2).Shapes | Where-Object {$_.HasTextFrame -eq -1} | ForEach-Object {$_.TextFrame.TextRange.Text})
+  if('32' -notin $firstTexts -or ($firstTexts -join '') -match 'T\d{2}:|23\.333333' -or '23.33' -notin $detailTexts -or '45' -notin $detailTexts){throw 'Presentation must show a readable aggregate and aligned editable figures'}
+  $deck.Slides.Item(2).Export((Join-Path $root 'PowerPoint分组明细.png'),'PNG',1280,720)
   $series=$charts[0].Chart.SeriesCollection(1)
   $values=@($series.Values)
   if($values.Count -ne 2 -or [Math]::Abs([double]$values[0]-70/3) -gt 0.000001 -or [double]$values[1] -ne 45){throw ('PowerPoint chart series mismatch '+($values -join ','))}
   $deck.Slides.Item(1).Export((Join-Path $root 'PowerPoint周报对照.png'),'PNG',1280,720)
-  $receipt.powerpoint=@{application=$powerpoint.Version;editableCharts=1;pages=$deck.Slides.Count;groupA=$values[0];groupB=$values[1]}
+  $receipt.powerpoint=@{application=$powerpoint.Version;editableCharts=1;editableSummary=32;detailDisplay='23.33';pages=$deck.Slides.Count;groupA=$values[0];groupB=$values[1]}
   [IO.File]::WriteAllText((Join-Path $root 'native.json'),($receipt | ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
   Write-Output 'Verified Word, editable Excel PivotTable, and editable PowerPoint chart.'
 } finally {

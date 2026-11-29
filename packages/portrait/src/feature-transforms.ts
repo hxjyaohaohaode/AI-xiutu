@@ -3,6 +3,12 @@ import { center } from './geometry.js';
 import { apertureWeight } from './contour-shaping.js';
 import type { PortraitTarget } from './types.js';
 
+export const localAffineDetails: ReadonlySet<string> = new Set([
+  'leftEyeSize',
+  'rightEyeSize',
+  'eyeLevel',
+  'lipPosition',
+]);
 export const eyeTransformIds: readonly string[] = [
   'eyeSize',
   'eyeWidth',
@@ -49,12 +55,13 @@ export function featureTransforms(
     vertical: number,
     rotation: number,
     limit: number,
+    crossOffset = 0,
   ): FaceWarpAnchorV3 | undefined => {
     const to = {
-      x: clamp(from.x + (offset * ux) / width, 0, 1),
-      y: clamp(from.y + (offset * uy) / height, 0, 1),
+      x: clamp(from.x + (offset * ux - crossOffset * uy) / width, 0, 1),
+      y: clamp(from.y + (offset * uy + crossOffset * ux) / height, 0, 1),
     };
-    if (!inside(from) || (!offset && !horizontal && !vertical && !rotation)) return;
+    if (!inside(from) || (!offset && !crossOffset && !horizontal && !vertical && !rotation)) return;
     return {
       mode: 'affine',
       from,
@@ -90,24 +97,43 @@ export function featureTransforms(
     const gap = browCenter
       ? Math.abs((browCenter.y - origin.y) * height * ux - (browCenter.x - origin.x) * width * uy)
       : w;
-    const size = value('eyeSize');
-    const shapeUse = Math.hypot(value('faceSlim'), value('faceNarrow'), value('vFace'), value('faceSmall'));
-    const shared = sceneAware ? 1 / Math.max(1, 0.87 +
-      Math.max(0, size) * 0.18 + shapeUse * 0.3 +
-      Math.max(Math.abs(value('irisScale')), Math.abs(value('pupilSize'))) * 0.19) : 1;
+    const size = sceneAware
+      ? clamp(value('eyeSize') + (value(side < 0 ? 'leftEyeSize' : 'rightEyeSize') ?? 0), -1, 1)
+      : value('eyeSize');
+    const shapeUse = Math.hypot(
+      value('faceSlim'),
+      value('faceNarrow'),
+      value('vFace'),
+      value('faceSmall'),
+    );
+    const shared = sceneAware
+      ? 1 /
+        Math.max(
+          1,
+          0.87 +
+            Math.max(0, size) * 0.18 +
+            shapeUse * 0.3 +
+            Math.max(Math.abs(value('irisScale')), Math.abs(value('pupilSize'))) * 0.19,
+        )
+      : 1;
     const eyeMove = build(
       origin,
       w,
       h,
       side * w * value('eyeSpacing') * (coordinated ? 0.06 * aperture : 0.11),
       coordinated
-        ? 0.079 * aperture * Math.tanh((size * 0.068 + value('eyeWidth') * 0.069) * shared / 0.079)
+        ? 0.079 *
+            aperture *
+            Math.tanh(((size * 0.068 + value('eyeWidth') * 0.069) * shared) / 0.079)
         : size * 0.145 + value('eyeWidth') * 0.15,
       coordinated
-        ? 0.098 * aperture * Math.tanh((size * 0.084 + value('eyeHeight') * 0.094) * shared / 0.098)
+        ? 0.098 *
+            aperture *
+            Math.tanh(((size * 0.084 + value('eyeHeight') * 0.094) * shared) / 0.098)
         : size * 0.195 + value('eyeHeight') * 0.24,
       -side * value('eyeRotate') * down * (coordinated ? 5 * aperture : 11),
       Math.max(h * 1.05, gap * 0.86),
+      sceneAware ? -down * w * 0.085 * aperture * (value('eyeLevel') ?? 0) : 0,
     );
     if (eyeMove) result.push(eyeMove);
   }
@@ -115,8 +141,10 @@ export function featureTransforms(
     h = extent(lips, -uy, ux);
   if (visibility?.mouth !== false && lips.every(inside) && w >= 7 && h >= 2) {
     const size = value('lipSize');
+    const mouth = center(lips),
+      down = Math.sign((mouth.y - left.y) * height * ux - (mouth.x - left.x) * width * uy);
     const lipMove = build(
-      center(lips),
+      mouth,
       w,
       h,
       0,
@@ -126,6 +154,7 @@ export function featureTransforms(
       coordinated ? 0 : size * 0.18,
       0,
       Math.max(h * 1.15, w * 0.39),
+      sceneAware ? -down * w * 0.085 * (value('lipPosition') ?? 0) : 0,
     );
     if (lipMove) result.push(lipMove);
   }

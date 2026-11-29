@@ -83,8 +83,40 @@ try {
         undefined,
         { timeout: 90_000 },
       );
-      await tool.click();
       const slider = panel.locator('.parameter-shelf-current input[type="range"]');
+      const leftEye = panel.locator('[data-control-id="leftEyeSize"]');
+      const rightEye = panel.locator('[data-control-id="rightEyeSize"]');
+      await leftEye.click();
+      const leftBefore = Number(await slider.inputValue());
+      await slider.focus();
+      await slider.press('ArrowRight');
+      await page.waitForFunction(
+        (old) =>
+          Number(
+            document.querySelector(
+              '.portrait-controls-v3 .parameter-shelf-current input[type=range]',
+            )?.value,
+          ) > old,
+        leftBefore,
+      );
+      const leftEdited = Number(await slider.inputValue());
+      await rightEye.click();
+      assert.equal(Number(await slider.inputValue()), 0);
+      await leftEye.click();
+      assert.equal(Number(await slider.inputValue()), leftEdited);
+      await slider.focus();
+      await slider.press('ArrowLeft');
+      await page.waitForFunction(
+        (old) =>
+          Number(
+            document.querySelector(
+              '.portrait-controls-v3 .parameter-shelf-current input[type=range]',
+            )?.value,
+          ) === old,
+        leftBefore,
+      );
+      result.independentEyes = true;
+      await tool.click();
       await slider.scrollIntoViewIfNeeded();
       await slider.waitFor();
       const box = await slider.boundingBox();
@@ -160,7 +192,8 @@ try {
       result.overflow = extents.scroll - extents.client;
       await page.screenshot({ path: resolve(out, name + '-portrait.png') });
       const cropTool = page.locator('[data-dock-tool="crop"]');
-      if (!(await cropTool.isVisible())) await page.getByRole('button', { name: '返回编辑工具' }).click();
+      if (!(await cropTool.isVisible()))
+        await page.getByRole('button', { name: '返回编辑工具' }).click();
       await cropTool.click();
       await page.locator('.crop-geometry-controls [data-segment-value="transform"]').click();
       await page
