@@ -24,7 +24,7 @@ export const documentDto = (d: Record<string, any>) => ({
 
 export const isOfficeProse = (body: string) =>
   !isPresentationBody(body) &&
-  !/^(?:> Formulas v1 [^\n]*\n\n)?(?:> [^\n]*\n> SHA-256 [a-f0-9]{64}\n(?:> [^\n]*\n)?\n)?`{3,}sheet-tsv\n/.test(
+  !/^(?:> Formulas v1 [^\n]*\n\n)?(?:> Sheet view v1 [^\n]*\n\n)?(?:> [^\n]*\n> SHA-256 [a-f0-9]{64}\n(?:> [^\n]*\n)?\n)?`{3,}sheet-tsv\n/.test(
     body,
   );
 
@@ -39,7 +39,7 @@ export function copyOfficeDocument(
   function source(ref: OfficeChartSnapshot['source']) {
     if (!ref) return undefined;
     const copy = documents.get(ref.documentId);
-    return copy?.version === ref.version ? { documentId: copy.id, version: 1 } : undefined;
+    return copy?.version === ref.version ? { documentId: copy.id, version: 1, ...(ref.mode ? { mode: ref.mode } : {}) } : undefined;
   }
   function copiedMedia(ids: Map<string, string>, id: string) {
     const copied = ids.get(id);

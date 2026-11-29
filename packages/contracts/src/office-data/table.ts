@@ -12,6 +12,7 @@ export function delimited(
   text: string,
   delimiter: string,
   textCells?: Set<number>,
+  clipboard = false,
 ): string[][] | null {
   const rows: string[][] = [];
   let ordinal = 0;
@@ -41,17 +42,19 @@ export function delimited(
       row.push(field);
       if (closed) textCells?.add(ordinal);
       ordinal++;
-      if (row.length > 1 || row[0] !== '') rows.push(row);
+      if (row.length > 1 || row[0] !== '' || (clipboard && char !== undefined)) rows.push(row);
       row = [];
       field = '';
       closed = false;
     } else if (closed) return null;
     else if (char === '"' && field === '') quoted = true;
-    else if (char === '"') return null;
+    else if (char === '"' && !clipboard) return null;
     else field += char;
   }
   const headers = rows[0];
   const width = headers?.length ?? 0;
+  if (clipboard) return width > 0 && width <= 256 && rows.length <= 1000 &&
+    rows.every(values => values.length === width) ? rows : null;
   return rows.length >= 2 &&
     width >= 2 &&
     width <= 256 &&

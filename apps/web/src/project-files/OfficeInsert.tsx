@@ -4,6 +4,7 @@ import type { OfficeBlock } from '@ai-xiutu/contracts';
 import { t, useLocale } from '../i18n';
 import { api, errorMessage } from '../lib/api';
 import type { Asset, ProjectDocument } from '../lib/types';
+import { OfficeImageImport } from './OfficeImageImport';
 import type { CaptureProjectCover } from './cover';
 import { officeDataTable, type DataTable } from '@ai-xiutu/contracts/office-data';
 
@@ -253,6 +254,9 @@ export function OfficeInsert({
               ))}
             </select>
           )}
+          {kind === 'image' && <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
+            setAssets(old => [asset, ...old.filter(a => a.id !== asset.id)]); setSelected(asset.id);
+          }}/>}
           {kind === 'audio' && (
             <label className="office-upload">
               {t('上传音频')}

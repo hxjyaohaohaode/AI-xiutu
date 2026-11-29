@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 import {
-  documentFormatSchema,
+  documentFormatSchema, documentFonts, documentSizes, documentColors, documentGaps, documentLineSpacing, type ParagraphFormat, type TextStyle,
   writeOfficeBlock,
   writePresentation,
   type DocumentFormat,
@@ -129,7 +129,7 @@ const xmlText = (s: string) =>
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, '&');
 
-type Run = { text: string; bold?: true; italic?: true; underline?: true; strike?: true };
+type Run = { text: string } & TextStyle;
 
 function docxRuns(paragraphXml: string): Run[] {
   const runs: Run[] = [];
@@ -141,8 +141,14 @@ function docxRuns(paragraphXml: string): Run[] {
     for (const piece of xml.matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\s*\/>/g))
       text += piece[0].startsWith('<w:tab') ? '\t' : piece[0].startsWith('<w:br') ? ' ' : xmlText(piece[1] ?? '');
     if (!text) continue;
+    const fonts = /<w:rFonts\b[^>]*>/.exec(props)?.[0] ?? '';
+    const fontNames = [/\bw:eastAsia="([^"]+)"/.exec(fonts)?.[1], /\bw:ascii="([^"]+)"/.exec(fonts)?.[1]];
+    const font = fontNames.map(name => documentFonts.find(f=>f===name)).find(Boolean);
+    const size = documentSizes.find(n=>n === Number(/<w:sz\b[^>]*\bw:val="(\d+)"/.exec(props)?.[1])/2);
+    const ink = /<w:color\b[^>]*\bw:val="([a-f0-9]{6})"/i.exec(props)?.[1]?.toUpperCase();
+    const color = documentColors.find(c=>c==='#'+ink);
     runs.push({
-      text,
+      text, ...(font ? {font} : {}), ...(size ? {size} : {}), ...(color ? {color} : {}),
       ...(on('b') ? { bold: true as const } : {}),
       ...(on('i') ? { italic: true as const } : {}),
       ...(/<w:u w:val="(?!none)/.test(props) ? { underline: true as const } : {}),
@@ -259,7 +265,7 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
   const notes: string[] = [];
   if (images) notes.push(`文档中有 ${images} 张图片未导入，可另存后作为项目图片插入。`);
   let ordered = 0;
-  const pushParagraph = (prefix: string, runs: Run[]) => {
+  const pushParagraph = (prefix: string, runs: Run[], properties: Partial<Omit<ParagraphFormat,'line'|'runs'>>)  => {
     const line = lines.length;
     let cursor = prefix.length;
     const formatted: DocumentFormat['paragraphs'][number]['runs'] = [];
@@ -267,11 +273,12 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
       const from = cursor,
         to = cursor + run.text.length;
       cursor = to;
-      const style = { ...(run.bold ? { bold: true as const } : {}), ...(run.italic ? { italic: true as const } : {}), ...(run.underline ? { underline: true as const } : {}), ...(run.strike ? { strike: true as const } : {}) };
+      const { text: _text, ...style } = run;
       if (Object.keys(style).length && to > from) formatted.push({ from, to, ...style });
     }
     lines.push(prefix + runs.map((r) => r.text).join(''));
-    if (formatted.length && paragraphs.length < 2000) paragraphs.push({ line, runs: formatted.slice(0, 200) });
+    if ((formatted.length || Object.keys(properties).length) && paragraphs.length < 2000)
+      paragraphs.push({ line, ...properties, runs: formatted.slice(0, 200) });
   };
   for (const block of body.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g)) {
     const chunk = block[0];
@@ -298,28 +305,41 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
       ordered = 0;
       continue;
     }
+    const props = /<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/.exec(chunk)?.[0] ?? '';
+    const ind = /<w:ind\b[^>]*>/.exec(props)?.[0] ?? '';
+    const hanging = /\bw:hanging="(-?\d+)"/.exec(ind)?.[1];
+    const indent = /\bw:firstLine="(-?\d+)"/.exec(ind)?.[1];
+    const points = hanging != null ? -Number(hanging) / 20 : indent != null ? Number(indent) / 20 : undefined;
+    const firstLine = points !== undefined && Math.abs(points) <= 144 ? points : undefined;
+    const gap = /<w:spacing\b[^>]*>/.exec(props)?.[0] ?? '';
+    const after = documentGaps.find(n=>n===Number(/\bw:after="(\d+)"/.exec(gap)?.[1])/20);
+    const spacing = /\bw:lineRule="(?:exact|atLeast)"/.test(gap)?undefined:documentLineSpacing.find(n=>n===Number(/\bw:line="(\d+)"/.exec(gap)?.[1])/240);
+    const alignment = /<w:jc\b[^>]*\bw:val="(left|right|center|both)"/.exec(props)?.[1];
+    const align:ParagraphFormat['align'] = alignment === 'both'?'justify':alignment as 'left'|'right'|'center'|undefined;
+    const properties = { ...(firstLine===undefined?{}:{firstLine}), ...(after===undefined?{}:{after}), ...(spacing?{spacing}:{}), ...(align?{align}:{}) };
     const runs = docxRuns(chunk);
     const level = headingLevel(chunk, styles);
     const list = /<w:numPr>/.test(chunk);
     const isNumbered = list && numbered.get(/<w:numId w:val="(\d+)"/.exec(chunk)?.[1] ?? '') === true;
     if (!runs.length) {
-      lines.push('');
+      pushParagraph('', [], properties);
       if (refs?.length) drawings!.set(lines.length - 1, refs);
       ordered = 0;
       continue;
     }
-    if (level) pushParagraph('#'.repeat(level) + ' ', runs);
-    else if (list) pushParagraph(isNumbered ? `${++ordered}. ` : '- ', runs);
+    if (level) pushParagraph('#'.repeat(level) + ' ', runs, properties);
+    else if (list) pushParagraph(isNumbered ? `${++ordered}. ` : '- ', runs, properties);
     else {
       ordered = 0;
-      pushParagraph('', runs);
+      pushParagraph('', runs, properties);
     }
     if (refs?.length) drawings!.set(lines.length - 1, refs);
   }
   while (lines.length && lines.at(-1) === '') lines.pop();
   const text = lines.join('\n');
   if (text.length > LIMITS.textChars) throw new Error('Word 文档超过 100000 字符，请拆分后导入。');
-  const formatting = paragraphs.length ? { version: 1 as const, paragraphs } : null;
+  const kept = paragraphs.filter(paragraph => paragraph.line < lines.length);
+  const formatting = kept.length ? { version: 1 as const, paragraphs: kept } : null;
   return {
     title: baseName(name),
     body: text,

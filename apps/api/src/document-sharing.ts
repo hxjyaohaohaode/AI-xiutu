@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { isPresentationBody, readOfficeBlock, readPresentation } from '@ai-xiutu/contracts';
+import { audiencePresentation, writePresentation, isPresentationBody, readOfficeBlock, readPresentation } from '@ai-xiutu/contracts';
 import { transaction, audit, emit, lockAssetStorageKeys, type Database } from '@ai-xiutu/db';
 import {
   HttpError,
@@ -53,6 +53,14 @@ const linkDto = (row: Record<string, any>) => ({
 });
 
 /** Asset IDs that the current document body actually embeds. */
+function audienceBody(body: string) {
+  if (!isPresentationBody(body)) return body;
+  const deck = readPresentation(body);
+  const result = deck && writePresentation(audiencePresentation(deck));
+  if (!result) throw new HttpError(409, 'DOCUMENT_FORMAT_INVALID', '演示内容无法读取');
+  return result;
+}
+
 export function referencedAssetIds(body: string): Set<string> {
   const ids = new Set<string>();
   if (isPresentationBody(body)) {
@@ -221,7 +229,7 @@ export function registerDocumentSharing(app: FastifyInstance, db: Database, stor
     return {
       document: {
         title: row.title,
-        body: row.body,
+        body: audienceBody(row.body),
         ...(row.formatting ? { formatting: row.formatting } : {}),
         version: row.version,
         updatedAt: row.updated_at,
@@ -236,7 +244,7 @@ export function registerDocumentSharing(app: FastifyInstance, db: Database, stor
     await rateLimit(db, `shared-document-asset-ip:${hash(req.ip)}`, 600, 60);
     const row = await liveLink(db, p.token);
     // Only images the current document version embeds, from the link's own project.
-    if (!referencedAssetIds(row.body).has(p.assetId))
+    if (!referencedAssetIds(audienceBody(row.body)).has(p.assetId))
       throw new HttpError(404, 'ASSET_NOT_FOUND', '资源不存在');
     const asset = (
       await db.query('SELECT * FROM assets WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL', [

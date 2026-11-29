@@ -20,6 +20,7 @@ export const documentFonts = [
   'Calibri',
   'Cambria',
   'Consolas',
+  'FZKai-Z03S',
 ] as const;
 /**
  * CSS fallback chain per family class, so a face missing on the reader's device
@@ -36,6 +37,7 @@ const fontClass: Record<string, string> = {
   'Times New Roman': serif,
   Cambria: serif,
   KaiTi: '"Kaiti SC", STKaiti, KaiTi, ' + serif,
+  'FZKai-Z03S': '"Kaiti SC", STKaiti, KaiTi, ' + serif,
   FangSong: 'STFangsong, FangSong, ' + serif,
   'Courier New': mono,
   Consolas: mono,
@@ -44,8 +46,8 @@ export function documentFontCss(font: string): string {
   const safe = (documentFonts as readonly string[]).includes(font) ? font : 'Aptos';
   return `"${safe}", ${fontClass[safe] ?? sans}`;
 }
-export const documentSizes = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48] as const;
-export const documentGaps = [0, 6, 12, 18] as const;
+export const documentSizes = [8.5, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 24.5, 28, 32, 36, 48] as const;
+export const documentGaps = [0, 6, 7, 12, 18] as const;
 export const documentAlignments = ['left', 'center', 'right', 'justify'] as const;
 /** Text colors: an accessible fixed palette (contrast ≥ 4.5:1 on white). */
 export const documentColors = [
@@ -102,7 +104,7 @@ export function documentLinkTarget(href: string): DocumentLinkTarget | null {
   }
   return { kind: 'external', href };
 }
-export const officeSizes = [10, 11.5, 12, 14, 16, 18] as const;
+export const officeSizes = [10, 11, 11.5, 12, 14, 16, 18] as const;
 export const officeSpacing = [1, 1.15, 1.5, 2] as const;
 export const documentWatermarkOpacities = [12, 18, 24, 32] as const;
 export const documentWatermarkSchema = z.object({
@@ -190,7 +192,6 @@ const style = z
     font: z.enum(documentFonts).optional(),
     size: z
       .number()
-      .int()
       .refine((n) => documentSizes.some((s) => s === n))
       .optional(),
   })
@@ -206,6 +207,7 @@ const paragraph = z
       .int()
       .refine((n) => documentGaps.some((s) => s === n))
       .optional(),
+    firstLine: z.number().min(-144).max(144).optional(),
     indent: z
       .number()
       .int()
@@ -232,7 +234,7 @@ export const documentFormatSchema = z
       totalRuns += p.runs.length;
       if (
         p.line <= lastLine ||
-        (!p.anchor && !p.align && p.after === undefined && !p.indent && !p.spacing && !p.runs.length)
+        (!p.anchor && !p.align && p.after === undefined && !p.indent && p.firstLine === undefined && !p.spacing && !p.runs.length)
       ) {
         ctx.addIssue({ code: 'custom', message: 'Invalid paragraph format' });
         return;
@@ -340,7 +342,7 @@ export function sameDocumentFormat(a?: DocumentFormat | null, b?: DocumentFormat
         p.anchor === other.anchor &&
         p.align === other.align &&
         p.after === other.after &&
-        p.indent === other.indent &&
+        p.indent === other.indent && p.firstLine === other.firstLine &&
         p.spacing === other.spacing &&
         p.runs.length === other.runs.length &&
         p.runs.every((r, j) => {

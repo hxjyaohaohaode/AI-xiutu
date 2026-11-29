@@ -255,6 +255,7 @@ export interface LiveAssistantProps {
   onAssistantPreferences?: () => void;
   onPreparePersonalAI?: () => void;
   voiceEntry?: number;
+  teamCallActive?: boolean;
   onPreview: (recipe: EditorRecipe) => void;
   previewActive?: boolean;
   onConfirmPreview?: () => void;
@@ -390,12 +391,6 @@ export function LiveAssistant(props: LiveAssistantProps) {
     setVoiceExpanded(true);
   }, []);
   const lastVoiceEntry = useRef(0);
-  useEffect(() => {
-    if (props.visible && (props.voiceEntry ?? 0) > lastVoiceEntry.current) {
-      lastVoiceEntry.current = props.voiceEntry!;
-      showVoice();
-    }
-  }, [props.visible, props.voiceEntry, showVoice]);
   const composerInput = useRef<HTMLTextAreaElement>(null);
   const conversationBody = useRef<HTMLDivElement>(null);
   const followingConversation = useRef(true);
@@ -688,7 +683,7 @@ export function LiveAssistant(props: LiveAssistantProps) {
     if (voiceOptions.length && !voiceOptions.includes(voice)) setVoice(voiceOptions[0]!);
   }, [voiceId, voiceOptions.join(','), voice]);
   const inCall = callState !== 'idle';
-  const voiceVisible = voiceExpanded && mode === 'voice' && isLoggedIn && props.visible !== false && !overlay;
+  const voiceVisible = voiceExpanded && isLoggedIn && props.visible !== false && !overlay;
   useLayoutEffect(() => {
     if (!voiceVisible || !voiceWorkspace.current) return;
     const element = voiceWorkspace.current;
@@ -943,6 +938,13 @@ export function LiveAssistant(props: LiveAssistantProps) {
       if (assistantDrafts.size > 20) assistantDrafts.delete(assistantDrafts.keys().next().value!);
     };
   }, [actorId, project?.id, isLoggedIn]);
+  useEffect(() => {
+    // Apply the explicit call intent after the implicit personal project and its draft have loaded.
+    if (props.visible && isLoggedIn && project && (props.voiceEntry ?? 0) > lastVoiceEntry.current) {
+      lastVoiceEntry.current = props.voiceEntry!;
+      showVoice();
+    }
+  }, [props.visible, props.voiceEntry, isLoggedIn, project?.id, showVoice]);
   useEffect(() => {
     if (!pendingSubmission || pendingSubmission.projectId !== project?.id) return;
     if (!pendingSubmission.turnId) setPrompt((old) => old || pendingSubmission.prompt);
@@ -1433,6 +1435,7 @@ export function LiveAssistant(props: LiveAssistantProps) {
     }
   }
   async function startVoice(recovery?: VoiceSubmission, withPreview = shareVoiceImage) {
+    if (props.teamCallActive) return;
     if (
       !isLoggedIn ||
       !actorId ||
@@ -2406,7 +2409,7 @@ export function LiveAssistant(props: LiveAssistantProps) {
     creative.mode
   ];
   const researchTurnId = activeTurn?.id ?? researchGraph?.turnId ?? parentTurnId;
-  const canStartVoice = !inCall && !busy && !submissionBlocked && voiceSubmissionReady &&
+  const canStartVoice = !props.teamCallActive && !inCall && !busy && !submissionBlocked && voiceSubmissionReady &&
     !pendingVoiceSubmission && !pendingTeamVoiceSubmission && catalog?.voiceReady &&
     !!project && voiceBackendOk && voiceSettingsValid && !!selectedVoice && (!grant || (!nativeMode && !translating));
   const voiceMessages = messages.filter((message) => message.voiceSession === voiceEpoch.current);
@@ -3378,7 +3381,7 @@ export function LiveAssistant(props: LiveAssistantProps) {
               if (value === 'voice') {
                 setOverlay(null);
                 showVoice();
-              }
+              } else setVoiceExpanded(false);
             }}
             disabled={inCall}
             options={[

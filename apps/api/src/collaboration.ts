@@ -6,6 +6,7 @@ import { transaction, emit, type Database, type Queryable } from '@ai-xiutu/db';
 import { documentDto, validateDocumentContent } from './document-content.js';
 import { registerLiveDocuments } from './live-documents.js';
 import { registerOfficeAudio } from './office-audio.js';
+import { registerDocumentCollections } from './document-collections.js';
 import {
   HttpError,
   hash,
@@ -63,6 +64,7 @@ async function checkAssignee(
 export function registerCollaboration(app: FastifyInstance, db: Database): void {
   registerLiveDocuments(app, db);
   registerOfficeAudio(app, db);
+  registerDocumentCollections(app, db);
   app.get('/v1/projects/:id/comments', async (req) => {
     const user = requireUser(req);
     const p = z.object({ id }).parse(req.params);

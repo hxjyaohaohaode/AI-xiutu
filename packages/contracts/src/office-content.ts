@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { documentFonts, officeCharts } from './document-format.js';
 
 export const slideSize = { width: 1600, height: 900 } as const;
+export const canvasFormats = { wide: [16, 9], classic: [4, 3], square: [1, 1], portrait: [4, 5], story: [9, 16] } as const;
+export type CanvasFormat = keyof typeof canvasFormats;
+export function canvasFrame(format: CanvasFormat = 'wide') {
+  const [w, h] = canvasFormats[format];
+  return { width: slideSize.width, height: Math.round(slideSize.width * h / w), ratio: w / h };
+}
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const elementId = z.uuid();
 const documentSource = z.object({ documentId: elementId, version: z.number().int().positive() }).strict();
@@ -94,7 +100,7 @@ export const officeChartSnapshotSchema = z
       .min(1)
       .max(256),
     textCells: z.array(z.number().int().min(0).max(4111)).max(4096).optional(),
-    source: documentSource.optional(),
+    source: documentSource.extend({ mode: z.enum(['follow', 'pinned']).optional() }).optional(),
   })
   .strict()
   .refine(
@@ -105,6 +111,23 @@ export const officeChartSnapshotSchema = z
       ),
     { message: 'The chart has inconsistent rows' },
   );
+const signed = z.number().int().min(-100).max(100).optional();
+const toneValue = z.number().min(0).max(1);
+const placedCurve = z.array(z.tuple([toneValue,toneValue])).min(2).max(16).refine(points =>
+  points[0]?.[0] === 0 && points.at(-1)?.[0] === 1 && points.every((p,i)=>!i || p[0] > points[i-1]![0]));
+export const placedPhotoEditSchema = z.object({
+  version: z.literal(1), exposure: z.number().min(-5).max(5).optional(), brightness: signed,
+  contrast: signed, highlights: signed, shadows: signed, whites: signed, blacks: signed,
+  saturation: signed, vibrance: signed, temperature: signed, tint: signed,
+  sharpness: z.number().int().min(0).max(100).optional(), soften: z.number().int().min(0).max(100).optional(),
+  rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+  flipX: z.boolean().optional(), flipY: z.boolean().optional(),
+  curves: z.object({rgb:placedCurve.optional(),red:placedCurve.optional(),green:placedCurve.optional(),blue:placedCurve.optional()}).strict().optional(),
+  crop: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1),
+    width: z.number().min(.02).max(1), height: z.number().min(.02).max(1) }).strict()
+    .refine(c => c.x + c.width <= 1.0000001 && c.y + c.height <= 1.0000001).optional(),
+}).strict();
+export type PlacedPhotoEdit = z.infer<typeof placedPhotoEditSchema>;
 const slideElement = z.discriminatedUnion('kind', [
   box
     .extend({
@@ -118,12 +141,17 @@ const slideElement = z.discriminatedUnion('kind', [
     })
     .strict(),
   box.extend({ kind: z.literal('shape'), shape: z.enum(['rectangle', 'ellipse']), color }).strict(),
-  box.extend({ kind: z.literal('image'), assetId: elementId, alt: z.string().max(250) }).strict(),
+  box.extend({ kind: z.literal('image'), assetId: elementId, alt: z.string().max(250), edit: placedPhotoEditSchema.optional() }).strict(),
   box.extend({ kind: z.literal('chart'), chart: officeChartSnapshotSchema }).strict(),
 ]);
 export const presentationSchema = z
   .object({
     version: z.literal(1),
+    canvas: z.enum(['wide', 'classic', 'square', 'portrait', 'story']).optional(),
+    site: z.object({
+      layout: z.enum(['article', 'cards', 'split']), accent: color, background: color,
+      width: z.number().int().min(480).max(1600), font: z.enum(documentFonts), navigation: z.boolean(),
+    }).strict().optional(),
     source: documentSource.optional(),
     slides: z
       .array(
@@ -132,6 +160,13 @@ export const presentationSchema = z
             id: elementId,
             name: z.string().max(120),
             background: color,
+            action: z.object({ label: z.string().trim().min(1).max(80), href: z.string().max(2048).refine(s=>{
+              if (/^#slide-[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(s)) return true;
+              try { const url=new URL(s); return (url.protocol==='https:' || url.protocol==='http:') && !!url.hostname && !url.username && !url.password; }
+              catch { return false; }
+            }) }).strict().optional(),
+            notes: z.string().max(4000).optional(),
+            hidden: z.boolean().optional(),
             elements: z.array(slideElement).max(64),
           })
           .strict(),
@@ -141,6 +176,7 @@ export const presentationSchema = z
   })
   .strict()
   .superRefine((deck, ctx) => {
+    if (deck.slides.every(slide => slide.hidden)) ctx.addIssue({ code: 'custom', message: 'A presentation needs a visible slide' });
     const ids = new Set<string>();
     for (const slide of deck.slides) {
       if (ids.has(slide.id)) {
@@ -165,6 +201,10 @@ export type PresentationDoc = z.infer<typeof presentationSchema>;
 export type PresentationSlide = PresentationDoc['slides'][number];
 export type SlideElement = PresentationSlide['elements'][number];
 export type OfficeChartSnapshot = z.infer<typeof officeChartSnapshotSchema>;
+
+export function audiencePresentation(deck: PresentationDoc): PresentationDoc {
+  return { ...deck, slides: deck.slides.filter(slide => !slide.hidden).map(({ notes, ...slide }) => slide) };
+}
 
 const officeBlockSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('note'), text: z.string().trim().min(1).max(2500) }).strict(),

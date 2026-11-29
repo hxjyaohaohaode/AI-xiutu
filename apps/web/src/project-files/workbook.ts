@@ -5,6 +5,11 @@ import { calculatedTable, calculateSheet, columnName } from '@ai-xiutu/contracts
 
 const office = 'http://schemas.openxmlformats.org/officeDocument/2006';
 const drawing = 'http://schemas.openxmlformats.org/drawingml/2006';
+// Excel stores these functions with the future-function namespace in worksheet XML.
+function excelFormula(formula: string) {
+  return formula.replace(/"(?:[^"]|"")*"|(?:_xlfn\.)?\b(?:XLOOKUP|IFS|IFNA|MAXIFS|MINIFS|TEXTJOIN)\b(?=\s*\()/gi,
+    token => token.startsWith('"') ? token : '_xlfn.' + token.replace(/^_xlfn\./i,'').toUpperCase());
+}
 const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const declaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const mime = 'application/vnd.openxmlformats-officedocument.';
@@ -98,7 +103,7 @@ export function workbook(tables: DataTable[], chart: DocumentLayout['chart'] = '
                 const cache = typeof result === 'boolean' ? Number(result) : result && typeof result === 'object'
                   ? (result.error === '#CYCLE!' || result.error === '#LIMIT!' ? '#REF!' : result.error)
                   : result ?? 0;
-                return `<c r="${location}" t="${type}"><f>${xml(calculation.formula.slice(1))}</f><v>${xml(String(cache))}</v></c>`;
+                return `<c r="${location}" t="${type}"><f>${xml(excelFormula(calculation.formula.slice(1)))}</f><v>${xml(String(cache))}</v></c>`;
               }
               if (value)
                 return `<c r="${location}" s="${value.percent ? 2 : 0}"><v>${value.value}</v></c>`;

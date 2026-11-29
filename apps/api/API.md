@@ -167,6 +167,25 @@ An editable presentation can optionally store `source: {documentId, version}` in
 
 An authorized full project copy gives documents, images and project audio their own destination IDs. References to a source document's current revision point to the new copy at V1. Older chart snapshots keep their recorded values and older document references retain their title and version as a note.
 
+### Private drafts and document collections
+
+`PUT /v1/me/draft-project` opens the actor's private draft folder, using the same folder on subsequent requests. A project collection stores the identity of an existing document. `GET /v1/projects/:id/document-collections` lists references the caller can read at both ends. Editors can collect or remove one using `PUT` or `DELETE /v1/projects/:id/document-collections/:documentId`. Opening a collected document still checks the source project, and subsequent edits save to that document using its expected version.
+
+### Direct calls and project review audio
+
+| Request | Result |
+| --- | --- |
+| `POST /v1/spaces/:id/calls` | Creates a team call with `memberIds` and an `idempotencyKey`. Select one to five teammates. An optional `linkedProjectId` must identify a live project in this team. All parties open it with their own project permissions. Only the caller is initially accepted. |
+| `GET /v1/me/team-calls` | Lists the actor's pending and accepted open calls. `?history=true` includes accessible calls created within the last 30 days, up to 60 records. |
+| `POST /v1/team-calls/:id/respond` | Accept or decline an invitation using `state`. Acceptance precedes the separate audio connection. |
+| `POST /v1/team-calls/:id/members`, `DELETE /v1/team-calls/:id/members/:userId` | The initiator can invite team members with `memberIds` or remove one. The limit includes pending seats. |
+| `DELETE /v1/team-calls/:id` | The initiator ends the room for everyone. Disconnecting an individual audio client leaves the room available until ended or expired. |
+| `POST /v1/team-calls/:id/voice/join` | Returns a short-lived, single-use WebSocket ticket bound to the actor, session, route kind and room. Existing project image reviews use `/v1/artworks/:id/team-voice/join`. |
+| `POST` or `DELETE /v1/team-calls/:id/voice/agent` | Admit or close the shared AI. Current membership, editor permissions, model availability and team quota are enforced. Each speaker opts into each invitation. A direct call shares no project files, personal memory or artwork preview. |
+| `GET /v1/me/voice-receipts/:key` | The paying actor can reconcile a call through its actor-bound receipt with `teamCallId` or `teamArtworkId`. An ambiguous paid dispatch stays pending reconciliation. |
+
+The initial room lifetime is eight hours. Human-to-human audio is independent of AI availability. Presence and participant audio are live-only. Losing team membership withdraws the invitation, including after joining the team again. A call can have six people and one AI. The native browser control starts in listen-only mode and requests microphone access when the user enables it.
+
 ## Sharing
 
 - `GET /v1/spaces/:id/sharing-policy` -> `{policy:{allowReference,allowCopy,maxActiveGrants,maxCopyAssets,allowDocumentLinks?}}`. `allowDocumentLinks` (absent = false, schema v33) enables read-only document links for the space.

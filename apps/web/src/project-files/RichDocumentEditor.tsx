@@ -90,7 +90,7 @@ export type RichDocumentContent = { body: string; formatting?: DocumentFormat | 
 export type DocumentLinkSource = { id: string; title: string } & Partial<RichDocumentContent>;
 export type HeadingArrival = { address: string; request: number };
 type Content = RichDocumentContent;
-type Props = Content & { readOnly: boolean; onChange: (next: Content) => boolean;
+type Props = Content & { readOnly: boolean; focusOnCreate?: boolean; onChange: (next: Content) => boolean;
   onInsertReady?: (insert: ((block: OfficeBlock) => boolean) | null) => void;
   onReference?: (id: string, version: number) => void;
   /** Only project documents already visible through the scoped API. */
@@ -153,6 +153,7 @@ export function RichDocumentEditor(props: Props) {
   latest.current = props;
   const last = useRef<Content>(props);
   const [, redraw] = useState(0);
+  const [indentUnit,setIndentUnit] = useState<'pt'|'cm'>('pt');
   const [pasteError, setPasteError] = useState('');
   const [panel, setPanelState] = useState<Panel>(null);
   const [panelAt, setPanelAt] = useState({ left: 0, top: 0 });
@@ -357,6 +358,7 @@ export function RichDocumentEditor(props: Props) {
       );
     }
     view.current = v;
+    if (latest.current.focusOnCreate && !latest.current.readOnly) v.focus();
     latest.current.onInsertReady?.(block => insertOfficeAtParagraph(v, block));
     latest.current.live?.onAttach(v);
     last.current = latest.current;
@@ -485,7 +487,7 @@ export function RichDocumentEditor(props: Props) {
   function script(value: 'super' | 'sub') {
     run(toggleMark(documentSchema.marks.script!, { value }, { removeWhenPresent: false }));
   }
-  function paragraph(name: 'align' | 'spacing' | 'after', value: string) {
+  function paragraph(name: 'align' | 'spacing' | 'after' | 'firstLine', value: string) {
     if (!v || props.readOnly) return;
     const { from, to, $from, empty } = v.state.selection,
       tr = v.state.tr;
@@ -493,7 +495,7 @@ export function RichDocumentEditor(props: Props) {
       const node = tr.doc.nodeAt(pos)!;
       tr.setNodeMarkup(pos, undefined, {
         ...node.attrs,
-        [name]: value === '' ? null : name === 'spacing' || name === 'after' ? Number(value) : value,
+        [name]: value === '' ? null : name === 'align' ? value : Number(value),
       });
     };
     if (empty) update($from.before());
@@ -735,6 +737,16 @@ export function RichDocumentEditor(props: Props) {
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
+            <label>{t(indentUnit === 'pt' ? '首行缩进（磅）' : '首行缩进（厘米）')}<input type="number" key={String(parent?.attrs.firstLine) + indentUnit}
+              min={indentUnit === 'pt' ? -144 : -5.08} max={indentUnit === 'pt' ? 144 : 5.08} step="any"
+              defaultValue={parent?.attrs.firstLine == null ? '' : indentUnit === 'pt' ? parent.attrs.firstLine : Number((parent.attrs.firstLine * 2.54 / 72).toFixed(4))}
+              onBlur={event => { if (!event.target.validity.valid) return;
+                if (event.target.value === '') paragraph('firstLine','');
+                else { const pts = event.target.valueAsNumber * (indentUnit === 'cm' ? 72 / 2.54 : 1);
+                  if (Number.isFinite(pts)) paragraph('firstLine',String(Math.round(pts * 20) / 20)); }
+              }}/></label>
+            <select aria-label={t('缩进单位')} value={indentUnit} onChange={e=>setIndentUnit(e.target.value as 'pt'|'cm')}>
+              <option value="pt">pt</option><option value="cm">cm</option></select>
             <select
               aria-label={t('段后间距')}
               title={t('段后间距')}

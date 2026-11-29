@@ -2,10 +2,11 @@ import { officeCharts, type DocumentLayout } from '@ai-xiutu/contracts';
 import { useMemo, useState } from 'react';
 import { ChartBar, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { chartNames, chartSvg } from '@ai-xiutu/contracts/office-data';
-import { columnName, editProjectCell, expandProjectSheet, type ProjectSheet } from '@ai-xiutu/contracts/office-data';
+import { columnName, editProjectCell, expandProjectSheet, pasteProjectCells, fillProjectCells, defaultSheetView, setProjectSheetView, type SheetView, type ProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { calculateSheet, calculatedCellText, calculatedTable } from '@ai-xiutu/contracts/office-data';
 import { t } from '../i18n';
 import './project-sheet.css';
+import { SheetViews } from './SheetViews';
 
 export function ProjectSheetEditor({
   sheet,
@@ -26,7 +27,10 @@ export function ProjectSheetEditor({
     [error, setError] = useState('');
   const [headerDraft, setHeaderDraft] = useState<{ col: number; value: string } | null>(null);
   const [selection, setSelection] = useState({ row: 1, col: 0 });
+  const [fillCount, setFillCount] = useState(1);
   const [editing, setEditing] = useState<string | null>(null);
+  const [readerView,setReaderView] = useState<SheetView|null>(null);
+  const settings = (readOnly ? readerView : null) ?? sheet.view ?? defaultSheetView;
   const { table } = sheet;
   const results = useMemo(() => calculateSheet(table), [table]);
   const selectedAddress = columnName(selection.col) + (selection.row + 1);
@@ -69,6 +73,10 @@ export function ProjectSheetEditor({
     if (!added || !onChange(added)) setError(t('表格内容超过保存范围。'));
     else setError('');
   }
+  function applyGrid(next: string | null) {
+    if (!readOnly && next && onChange(next)) { setError(''); return true; }
+    setError(t('范围无效或超过工作表容量，未写入单元格。')); return false;
+  }
   const cell = (row: number, col: number, value: string) => {
     const address = columnName(col) + (row + 1);
     const calculation = results.get(address);
@@ -82,6 +90,14 @@ export function ProjectSheetEditor({
       readOnly={readOnly}
       value={!row && headerDraft?.col === col ? headerDraft.value : calculation ? shown : value}
       onChange={(e) => write(row, col, e.target.value)}
+      onPaste={event => {
+        if (readOnly) return;
+        const value = event.clipboardData.getData('text/plain');
+        if (/[\t\r\n]/.test(value)) {
+          event.preventDefault();
+          applyGrid(pasteProjectCells(sheet, row, col, value));
+        }
+      }}
       onFocus={() => { setSelection({ row, col }); setEditing(address); }}
       onBlur={() => {
         setEditing(null);
@@ -117,12 +133,19 @@ export function ProjectSheetEditor({
           <button type="button" className="text-button" onClick={() => expand('column')}>{t('添加列')}</button>
         </>}
       </div>
-      <div className="project-sheet-formula">
+      <SheetViews sheet={sheet} settings={settings} readOnly={readOnly} results={results} onWrite={applyGrid}
+        onSettings={v=>{if(readOnly)setReaderView(v);else applyGrid(setProjectSheetView(sheet,v));}}/>
+      {settings.mode==='grid' && <><div className="project-sheet-formula">
         <label htmlFor="project-sheet-expression">{selectedAddress}</label>
         <span aria-hidden="true">ƒx</span>
         <input id="project-sheet-expression" aria-label={t('公式栏')} readOnly={readOnly}
           value={raw(selection.row, selection.col)} placeholder={t('公式以 = 开头')}
           onChange={e => write(selection.row, selection.col, e.target.value)} />
+        {!readOnly && selection.row > 0 && <details className="sheet-fill"><summary>{t('填充')}</summary><div className="inline-actions">
+          <label>{t('单元格数')}<input type="number" min={1} max={999} value={fillCount} onChange={event => setFillCount(Number(event.target.value))}/></label>
+          <button type="button" className="text-button" onClick={() => applyGrid(fillProjectCells(sheet, selection.row, selection.col,'down',fillCount))}>{t('向下填充')}</button>
+          <button type="button" className="text-button" onClick={() => applyGrid(fillProjectCells(sheet, selection.row, selection.col,'right',fillCount))}>{t('向右填充')}</button>
+        </div></details>}
         {activeCalculation && <output aria-live="polite">{calculatedCellText(activeCalculation.value)}</output>}
       </div>
       <div className="project-sheet-scroll">
@@ -198,6 +221,7 @@ export function ProjectSheetEditor({
           )}
         </div>
       )}
+      </>}
       {error && <p role="alert">{error}</p>}
       {preview?.src && <img src={preview.src} alt={t('当前工作表图表')} />}
       {preview?.error && <p role="status">{t(preview.error)}</p>}

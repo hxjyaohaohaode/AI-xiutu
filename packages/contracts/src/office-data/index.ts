@@ -3,6 +3,12 @@ export * from './formulas.js';
 export {
   readProjectSheet,
   editProjectCell,
+  pasteProjectCells,
+  addProjectRecord,
+  defaultSheetView,
+  setProjectSheetView,
+  type SheetView,
+  fillProjectCells,
   emptyProjectSheet,
   expandProjectSheet,
   type ProjectSheet,

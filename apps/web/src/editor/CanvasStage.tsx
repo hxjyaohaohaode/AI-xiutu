@@ -343,6 +343,7 @@ export function CanvasStage({
   onAI,
   onCollage,
   onBrief,
+  onCreate,
   onDraw,
   accountState,
   onSignIn,
@@ -367,6 +368,7 @@ export function CanvasStage({
   onAI: () => void;
   onCollage: () => void;
   onBrief?: () => void;
+  onCreate?: () => void;
   onDraw: () => void;
   accountState?: 'loading' | 'guest' | 'signed-in';
   onSignIn?: () => void;
@@ -2394,6 +2396,7 @@ export function CanvasStage({
             onAI={onAI}
             onCollage={onCollage}
             onBrief={onBrief}
+            onCreate={onCreate}
             accountState={accountState}
             onSignIn={onSignIn}
             onRegister={onRegister}

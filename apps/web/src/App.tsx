@@ -37,6 +37,8 @@ import { FloatingNotice } from './components/FloatingNotice';
 import { PhotoTrashDialog } from './resources/PhotoTrashDialog';
 import { pruneLocalPhotoTrash, removeLocalPhoto, storeLocalPhoto, type LocalPhotoTrashEntry } from './resources/localPhotoTrash';
 import { checkpointPhotoRecipe, readPhotoDraft, removePhotoDraft, writePhotoDraft, type LocalPhotoDraft } from './editor/localPhotoDraft';
+import { CreateWorkDialog } from './workspace/CreateWorkDialog';
+import type { WorkIntent, WorkKind } from './project-files/create-work';
 import { readOfficeLocation } from './project-files/office-location';
 import { secureUuid } from './lib/uuid';
 import { t, useLocale } from './i18n';
@@ -132,6 +134,7 @@ import {
 } from './components/Ui';
 import { useCollaboration } from './collaboration/useCollaboration';
 import { CollaborationStatus } from './collaboration/CollaborationStatus';
+import { CallCenter, useCallInbox } from './collaboration/CallCenter';
 import { TeamVoiceBanner } from './collaboration/TeamVoiceBanner';
 import { useTeamVoice } from './collaboration/useTeamVoice';
 import {
@@ -168,6 +171,12 @@ const DrawingBoard = createDeferredFeature(
 const CollageStudio = createDeferredFeature(
   async () => ({ default: (await import('./media/CollageStudio')).CollageStudio }),
   '拼图',
+  (state, props) => <DeferredFeatureStatus {...state} profile="media" onBack={props.onClose} />,
+  'media',
+);
+const TimelineStudio = createDeferredFeature(
+  async () => ({ default: (await import('./media/TimelineStudio')).TimelineStudio }),
+  '音视频剪辑',
   (state, props) => <DeferredFeatureStatus {...state} profile="media" onBack={props.onClose} />,
   'media',
 );
@@ -259,6 +268,9 @@ const views = workspaceViews.map((item) => ({
   icon: <StudioGlyph name={item.id} size={19} />,
 }));
 type Dialog =
+  | 'newWork'
+  | 'calls'
+  | 'timeline'
   | 'auth'
   | 'account'
   | 'accountReady'
@@ -336,6 +348,9 @@ export function App({
   }, []);
   const postLoginRoute = useRef<SiteRoute>('studio');
   const briefLoginIntent = useRef<number | null>(null);
+  const creationLogin = useRef<{ intent: number; kind: WorkKind } | null>(null);
+  const createSequence = useRef(0);
+  const [workIntent, setWorkIntent] = useState<WorkIntent | null>(null);
   const [officeEntry, setOfficeEntry] = useState(() => typeof location === 'undefined' ? null : readOfficeLocation(location.hash));
   useEffect(() => {
     const read = () => setOfficeEntry(readOfficeLocation(location.hash));
@@ -405,7 +420,11 @@ export function App({
     session.spaces.some((space) => space.id === project.spaceId && space.kind === 'team')
       ? artwork?.id
       : undefined;
-  const teamVoice = useTeamVoice(teamVoiceArtwork, session.user?.id);
+  const [directCall, setDirectCall] = useState<{actor:string; id:string}>();
+  const directCallId = directCall?.actor === session.user?.id ? directCall?.id : undefined;
+  const callInbox = useCallInbox(session.user?.id);
+  const incomingCall = callInbox.calls.find(call => call.myState === 'pending');
+  const teamVoice = useTeamVoice(directCallId ?? teamVoiceArtwork, session.user?.id, directCallId ? 'call' : 'artwork');
   const [asset, setAsset] = useState<Asset | null>(null);
   const cutoutAttempt = useRef<{ key: string; id: string } | null>(null);
   const [revision, setRevision] = useState<Revision | null>(null);
@@ -908,6 +927,8 @@ export function App({
     if (intent !== authIntent.current || dialogRef.current !== 'auth') return;
     const resumeBrief = briefLoginIntent.current === intent && authCompleted.current && !!sessionRef.current.user;
     briefLoginIntent.current = null;
+    const creation = creationLogin.current?.intent === intent && authCompleted.current ? creationLogin.current.kind : null;
+    creationLogin.current = null;
     const destination = postAuthDialog.current ?? (pendingImport ? 'importSettings' : null);
     postAuthDialog.current = null;
     setDialog(destination);
@@ -918,6 +939,9 @@ export function App({
       void reconcileSession();
       postLoginRoute.current = 'studio';
       onEntryCancel?.();
+    } else if (creation) {
+      onEntryComplete?.();
+      void openNewWork(creation, null);
     } else if (resumeBrief) {
       setDialog(null);
       onEntryComplete?.();
@@ -2383,6 +2407,27 @@ export function App({
     finally { if (personalProjectLoad.current?.promise === promise) personalProjectLoad.current = null; }
   }
 
+  async function openNewWork(kind: WorkKind, targetId: string | null) {
+    if (sessionFence.busy) return;
+    if (!sessionRef.current.user) {
+      openAuth();
+      creationLogin.current = { intent: authIntent.current, kind };
+      return;
+    }
+    const owner = sessionFence.snapshot();
+    const context = projectRequest.current;
+    const fromView = navigationScope.current.view;
+    const ticket = ++createSequence.current;
+    setDialog(null);
+    try {
+      const destination = targetId || (await api<{ project: Project }>('/me/draft-project', jsonRequest('PUT', {}))).project.id;
+      if (!sessionFence.isCurrent(owner) || context !== projectRequest.current || fromView !== navigationScope.current.view || ticket !== createSequence.current) return;
+      const opened = destination === projectIdRef.current ? await changeView('docs') : await loadProject({ id: destination }, 'docs');
+      if (opened && sessionFence.isCurrent(owner) && ticket === createSequence.current && owner.actor)
+        setWorkIntent({ id: ticket, actorId: owner.actor, projectId: destination, kind });
+    } catch (cause) { if (sessionFence.isCurrent(owner) && ticket === createSequence.current) notify(errorMessage(cause), 'error'); }
+  }
+
   async function openBriefWorkspace() {
     if (sessionFence.busy) return;
     if (!sessionRef.current.user) {
@@ -3439,6 +3484,8 @@ export function App({
                   >
                     <MagnifyingGlass size={19} />
                   </IconButton>
+                  <IconButton label={t('通话')} aria-haspopup="dialog" onClick={() => setDialog('calls')}><StudioGlyph name="voice" size={19}/></IconButton>
+                  <IconButton label={t('新建作品')} onClick={() => setDialog('newWork')}><StudioGlyph name="docs" size={19}/></IconButton>
                   <ThemeSwitch className="theme-toggle" />
                   <IconButton
                     label={t('专注画面（F）')}
@@ -3498,8 +3545,9 @@ export function App({
                   </button>
                 </div>
               </header>
-              {view !== 'editor' && teamVoice.state !== 'idle' && (
-                <TeamVoiceBanner room={teamVoice} onReturn={() => changeView('editor')} />
+              {incomingCall && dialog !== 'calls' && <div className="call-incoming" role="status"><span>{incomingCall.hostName}{t('邀请你参加团队通话')}</span><button className="text-button" onClick={() => setDialog('calls')}>{t('查看邀请')}</button></div>}
+              {(view !== 'editor' || directCallId) && teamVoice.state !== 'idle' && (
+                <TeamVoiceBanner room={teamVoice} direct={!!directCallId} onReturn={() => directCallId ? setDialog('calls') : void changeView('editor')} />
               )}
               {backgroundAIActive && (
                 <div className="ai-activity-banner" role="status">
@@ -3614,7 +3662,7 @@ export function App({
                             collaboration={collaboration}
                             onReload={() => void openArtwork(artwork!.id)}
                             onFork={() => project && void saveToProject(project, true)}
-                            teamVoice={teamVoiceArtwork ? teamVoice : undefined}
+                            teamVoice={teamVoiceArtwork && !directCallId ? teamVoice : undefined}
                             captureVoiceContext={captureCurrentImage}
                             onIndividualVoice={() => { showAI(); setVoiceEntry((value) => value + 1); }}
                             onHide={() => canvasTools.move('collaboration', 'hidden')}
@@ -3646,6 +3694,7 @@ export function App({
                           onDraw={() => setDialog('drawing')}
                           accountState={booting ? 'loading' : session.user ? 'signed-in' : 'guest'}
                           onBrief={() => void openBriefWorkspace()}
+                          onCreate={() => setDialog('newWork')}
                           onSignIn={() => openAuth()}
                           onRegister={() => openAuth('register')}
                           comparing={comparing}
@@ -3699,6 +3748,9 @@ export function App({
                             refreshToken={refreshToken}
                             requestedDocumentId={officeEntry?.projectId === project.id ? officeEntry.documentId : undefined}
                             onDocumentOpened={() => setOfficeEntry(null)}
+                            workIntent={workIntent?.actorId === session.user?.id && workIntent?.projectId === project.id ? workIntent : null}
+                            onWorkHandled={id => setWorkIntent(current => current?.id === id ? null : current)}
+                            onOpenCollected={(projectId, documentId) => setOfficeEntry({ projectId, documentId })}
                             onDirtyChange={setDocumentDirty}
                             captureCover={coverForProject(project.id)}
                             onEditImage={(file) => importFile(file)}
@@ -4095,6 +4147,7 @@ export function App({
                           onTopUp={() => openAccount('billing')}
                           onAssistantPreferences={() => openAccount('assistant')}
                           voiceEntry={voiceEntry}
+                          teamCallActive={teamVoice.state !== 'idle'}
                           isLoggedIn={!!session.user}
                           onAuth={() => openAuth()}
                         />
@@ -4223,6 +4276,22 @@ export function App({
         </AccountPageFrame>
       )}
       <DialogMotionContext.Provider value={{ open: !!dialog, phase: dialogPresence.phase }}>
+        {renderedDialog === 'calls' && <CallCenter key={session.user?.id ?? 'guest'} actor={session.user?.id} spaces={session.spaces} inbox={callInbox}
+          room={teamVoice} selected={directCallId} individualBusy={aiActivity.callActive}
+          onSelect={id => {const actor=sessionRef.current.user?.id; if(actor && (teamVoice.state==='idle' || !id || id===directCallId)) setDirectCall(id?{actor,id}:undefined);}}
+          onIndividual={() => {setDialog(null);void openAI().then(open => {if(open)setVoiceEntry(v=>v+1);});}}
+          onProject={(id, notes) => void openNewWork(notes ? 'meeting' : 'files', id)}
+          onAuth={() => {openAuth();postAuthDialog.current='calls';}} onClose={closeDialog}/>}
+        {renderedDialog === 'newWork' && <CreateWorkDialog
+          project={project && ['owner','admin','editor'].includes(project.role) ? project : null}
+          onOffice={(kind, target) => void openNewWork(kind, target)} onClose={closeDialog}
+          onPhoto={() => { setDialog(null); void importFile(); }}
+          onCall={() => setDialog('calls')} onTimeline={() => setDialog('timeline')}
+          onDraw={() => setDialog('drawing')} onAI={() => { setDialog(null); void openAIFromEditor(); }}
+          onCollage={() => { setDialog(null); void openCollage(); }} />}
+        {renderedDialog === 'timeline' && <TimelineStudio key={localPhotoOwner} owner={localPhotoOwner}
+          projectId={project && ['owner','admin','editor'].includes(project.role) ? project.id : undefined}
+          onClose={closeDialog} onEdit={file => importFile(file)} />}
         {renderedDialog === 'photoTrash' && (
           <PhotoTrashDialog key={localPhotoOwner} owner={localPhotoOwner} actorId={session.user?.id ?? null}
             refreshToken={refreshToken} onClose={closeDialog} onLocalRestore={restoreLocalPhoto}

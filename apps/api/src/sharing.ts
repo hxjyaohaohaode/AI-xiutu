@@ -102,6 +102,8 @@ export function registerSharing(app: FastifyInstance, db: Database): void {
       .parse(req.body);
     const grant = await transaction(db, async (tx) => {
       const project = await projectAccess(tx, p.id, user.id, 'admin');
+      if (project.private_drafts)
+        throw new HttpError(403, 'PRIVATE_DRAFT_HOME', '私人草稿只对本人开放，请分享选中的文件。');
       const active = await tx.query(
         "SELECT id,phone=$2 AS is_target FROM users WHERE (id=$1 OR phone=$2) AND status='active' ORDER BY id FOR SHARE",
         [user.id, body.targetPhone],

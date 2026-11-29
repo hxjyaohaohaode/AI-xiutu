@@ -30,7 +30,7 @@ import {
 import {
   documentFonts,
   documentFontCss,
-  slideSize,
+  canvasFormats, canvasFrame, slideSize,
   writePresentation,
   type OfficeChartSnapshot,
   type PresentationDoc,
@@ -48,6 +48,10 @@ import {
   type DataTable,
 } from '@ai-xiutu/contracts/office-data';
 import { blankSlide, fitBox, newBox, snapBox } from './presentation-model';
+import { PlacedPhoto, PlacedPhotoDialog } from './PlacedPhoto';
+import { SiteSettings } from './SiteSettings';
+import { PageDownload } from './PageDownload';
+import { OfficeImageImport } from './OfficeImageImport';
 import { OfficeAssetUrl } from './office-asset-url';
 import { alignElements, distributeElements, matchSize, type AlignMode } from './presentation-arrange';
 
@@ -86,6 +90,7 @@ export function SlideContent({ element }: { element: SlideElement }) {
     ) : (
       <span role="status">{t('图表数据不可用')}</span>
     );
+  if (element.kind === 'image' && element.edit) return <PlacedPhoto picture={element} style={rotation}/>;
   if (element.kind === 'image')
     return (
       <img
@@ -128,7 +133,7 @@ export function PresentationPreview({ document }: { document: PresentationDoc })
   const slide = document.slides[Math.min(page, document.slides.length - 1)]!;
   return (
     <section className="presentation-preview" aria-label={t('演示预览')}>
-      <div className="slide-canvas" style={{ backgroundColor: slide.background }}>
+      <div className="slide-canvas" style={{ backgroundColor: slide.background, aspectRatio: canvasFrame(document.canvas).ratio }}>
         {slide.elements.map((element) => (
           <div className="slide-object" key={element.id} style={slidePosition(element)}>
             <SlideContent element={element} />
@@ -152,29 +157,34 @@ export function PresentationPreview({ document }: { document: PresentationDoc })
   );
 }
 
+const canvasNames = { wide: '宽屏 16∶9', classic: '标准 4∶3', square: '方形 1∶1', portrait: '海报 4∶5', story: '竖屏 9∶16' } as const;
 type Gesture = {
   pointer: number;
   item: SlideElement;
   x: number;
   y: number;
   scale: number;
+  scaleY: number;
   type: 'move' | 'resize';
 };
 type Preview = { element: SlideElement; x?: number; y?: number };
 export function PresentationEditor({
   document,
+  title,
   projectId,
   sources,
   readOnly,
   onChange,
 }: {
   document: PresentationDoc;
+  title: string;
   projectId: string;
   sources: ProjectDocument[];
   readOnly: boolean;
   onChange: (value: string) => boolean;
 }) {
   useLocale();
+  const [siteOpen,setSiteOpen] = useState(false);
   const [pageId, setPageId] = useState(document.slides[0]!.id);
   const [selectedId, setSelectedIdState] = useState<string | null>(null);
   // Multi-selection for align/distribute: Shift, ⌘ or Ctrl adds or removes objects.
@@ -193,7 +203,9 @@ export function PresentationEditor({
   const [preview, setPreview] = useState<Preview | null>(null);
   const [insert, setInsert] = useState<'image' | 'chart' | null>(null);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [replaceId, setReplaceId] = useState<string | null>(null);
   const [assetId, setAssetId] = useState('');
+  const [editingPicture, setEditingPicture] = useState<string | null>(null);
   const [sourceId, setSourceId] = useState('');
   // Chart designer: insert from a data document, or edit the selected chart element.
   const [designer, setDesigner] = useState<
@@ -212,7 +224,7 @@ export function PresentationEditor({
   const selected = slide.elements.find((item) => item.id === selectedId);
 
   useEffect(() => {
-    if (insert !== 'image') return;
+    if (insert !== 'image' && !editingPicture) return;
     const controller = new AbortController();
     setResourceLoading(true);
     api<{ assets: Asset[] }>('/projects/' + projectId, { signal: controller.signal })
@@ -226,7 +238,7 @@ export function PresentationEditor({
         if (!controller.signal.aborted) setResourceLoading(false);
       });
     return () => controller.abort();
-  }, [projectId, insert]);
+  }, [projectId, insert, editingPicture]);
   useEffect(() => {
     window.addEventListener('blur', cancelGesture);
     return () => window.removeEventListener('blur', cancelGesture);
@@ -282,6 +294,9 @@ export function PresentationEditor({
     const next = blankSlide(t('幻灯片') + ' ' + (document.slides.length + 1));
     if (copy) {
       next.background = slide.background;
+      next.notes = slide.notes;
+      next.action = slide.action;
+      next.hidden = slide.hidden;
       next.elements = slide.elements.map((item) => ({ ...item, id: crypto.randomUUID() }));
     }
     const slides = [...document.slides];
@@ -334,8 +349,8 @@ export function PresentationEditor({
     if (!group.includes(item.id) || group.length < 2) setSelectedId(item.id);
     else setSelectedIdState(item.id);
     if (readOnly || !stage.current) return;
-    const width = stage.current.getBoundingClientRect().width;
-    if (!width) return;
+    const { width, height } = stage.current.getBoundingClientRect();
+    if (!width || !height) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     binding.current = {
       pointer: event.pointerId,
@@ -343,6 +358,7 @@ export function PresentationEditor({
       x: event.clientX,
       y: event.clientY,
       scale: slideSize.width / width,
+      scaleY: slideSize.height / height,
       type,
     };
   }
@@ -350,7 +366,7 @@ export function PresentationEditor({
     const state = binding.current;
     if (!state || event.pointerId !== state.pointer) return;
     const dx = (event.clientX - state.x) * state.scale,
-      dy = (event.clientY - state.y) * state.scale;
+      dy = (event.clientY - state.y) * state.scaleY;
     if (!lastPointer.current && Math.hypot(dx, dy) < 3 * state.scale) return;
     const item = state.item;
     const next =
@@ -411,7 +427,17 @@ export function PresentationEditor({
     if (insert === 'image') {
       const asset = assets.find((item) => item.id === assetId);
       if (!asset) return;
-      addElement({ ...newBox(620, 410), kind: 'image', assetId, alt: asset.name.slice(0, 250) });
+      if (replaceId) {
+        const target = slide.elements.find(el => el.id === replaceId && el.kind === 'image');
+        if (!target || target.kind !== 'image') return;
+        setElement({ ...target, assetId, edit: undefined, alt: asset.name.slice(0,250) });
+        setInsert(null); setReplaceId(null);
+      } else {
+        const frame = canvasFrame(document.canvas);
+        const scale = Math.min(frame.width * .68 / asset.width, frame.height * .64 / asset.height);
+        const w = Math.max(36, Math.round(asset.width * scale)), h = Math.max(30, Math.round(asset.height * scale * slideSize.height / frame.height));
+        addElement({ ...newBox(w, h), kind: 'image', assetId, alt: asset.name.slice(0,250) });
+      }
     } else {
       const source = sources.find((item) => item.id === sourceId);
       if (!source) return;
@@ -467,7 +493,7 @@ export function PresentationEditor({
           <button
             type="button"
             aria-expanded={insert === 'image'}
-            onClick={() => setInsert(insert === 'image' ? null : 'image')}
+            onClick={() => { setReplaceId(null); setInsert(insert === 'image' ? null : 'image'); }}
           >
             <Image size={17} />
             {t('项目图片')}
@@ -496,6 +522,8 @@ export function PresentationEditor({
           >
             <ArrowClockwise size={17} />
           </button>
+          <button type="button" onClick={()=>setSiteOpen(true)}>{t('网页设计')}</button>
+          <PageDownload slide={slide} canvas={document.canvas}/>
           {slide.elements.length > 0 && (
             <select
               className="slide-layers"
@@ -518,7 +546,7 @@ export function PresentationEditor({
       {insert && !readOnly && (
         <div className="slide-insert">
           {insert === 'image' ? (
-            <select
+            <><select
               aria-label={t('选择项目图片')}
               value={assetId}
               onChange={(e) => setAssetId(e.target.value)}
@@ -530,6 +558,9 @@ export function PresentationEditor({
                 </option>
               ))}
             </select>
+            <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
+              setAssets(old => [asset, ...old.filter(a => a.id !== asset.id)]); setAssetId(asset.id);
+            }}/></>
           ) : (
             <>
               <select
@@ -552,7 +583,7 @@ export function PresentationEditor({
             disabled={insert === 'image' ? !assetId : !sourceId}
             onClick={insertSelected}
           >
-            {t(insert === 'chart' ? '设计图表' : '插入')}
+            {t(insert === 'chart' ? '设计图表' : replaceId ? '替换此图' : '插入')}
           </button>
         </div>
       )}
@@ -578,7 +609,7 @@ export function PresentationEditor({
           className="slide-canvas"
           ref={stage}
           aria-label={t('幻灯片画布')}
-          style={{ backgroundColor: slide.background }}
+          style={{ backgroundColor: slide.background, aspectRatio: canvasFrame(document.canvas).ratio }}
           onPointerDown={(e) => {
             if (e.target === stage.current) setSelectedId(null);
           }}
@@ -750,6 +781,10 @@ export function PresentationEditor({
                 </select>
               </label>
             )}
+            {selected.kind === 'image' && <><label>{t('替代文字')}<input maxLength={250} value={selected.alt}
+              onChange={event => setElement({ ...selected, alt: event.target.value })}/></label>
+              <button type="button" className="button button-secondary" onClick={() => setEditingPicture(selected.id)}>{t('原位修图')}</button>
+              <button type="button" className="text-button" onClick={() => { setReplaceId(selected.id); setInsert('image'); setAssetId(''); }}>{t('替换图片并保留位置')}</button></>}
             {selected.kind === 'chart' && (
               <button
                 type="button"
@@ -839,6 +874,15 @@ export function PresentationEditor({
                 onChange={(e) => updateSlide({ ...slide, background: e.target.value })}
               />
             </label>
+            <label>{t('画布比例')}<select value={document.canvas ?? 'wide'} onChange={event =>
+              commit({ ...document, canvas: event.target.value as keyof typeof canvasFormats })}>
+              {(Object.keys(canvasFormats) as (keyof typeof canvasFormats)[]).map(key => <option key={key} value={key}>{t(canvasNames[key])}</option>)}
+            </select></label>
+            <label>{t('演讲者备注')}<textarea value={slide.notes ?? ''} maxLength={4000}
+              onChange={event => updateSlide({ ...slide, notes: event.target.value })}/></label>
+            <label><input type="checkbox" checked={!!slide.hidden}
+              disabled={!slide.hidden && !document.slides.some(page => page.id !== slide.id && !page.hidden)}
+              onChange={event => updateSlide({ ...slide, hidden: event.target.checked })}/>{t('对观众隐藏此页')}</label>
             <button type="button" className="text-button" onClick={() => addPage(true)}>
               {t('复制当前页')}
             </button>
@@ -861,13 +905,18 @@ export function PresentationEditor({
             <button
               type="button"
               className="text-button"
-              disabled={document.slides.length === 1}
+              disabled={!document.slides.some(page => page.id !== slide.id && !page.hidden)}
               onClick={removePage}
             >
               {t('删除当前页')}
             </button>
           </div>
         ))}
+      {siteOpen && !readOnly && <SiteSettings deck={document} page={slide} title={title} onSave={commit} onClose={()=>setSiteOpen(false)}/>}
+      {editingPicture && selected?.id === editingPicture && selected.kind === 'image' && !readOnly &&
+        <PlacedPhotoDialog key={selected.id} picture={selected} onClose={() => setEditingPicture(null)} onApply={edit => {
+          setElement({ ...selected, edit }); setEditingPicture(null);
+        }}/>}
       {error && <p role="alert">{error}</p>}
       {designer && (
         <Suspense fallback={null}>

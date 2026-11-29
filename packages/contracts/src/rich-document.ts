@@ -47,6 +47,10 @@ export const documentSchema = new Schema({
         } },
         align: { default: null, validate: values(documentAlignments, true) },
         after: { default: null, validate: values(documentGaps, true) },
+        firstLine: { default: null, validate(value: unknown) {
+          if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < -144 || value > 144))
+            throw new RangeError('Invalid first-line indent');
+        } },
         indent: { default: null, validate: values(documentIndents, true) },
         spacing: { default: null, validate: values(documentLineSpacing, true) },
       },
@@ -56,6 +60,7 @@ export const documentSchema = new Schema({
           node.attrs.align && 'text-align:' + node.attrs.align,
           node.attrs.after != null && 'margin-block-end:' + node.attrs.after + 'pt',
           node.attrs.indent && 'margin-inline-start:' + node.attrs.indent * 36 + 'pt',
+          node.attrs.firstLine != null && 'text-indent:' + node.attrs.firstLine + 'pt',
           node.attrs.spacing && 'line-height:' + node.attrs.spacing,
         ].filter(Boolean);
         return ['p', rules.length ? { style: rules.join(';') } : {}, 0];
@@ -201,6 +206,7 @@ export function readRichDocument(body: string, formatting?: DocumentFormat | nul
         align: p?.align ?? null,
         after: p?.after ?? null,
         indent: p?.indent ?? null,
+        firstLine: p?.firstLine ?? null,
         spacing: p?.spacing ?? null,
       },
       splitDocumentRuns(text, p?.runs).map((r) => documentSchema.text(r.text, marks(r.style))),
@@ -270,6 +276,7 @@ export function writeRichDocument(doc: RichNode) {
     if (node.attrs.align) p.align = node.attrs.align;
     if (node.attrs.after != null) p.after = node.attrs.after;
     if (node.attrs.indent != null) p.indent = node.attrs.indent;
+    if (node.attrs.firstLine != null) p.firstLine = node.attrs.firstLine;
     if (node.attrs.spacing != null) p.spacing = node.attrs.spacing;
     node.forEach((text, from) => {
       if (!text.marks.length) return;
@@ -290,7 +297,7 @@ export function writeRichDocument(doc: RichNode) {
       }
       p.runs.push(r);
     });
-    if (p.anchor || p.align || p.after != null || p.indent != null || p.spacing != null || p.runs.length)
+    if (p.anchor || p.align || p.after != null || p.indent != null || p.firstLine != null || p.spacing != null || p.runs.length)
       paragraphs.push(p);
   });
   return {

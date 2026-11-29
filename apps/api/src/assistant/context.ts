@@ -9,7 +9,7 @@ import { HttpError, id, lockActiveSession, projectAccess } from '../core.js';
 import type { LocalPrivateStorage } from '../storage.js';
 
 export async function assistantAccess(db: Queryable, actorId: string, projectId: string) {
-  const permission = await projectAccess(db, projectId, actorId, 'edit');
+  const permission = await projectAccess(db, projectId, actorId, 'edit', true);
   const member = await db.query(
     `SELECT u.id FROM users u JOIN memberships m ON m.user_id=u.id WHERE u.id=$1 AND m.space_id=$2 AND u.status='active' AND u.phone_verified_at IS NOT NULL`,
     [actorId, permission.space_id],

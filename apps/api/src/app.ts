@@ -27,6 +27,7 @@ import {
 } from './core.js';
 import { registerAuth } from './auth.js';
 import { registerSpaces } from './spaces.js';
+import { registerDirectCalls } from './assistant/direct-calls.js';
 import { registerProjects } from './projects.js';
 import { registerPhotoTrash } from './photo-trash.js';
 import { startPhotoTrashCleanup } from './photo-trash-cleanup.js';
@@ -506,6 +507,7 @@ export async function buildApp(options: BuildOptions = {}): Promise<FastifyInsta
   registerSupport(app, db, supportQr);
   registerSpaces(app, db);
   registerProjects(app, db, storage);
+  registerDirectCalls(app, db);
   registerPhotoTrash(app, db, storage);
   startPhotoTrashCleanup(app, db, storage, deploymentHeld);
   registerRevisionRender(app, db, storage);

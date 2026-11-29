@@ -164,7 +164,7 @@ export function clearFormatting(state: EditorState, dispatch?: Dispatch) {
   if (empty) tr.setStoredMarks([]);
   else for (const name of kinds) tr.removeMark(from, to, documentSchema.marks[name] as MarkType);
   for (const { pos, node } of selectedParagraphs(state))
-    tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: null, spacing: null, after: null, align: null });
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: null, firstLine: null, spacing: null, after: null, align: null });
   dispatch(tr);
   return true;
 }

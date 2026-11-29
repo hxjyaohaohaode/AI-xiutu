@@ -171,6 +171,7 @@ export async function spaceRole(
   return found;
 }
 export interface ProjectAccess {
+  private_drafts?: boolean;
   id: string;
   space_id: string;
   title: string;
@@ -185,14 +186,15 @@ export async function projectAccess(
   projectId: string,
   userId: string,
   permission: 'read' | 'comment' | 'edit' | 'admin' = 'read',
+  includeVoiceLedger = false,
 ): Promise<ProjectAccess> {
   const { rows } = await tx.query(
     `SELECT p.*,m.role,
     EXISTS(SELECT 1 FROM share_grants g WHERE g.project_id=p.id AND g.target_user_id=$2 AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp()
       AND ((g.mode='reference' AND (s.sharing_policy->>'allowReference')::boolean) OR (g.mode='copy' AND (s.sharing_policy->>'allowCopy')::boolean))) AS shared
     FROM projects p JOIN spaces s ON s.id=p.space_id LEFT JOIN memberships m ON m.space_id=p.space_id AND m.user_id=$2
-    WHERE p.id=$1 AND p.deleted_at IS NULL`,
-    [projectId, userId],
+    WHERE p.id=$1 AND p.deleted_at IS NULL AND ($3::boolean OR NOT p.call_home)`,
+    [projectId, userId, includeVoiceLedger],
   );
   const found = rows[0];
   if (!found || (!found.role && !found.shared))

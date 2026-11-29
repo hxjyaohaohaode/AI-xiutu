@@ -19,6 +19,7 @@ export interface TeamVoiceSubmission {
   readonly schema: 'team-voice-invitation-v1';
   readonly actorId: string;
   readonly artworkId: string;
+  readonly roomKind?: 'call' | 'artwork';
   readonly idempotencyKey: string;
   readonly modelId: string;
   readonly requestBody: string | null;
@@ -39,6 +40,7 @@ const validId = (value: unknown): value is string =>
 export function freezeTeamVoiceSubmission(input: {
   actorId: string;
   artworkId: string;
+  roomKind?: 'call' | 'artwork';
   body: unknown;
   createdAt?: number;
 }): TeamVoiceSubmission {
@@ -48,6 +50,7 @@ export function freezeTeamVoiceSubmission(input: {
     schema: 'team-voice-invitation-v1',
     actorId: input.actorId,
     artworkId: input.artworkId,
+    ...(input.roomKind ? { roomKind: input.roomKind } : {}),
     idempotencyKey: body.idempotencyKey,
     modelId: body.modelId,
     requestBody,
@@ -70,6 +73,7 @@ export function readTeamVoiceSubmission(
       value.schema !== 'team-voice-invitation-v1' ||
       value.actorId !== actorId ||
       !validId(value.artworkId) ||
+      (value.roomKind !== undefined && !['call','artwork'].includes(value.roomKind)) ||
       !validId(value.idempotencyKey) ||
       typeof value.modelId !== 'string' ||
       !value.modelId ||

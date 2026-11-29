@@ -1,4 +1,6 @@
 import { DocumentComposer } from '../project-files/DocumentComposer';
+import { blankWork, type WorkIntent } from '../project-files/create-work';
+import { DocumentCollections } from '../project-files/DocumentCollections';
 import { DocumentHistory } from '../project-files/DocumentHistory';
 import type { HeadingArrival } from '../project-files/RichDocumentEditor';
 import type { DocumentDraft } from '../file-center/convert';
@@ -8,8 +10,10 @@ import { defaultLayout, documentLinkTarget, withDocumentLayout, sameDocumentForm
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
 import { presentationFromBrief } from '../project-files/brief-presentation';
+import { ChartUpdatesPanel } from '../project-files/ChartUpdatesPanel';
 import { chartSourceUpdates } from '../project-files/chart-source-updates';
 import { rememberOfficeLocation } from '../project-files/office-location';
+import { SampleFormatDialog } from '../project-files/SampleFormatDialog';
 import { PresentationEditor } from '../project-files/PresentationEditor';
 import { OfficeInsert } from '../project-files/OfficeInsert';
 import { OfficeReferenceDialog } from '../project-files/OfficeReferenceDialog';
@@ -1128,6 +1132,7 @@ export function DocumentsView({
   onEditImage,
   requestedDocumentId,
   onDocumentOpened,
+  workIntent, onWorkHandled, onOpenCollected,
 }: {
   actorId: string | null;
   project: Project;
@@ -1137,6 +1142,9 @@ export function DocumentsView({
   captureCover?: CaptureProjectCover;
   /** Opens a photo from the file center in the image editor (the app's own import flow). */
   onEditImage?: (file: File) => Promise<boolean>;
+  workIntent?: WorkIntent | null;
+  onWorkHandled?: (id: number) => void;
+  onOpenCollected?: (projectId: string, documentId: string) => void;
   requestedDocumentId?: string;
   onDocumentOpened?: () => void;
 }) {
@@ -1174,7 +1182,9 @@ export function DocumentsView({
   const [showFormatting, setShowFormatting] = useState(false);
   const [sharingDocument, setSharingDocument] = useState<{ id: string; title: string } | null>(null);
   const [fileCenter, setFileCenter] = useState(false);
+  const focusNewBody = useRef(false);
   const [editorSession, setEditorSession] = useState(0);
+  const [sampleOpen, setSampleOpen] = useState(false);
   const [sheetSource, setSheetSource] = useState(false);
   const projectSheet = useMemo(() => formatting?.paragraphs.length ? null : readProjectSheet(body), [body, formatting]);
   const presentation = useMemo(() => readPresentation(body), [body]);
@@ -1434,6 +1444,7 @@ export function DocumentsView({
   }
 
   async function choose(doc: ProjectDocument | null, imported?: DocumentContent, saveImmediately = true, justSaved?: ProjectDocument) {
+    if (doc) focusNewBody.current = false;
     if (saveLock.current || pendingSave || (!doc && !canEdit)) return false;
     if (livePending) {
       setError('共编的本机修改还在同步。请先退出共编并保留草稿，再切换文档。');
@@ -1637,6 +1648,19 @@ export function DocumentsView({
   useEffect(() => {
     if (selected && !requestedDocumentId && renderedOwner === ownerKey) rememberOfficeLocation(project.id, selected.id);
   }, [project.id, selected?.id, requestedDocumentId, ownerKey, renderedOwner]);
+  const handledCreation = useRef(0);
+  useEffect(() => {
+    if (!workIntent || loading || renderedOwner !== ownerKey || handledCreation.current === workIntent.id) return;
+    handledCreation.current = workIntent.id;
+    onWorkHandled?.(workIntent.id);
+    if (workIntent.kind === 'files') { setFileCenter(true); return; }
+    if (!canEdit) { setError('当前项目没有编辑权限。'); return; }
+    focusNewBody.current = ['document','brief','meeting'].includes(workIntent.kind);
+    void choose(null, blankWork(workIntent.kind)).then(opened => {
+      if (opened && activeOwner.current === ownerKey) setAutoSave(true);
+      else focusNewBody.current = false;
+    });
+  }, [workIntent, loading, renderedOwner, ownerKey, canEdit]);
   const flushOfficeDraft = useRef(persistCurrentDraft);
   flushOfficeDraft.current = persistCurrentDraft;
   useEffect(() => {
@@ -1891,6 +1915,8 @@ export function DocumentsView({
             <FolderOpen size={16} aria-hidden />
             {t('打开文件')}
           </button>
+          {onOpenCollected && <DocumentCollections key={ownerKey} project={project} selected={selected}
+            canEdit={canEdit} onOpen={onOpenCollected} />}
           {fileCenter && (
             <Suspense fallback={<FeatureSkeleton profile="documents" label={t('正在打开文件中心')} />}>
               <FileCenter
@@ -2050,18 +2076,16 @@ export function DocumentsView({
             </button>}
             {latestSource && <button type="button" className="text-button document-link-back" disabled={busy || pendingSave}
               onClick={() => void openLinkedDocument(latestSource.id)}>{t('打开新版来源 V{v0}', { v0: latestSource.version })}</button>}
-            {!live && chartUpdates && canEdit && <aside className="document-source-update">
-              <span>{chartUpdates.details}</span>
-              <button type="button" className="text-button" disabled={busy || pendingSave || !!newerVersion || conflict} onClick={() => {
+            {!live && chartUpdates && canEdit && <ChartUpdatesPanel key={selected?.id ?? ownerKey} updates={chartUpdates}
+              disabled={busy || pendingSave || !!newerVersion || conflict} onApply={keys => {
                 try {
-                  const next = chartUpdates.apply();
+                  const next = chartUpdates.apply(keys);
                   if (updateDraft({ ...currentDraft.current, body: next, formatting: presentation ? null : rebaseDocumentFormat(body, next, formatting) })) {
                     setEditorSession(n => n + 1);
                     setError(null);
                   }
                 } catch (cause) { setError(errorMessage(cause)); }
-              }}><ArrowClockwise size={15} aria-hidden />{t('更新引用的图表')}</button>
-            </aside>}
+              }}/>}
             {backlinks.length > 0 && (
               <nav className="document-backlinks" aria-label={t('反向链接')}>
                 <span>{t('{v0} 份文档链接到这里', { v0: backlinks.length })}</span>
@@ -2084,7 +2108,7 @@ export function DocumentsView({
                   return true;
                 }} />
             </Suspense>
-            : presentation ? <PresentationEditor key={editorSession} document={presentation} projectId={project.id} sources={docs}
+            : presentation ? <PresentationEditor key={editorSession} document={presentation} title={title} projectId={project.id} sources={docs}
               readOnly={!canEdit || pending === 'read'} onChange={value => updateDraft({ title: currentDraft.current.title, body: value, formatting: null })} />
             : projectSheet && !sheetSource ? <ProjectSheetEditor key={editorSession} sheet={projectSheet} title={title}
               chart={formatting?.layout?.chart ?? 'bar'} onChart={chart => updateDraft({...currentDraft.current,
@@ -2094,7 +2118,10 @@ export function DocumentsView({
             : <>
               {projectSheet && <button type="button" className="text-button document-format-toggle"
                 onClick={() => setSheetSource(false)}>{t('工作表')}</button>}
-              <DocumentComposer key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
+              {sampleOpen && canEdit && !projectSheet && <SampleFormatDialog body={body} format={formatting}
+                sources={docs.filter(doc => doc.id !== selected?.id && !readPresentation(doc.body) && !readProjectSheet(doc.body))}
+                onClose={()=>setSampleOpen(false)} onApply={format=>{const accepted=updateDraft({...currentDraft.current,formatting:format});if(accepted)setShowFormatting(true);return accepted;}}/>}
+              <DocumentComposer onSample={!projectSheet && canEdit ? ()=>setSampleOpen(true) : undefined} key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
                 insertTools={!projectSheet && canEdit ? <OfficeInsert key={editorSession} projectId={project.id} captureCover={captureCover}
                   documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} /> : undefined}
                 onReference={openReference}
@@ -2103,7 +2130,7 @@ export function DocumentsView({
                 onChange={(value, nextFormat) => updateDraft({ title: currentDraft.current.title, body:value, formatting:nextFormat })}
                 onRich={!showFormatting && !formatting?.paragraphs.length && !projectSheet ? () => setShowFormatting(true) : undefined}
                 richEditor={(showFormatting || !!formatting?.paragraphs.length) && <Suspense fallback={<Busy label={t('读取中')} />}>
-                  <RichDocumentEditor body={body} formatting={formatting} readOnly={!canEdit || pending === 'read'} onReference={openReference}
+                  <RichDocumentEditor body={body} formatting={formatting} focusOnCreate={focusNewBody.current} readOnly={!canEdit || pending === 'read'} onReference={openReference}
                     onInsertReady={insert => { insertInRichText.current = insert; }}
                     documents={linkTargets} onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)} focusHeading={jumpHeading}
                     onChange={next => updateDraft({...next, title:currentDraft.current.title})}/>
@@ -2149,7 +2176,7 @@ export function DocumentsView({
                   </button>
                 )}
                 <ExportContent key={selected?.id ?? ownerKey} title={title} body={body} formatting={formatting}
-                  formats={presentation ? ['pptx', 'html'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
+                  formats={presentation ? ['pptx', 'pdf', 'html'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
                   captureCover={presentation ? undefined : captureCover} />
                 {dirty && retainedDraft && (
                   <button type="button" className="button button-secondary" onClick={exportDraft}>

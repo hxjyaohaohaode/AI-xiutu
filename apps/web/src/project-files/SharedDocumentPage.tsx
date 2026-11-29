@@ -193,9 +193,8 @@ export function SharedDocumentPage({ token }: { token: string }) {
     setDownloading(true);
     setDownloadError('');
     try {
-      const [{ exportContent }, { setOfficePictureSource }] = await Promise.all([import('./export'), import('./office-images')]);
-      setOfficePictureSource(assetUrl);
-      const blob = await exportContent(kind, doc.title, doc.body, undefined, doc.formatting ?? null);
+      const { exportContent } = await import('./export');
+      const blob = await exportContent(kind, doc.title, doc.body, undefined, doc.formatting ?? null, assetUrl);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

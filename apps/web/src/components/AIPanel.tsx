@@ -215,6 +215,7 @@ export function AIPanel({
   onTopUp,
   onAssistantPreferences,
   voiceEntry = 0,
+  teamCallActive = false,
   onCreateProject,
   onOpenArtwork,
   onTaskChanged,
@@ -266,6 +267,7 @@ export function AIPanel({
   onTopUp?: () => void;
   onAssistantPreferences?: () => void;
   voiceEntry?: number;
+  teamCallActive?: boolean;
   onCreateProject: () => void;
   onOpenArtwork: (id: string) => void;
   onTaskChanged: () => void;
@@ -1455,6 +1457,7 @@ export function AIPanel({
             onAssistantPreferences={onAssistantPreferences}
             onPreparePersonalAI={onCreateProject}
             voiceEntry={voiceEntry}
+            teamCallActive={teamCallActive}
             onPreview={onPreview}
             previewActive={previewActive}
             onConfirmPreview={onConfirmPreview}

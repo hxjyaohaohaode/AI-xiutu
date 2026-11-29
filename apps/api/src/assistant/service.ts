@@ -1,3 +1,4 @@
+import { lockAcceptedDirectCall } from './direct-calls.js';
 import { openAIShutdownDate, openAIModelShutdown, realtimeOptionsSchema } from '@ai-xiutu/contracts';
 import { tuneAssistantTurn } from '@ai-xiutu/assistant/models';
 import { randomUUID } from 'node:crypto';
@@ -156,6 +157,7 @@ export interface VoiceRow extends PaidRow {
     voiceModel: AssistantModelConfig;
     backendModel: AssistantModelConfig;
     teamArtworkId?: string;
+    teamCallId?: string;
     delegation?: LiveDelegationOptions;
     translation?: LiveTranslationOptions;
   };
@@ -678,6 +680,7 @@ export function createAssistantService(
       if (!proof.created) throw new AssistantJournalError('ASSISTANT_RECOVERY_REQUIRED');
       await transaction(db, async (tx) => {
         await lockedAssistantAccess(tx, row.actor_id, row.project_id, row.scope);
+        if (row.config.teamCallId) await lockAcceptedDirectCall(tx, row.config.teamCallId, row.actor_id, row.project_id);
         const current = (
           await tx.query('SELECT state FROM voice_sessions WHERE id=$1 FOR UPDATE', [row.id])
         ).rows[0];
@@ -1376,7 +1379,7 @@ export function createAssistantService(
         createdAt: row.created_at,
       };
     },
-    async prepareVoice(actorId: string, projectId: string, raw: unknown, teamArtworkId?: string) {
+    async prepareVoice(actorId: string, projectId: string, raw: unknown, teamArtworkId?: string, teamCallId?: string) {
       if (!voiceReady)
         throw new HttpError(503, 'VOICE_NOT_CONFIGURED', voiceReason!);
       await assertJournal();
@@ -1390,7 +1393,7 @@ export function createAssistantService(
       if (profile.protocol !== 'translation' && !(profile.voices as readonly string[]).includes(body.voice))
         throw new HttpError(400, 'VOICE_NOT_ALLOWED', '此音色不适用于选中的语音模型');
       const native = body.delegation?.type === 'responses' || body.delegation?.type === 'decisions';
-      if ((native || body.translation) && teamArtworkId)
+      if ((native || body.translation) && (teamArtworkId || teamCallId))
         throw new HttpError(400, 'VOICE_TEAM_MODEL_UNSUPPORTED', '此模式使用个人麦克风入口');
       if ((native || body.translation) &&
         (body.context || body.scope.referenceAssetIds.length || body.scope.usePersonalMemory || body.scope.useProjectMemory ||
@@ -1411,7 +1414,9 @@ export function createAssistantService(
             !profile.tiers.includes(selected.serviceTier)))
           throw new HttpError(400, 'LIVE_RESPONSES_PROFILE_MISMATCH', '委派参数与所选模型不匹配');
       }
-      const requestHash = hash(JSON.stringify(teamArtworkId ? { ...body, teamArtworkId } : body));
+      const requestHash = hash(JSON.stringify(teamCallId ? { ...body, teamCallId } : teamArtworkId ? { ...body, teamArtworkId } : body));
+      if (teamCallId && (body.context || body.scope.spaceIds.length || body.scope.referenceAssetIds.length || body.scope.usePersonalMemory || body.scope.useProjectMemory || body.scope.allowWebSearch || body.scope.executionGrantId))
+        throw new HttpError(400, 'CALL_CONTEXT_UNAVAILABLE', '通话未关联共享作品');
       if (teamArtworkId && body.context && !('artworkId' in body.context))
         throw new HttpError(400, 'VOICE_TEAM_CONTEXT_REQUIRED', '团队语音需要共享当前团队作品。');
       const context = await currentVoiceContext(actorId, projectId, body.context);
@@ -1456,6 +1461,7 @@ export function createAssistantService(
       const result = await transaction(db, async (tx) => {
         await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`assistant:${actorId}`]);
         await lockedAssistantAccess(tx, actorId, projectId, body.scope);
+        if (teamCallId) await lockAcceptedDirectCall(tx, teamCallId, actorId, projectId);
         const prior = (
           await tx.query('SELECT * FROM voice_sessions WHERE actor_id=$1 AND idempotency_key=$2', [
             actorId,
@@ -1539,6 +1545,7 @@ export function createAssistantService(
           ...(body.delegation ? { delegation: body.delegation } : {}),
           ...(body.translation ? { translation: body.translation } : {}),
           ...(teamArtworkId ? { teamArtworkId } : {}),
+          ...(teamCallId ? { teamCallId } : {}),
         };
         const row = (
           await tx.query(

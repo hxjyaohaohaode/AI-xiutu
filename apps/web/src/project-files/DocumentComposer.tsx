@@ -81,6 +81,7 @@ export function DocumentPreview({
       marginBlockEnd: p.after != null ? p.after + 'pt' : undefined,
       marginInlineStart: p.indent ? p.indent * 36 + 'pt' : undefined,
       lineHeight: p.spacing,
+      textIndent: p.firstLine != null ? p.firstLine + 'pt' : undefined,
     };
   };
   const headingId = (line: number) => `${previewId}-heading-${line}`;
@@ -242,6 +243,7 @@ export function DocumentComposer({
   onChange,
   formatting,
   richEditor,
+  onSample,
   insertTools,
   onRich,
   onReference,
@@ -252,6 +254,7 @@ export function DocumentComposer({
   readOnly: boolean;
   formatting?: DocumentFormat | null;
   richEditor?: ReactNode;
+  onSample?: () => void;
   insertTools?: ReactNode;
   onRich?: () => void;
   onReference?: (id: string, version: number) => void;
@@ -303,6 +306,7 @@ export function DocumentComposer({
   return (
     <section className="office-composer" aria-label={t('文档内容与排版')}>
       <div className="office-toolbar" role="group" aria-label={t('文字格式')}>
+        {!readOnly && onSample && <button type="button" onClick={onSample}>{t('套用样稿排版')}</button>}
         {insertTools}
         {mode === 'edit' && onRich && !readOnly && (
           <button type="button" onClick={onRich}>

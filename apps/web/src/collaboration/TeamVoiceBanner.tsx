@@ -17,7 +17,7 @@ type RoomControls = Pick<
 >;
 
 /** Keep an ongoing room reachable while its artwork controls are in another view. */
-export function TeamVoiceBanner({ room, onReturn }: { room: RoomControls; onReturn: () => void }) {
+export function TeamVoiceBanner({ room, onReturn, direct }: { room: RoomControls; onReturn: () => void; direct?: boolean }) {
   const [switchingMic, setSwitchingMic] = useState(false);
   const micRequest = useRef(false);
   if (room.state === 'idle') return null;
@@ -58,7 +58,7 @@ export function TeamVoiceBanner({ room, onReturn }: { room: RoomControls; onRetu
       <div className="team-voice-banner-actions" role="group" aria-label={t('团队语音快捷操作')}>
         <button type="button" onClick={onReturn}>
           <SlidersHorizontal size={16} aria-hidden />
-          <span>{t('返回精修')}</span>
+          <span>{t(direct ? '返回通话' : '返回精修')}</span>
         </button>
         {connected && (
           <button

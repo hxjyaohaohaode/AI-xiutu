@@ -20,7 +20,10 @@ import type { AppConfig } from '../config.js';
 import { hash, HttpError, id, opaqueToken, rateLimit, requireUser } from '../core.js';
 import { TeamVoiceMixer, teamVoiceFrameMs } from './team-voice-mix.js';
 
-const upgradePath = /^\/v1\/artworks\/([0-9a-f-]{36})\/team-voice\/stream$/;
+const upgradePath =
+  /^\/v1\/(?:artworks\/([0-9a-f-]{36})\/team-voice|team-calls\/([0-9a-f-]{36})\/voice)\/stream$/;
+type RoomKind = 'artwork' | 'call';
+const roomKey = (kind: RoomKind, id: string) => kind + '/' + id;
 const ticketMs = 30_000;
 const accessMs = 2_500;
 const silence = Buffer.alloc(teamVoiceFrameMs * 48).toString('base64');
@@ -29,8 +32,9 @@ type MemberAccess = {
   space_id: string;
   role: 'owner' | 'admin' | 'editor' | 'viewer';
   display_name: string;
-  asset_id: string;
-  head_version: number;
+  invitation_epoch?: string;
+  asset_id: string | null;
+  head_version: number | null;
 };
 interface Peer {
   actorId: string;
@@ -61,8 +65,8 @@ interface AgentLease {
   mixer: TeamVoiceMixer;
   silenceUntil: number;
   contextReady: boolean;
-  expectedVersion: number;
-  assetId: string;
+  expectedVersion?: number;
+  assetId?: string;
   contextTag?: string;
   lastContextSent?: number;
   lastPing?: number;
@@ -70,6 +74,7 @@ interface AgentLease {
 }
 interface Room {
   id: string;
+  kind: RoomKind;
   peers: Map<string, Peer>;
   agent?: AgentLease;
   latestRoster?: string;
@@ -81,13 +86,14 @@ interface AgentFactory {
     actorId: string;
     authHash: string;
     projectId: string;
-    artworkId: string;
+    artworkId?: string;
+    callId?: string;
     request: unknown;
     stillWanted(): boolean;
     event(event: VoiceServerEvent): void;
   }): Promise<AgentConnection>;
 }
-const canInvite = (peer: Peer) => peer.access.role !== 'viewer';
+const canInvite = (peer: Peer) => ['owner', 'admin', 'editor'].includes(peer.access.role);
 const active = (peer: Peer) =>
   peer.ws.readyState === WebSocket.OPEN && Date.now() - peer.authorizedAt <= accessMs;
 
@@ -108,7 +114,14 @@ export function registerTeamVoice(
   const actorRooms = new Map<string, Room>();
   const tickets = new Map<
     string,
-    { artworkId: string; actorId: string; authHash: string; expires: number }
+    {
+      kind: RoomKind;
+      artworkId: string;
+      actorId: string;
+      authHash: string;
+      invitationEpoch?: string;
+      expires: number;
+    }
   >();
   let accepting = true,
     checking = false,
@@ -118,15 +131,25 @@ export function registerTeamVoice(
     artworkId: string,
     actorId: string,
     authHash: string,
+    kind: RoomKind,
   ): Promise<MemberAccess> {
     const result = await db.query<MemberAccess>(
-      'SELECT a.project_id,p.space_id,m.role,u.display_name,a.asset_id,a.head_version ' +
-        'FROM artworks a JOIN projects p ON p.id=a.project_id JOIN spaces s ON s.id=p.space_id ' +
-        'JOIN memberships m ON m.space_id=p.space_id AND m.user_id=$2 ' +
-        "JOIN users u ON u.id=m.user_id AND u.status='active' " +
-        'JOIN sessions se ON se.user_id=u.id AND se.token_hash=$3 AND se.expires_at>clock_timestamp() ' +
-        'JOIN assets src ON src.id=a.asset_id AND src.deleted_at IS NULL ' +
-        "WHERE a.id=$1 AND a.deleted_at IS NULL AND p.deleted_at IS NULL AND s.kind='team'",
+      kind === 'call'
+        ? `SELECT c.project_id,c.space_id,m.role,u.display_name,cm.invitation_epoch,NULL::uuid AS asset_id,NULL::int AS head_version
+        FROM team_calls c JOIN team_call_members cm ON cm.call_id=c.id AND cm.user_id=$2 AND cm.state='accepted'
+        JOIN memberships m ON m.space_id=c.space_id AND m.user_id=cm.user_id
+        JOIN users u ON u.id=m.user_id AND u.status='active'
+        JOIN sessions se ON se.user_id=u.id AND se.token_hash=$3 AND se.expires_at>clock_timestamp()
+        JOIN team_call_members hm ON hm.call_id=c.id AND hm.user_id=c.created_by AND hm.state='accepted'
+        JOIN users hu ON hu.id=hm.user_id AND hu.status='active'
+        WHERE c.id=$1 AND c.ended_at IS NULL AND c.expires_at>clock_timestamp()`
+        : 'SELECT a.project_id,p.space_id,m.role,u.display_name,a.asset_id,a.head_version ' +
+            'FROM artworks a JOIN projects p ON p.id=a.project_id JOIN spaces s ON s.id=p.space_id ' +
+            'JOIN memberships m ON m.space_id=p.space_id AND m.user_id=$2 ' +
+            "JOIN users u ON u.id=m.user_id AND u.status='active' " +
+            'JOIN sessions se ON se.user_id=u.id AND se.token_hash=$3 AND se.expires_at>clock_timestamp() ' +
+            'JOIN assets src ON src.id=a.asset_id AND src.deleted_at IS NULL ' +
+            "WHERE a.id=$1 AND a.deleted_at IS NULL AND p.deleted_at IS NULL AND s.kind='team'",
       [artworkId, actorId, authHash],
     );
     if (!result.rows[0])
@@ -194,7 +217,7 @@ export function registerTeamVoice(
     lease.connection?.end();
   }
   function prune(room: Room) {
-    if (!room.peers.size && !room.agent) rooms.delete(room.id);
+    if (!room.peers.size && !room.agent) rooms.delete(roomKey(room.kind, room.id));
   }
   function leave(room: Room, peer: Peer) {
     if (room.peers.get(peer.actorId) !== peer) return;
@@ -321,14 +344,17 @@ export function registerTeamVoice(
         [...room.peers.values()].map(async (peer) => {
           try {
             if (now - peer.lastPing > 25_000) throw new Error('heartbeat expired');
-            const permission = await access(room.id, peer.actorId, peer.authHash);
+            const permission = await access(room.id, peer.actorId, peer.authHash, room.kind);
             if (room.peers.get(peer.actorId) !== peer) return;
+            if (peer.access.invitation_epoch !== permission.invitation_epoch)
+              throw new Error('invitation replaced');
             peer.access = permission;
             peer.authorizedAt = Date.now();
             const lease = room.agent;
             if (lease?.host === peer) {
               if (!canInvite(peer)) endAgent(room, lease);
               else if (
+                room.kind === 'artwork' &&
                 lease.contextReady &&
                 (lease.expectedVersion !== peer.access.head_version ||
                   lease.assetId !== peer.access.asset_id)
@@ -388,128 +414,142 @@ export function registerTeamVoice(
     wss.close();
   });
 
-  app.post('/v1/artworks/:artworkId/team-voice/join', async (req) => {
-    const user = requireUser(req),
-      artworkId = id.parse((req.params as any).artworkId);
-    const authHash = hash(req.cookies.xiutu_session ?? '');
-    await rateLimit(db, 'team-voice-join:' + user.id, 20, 60);
-    await access(artworkId, user.id, authHash);
-    if (!accepting || tickets.size >= 128 || actorRooms.size + handshakes >= 72)
-      throw new HttpError(429, 'TEAM_VOICE_BUSY', '团队语音连接已满');
-    if (actorRooms.has(user.id))
-      throw new HttpError(409, 'TEAM_VOICE_ALREADY_JOINED', '请先离开现有团队通话');
-    const ticket = opaqueToken();
-    tickets.set(hash(ticket), {
-      artworkId,
-      actorId: user.id,
-      authHash,
-      expires: Date.now() + ticketMs,
-    });
-    return {
-      ticket,
-      path: '/v1/artworks/' + artworkId + '/team-voice/stream',
-      expiresInSeconds: ticketMs / 1000,
-    };
-  });
-
-  async function connected(req: import('fastify').FastifyRequest) {
-    const user = requireUser(req),
-      artworkId = id.parse((req.params as any).artworkId);
-    const authHash = hash(req.cookies.xiutu_session ?? '');
-    const current = await access(artworkId, user.id, authHash);
-    const room = rooms.get(artworkId),
-      peer = room?.peers.get(user.id);
-    if (!room || !peer || peer.authHash !== authHash || !active(peer))
-      throw new HttpError(409, 'TEAM_VOICE_JOIN_REQUIRED', '请先加入该作品的团队通话');
-    peer.access = current;
-    peer.authorizedAt = Date.now();
-    return { room, peer };
-  }
-  async function contextFor(room: Room, peer: Peer, shared?: AssistantContext) {
-    if (
-      shared &&
-      (shared.artworkId !== room.id ||
-        shared.assetId !== peer.access.asset_id ||
-        shared.expectedVersion !== peer.access.head_version)
-    )
-      throw new HttpError(409, 'TEAM_VOICE_CONTEXT_CHANGED', '作品版本已更新，请重新同步画面');
-    if (shared) return shared;
-    const { rows } = await db.query(
-      'SELECT recipe FROM revisions WHERE artwork_id=$1 AND version=$2',
-      [room.id, peer.access.head_version],
-    );
-    return assistantContextSchema.parse({
-      artworkId: room.id,
-      assetId: peer.access.asset_id,
-      expectedVersion: peer.access.head_version,
-      recipe: rows[0]?.recipe,
-    });
-  }
-  app.post('/v1/artworks/:artworkId/team-voice/agent', { bodyLimit: 4_000_000 }, async (req) => {
-    const { room, peer } = await connected(req);
-    if (!canInvite(peer))
-      throw new HttpError(403, 'TEAM_VOICE_AGENT_FORBIDDEN', '仅编辑成员可为团队邀请 AI');
-    if (!factory.ready()) throw new HttpError(503, 'VOICE_NOT_CONFIGURED', '实时 AI 通话尚未配置');
-    const body = teamVoiceInviteSchema.parse(req.body);
-    const context = await contextFor(room, peer, body.context);
-    await rateLimit(db, 'team-voice-ai:' + peer.actorId, 12, 3600);
-    if (!active(peer) || room.peers.get(peer.actorId) !== peer)
-      throw new HttpError(409, 'TEAM_VOICE_JOIN_REQUIRED', '团队通话已断开');
-    if (room.agent) throw new HttpError(409, 'TEAM_VOICE_AGENT_BUSY', '当前团队通话已有 AI 会话');
-    const lease: AgentLease = {
-      host: peer,
-      invitationId: randomUUID(),
-      state: 'connecting',
-      modelId: body.modelId,
-      listeners: new Set(),
-      mixer: new TeamVoiceMixer(),
-      silenceUntil: 0,
-      contextReady: true,
-      expectedVersion: context.expectedVersion,
-      assetId: context.assetId,
-    };
-    room.agent = lease;
-    room.lastOutcome = undefined;
-    roster(room);
-    try {
-      lease.connection = await factory.start({
-        actorId: peer.actorId,
-        authHash: peer.authHash,
-        projectId: peer.access.project_id,
-        artworkId: room.id,
-        request: {
-          idempotencyKey: body.idempotencyKey,
-          modelId: body.modelId,
-          backendModelId: body.backendModelId,
-          voice: body.voice,
-          context,
-          scope: {
-            spaceIds: [peer.access.space_id],
-            referenceAssetIds: [],
-            allowWebSearch: false,
-            usePersonalMemory: false,
-          },
-        },
-        stillWanted: () =>
-          accepting && room.agent === lease && lease.state !== 'closing' && active(peer),
-        event: (event) => eventFromAgent(room, lease, event),
+  for (const kind of ['artwork', 'call'] as const) {
+    const root =
+      kind === 'call' ? '/v1/team-calls/:artworkId/voice' : '/v1/artworks/:artworkId/team-voice';
+    app.post(root + '/join', async (req) => {
+      const user = requireUser(req),
+        artworkId = id.parse((req.params as any).artworkId);
+      const authHash = hash(req.cookies.xiutu_session ?? '');
+      await rateLimit(db, 'team-voice-join:' + user.id, 20, 60);
+      const permission = await access(artworkId, user.id, authHash, kind);
+      if (!accepting || tickets.size >= 128 || actorRooms.size + handshakes >= 72)
+        throw new HttpError(429, 'TEAM_VOICE_BUSY', '团队语音连接已满');
+      if (actorRooms.has(user.id))
+        throw new HttpError(409, 'TEAM_VOICE_ALREADY_JOINED', '请先离开现有团队通话');
+      const ticket = opaqueToken();
+      tickets.set(hash(ticket), {
+        kind,
+        artworkId,
+        invitationEpoch: permission.invitation_epoch,
+        actorId: user.id,
+        authHash,
+        expires: Date.now() + ticketMs,
       });
-      if (lease.state === 'closing') lease.connection.end();
-      return { state: lease.state };
-    } catch (error) {
-      if (room.agent === lease) {
-        room.agent = undefined;
-        room.lastOutcome = 'failed';
-        roster(room);
-        prune(room);
-      }
-      throw error;
+      return {
+        ticket,
+        path: root.replace(':artworkId', artworkId) + '/stream',
+        expiresInSeconds: ticketMs / 1000,
+      };
+    });
+
+    async function connected(req: import('fastify').FastifyRequest) {
+      const user = requireUser(req),
+        artworkId = id.parse((req.params as any).artworkId);
+      const authHash = hash(req.cookies.xiutu_session ?? '');
+      const current = await access(artworkId, user.id, authHash, kind);
+      const room = rooms.get(roomKey(kind, artworkId)),
+        peer = room?.peers.get(user.id);
+      if (
+        !room ||
+        !peer ||
+        peer.authHash !== authHash ||
+        peer.access.invitation_epoch !== current.invitation_epoch ||
+        !active(peer)
+      )
+        throw new HttpError(409, 'TEAM_VOICE_JOIN_REQUIRED', '请先加入该作品的团队通话');
+      peer.access = current;
+      peer.authorizedAt = Date.now();
+      return { room, peer };
     }
-  });
-  app.put(
-    '/v1/artworks/:artworkId/team-voice/agent/context',
-    { bodyLimit: 4_000_000 },
-    async (req) => {
+    async function contextFor(room: Room, peer: Peer, shared?: AssistantContext) {
+      if (room.kind === 'call') {
+        if (shared) throw new HttpError(400, 'CALL_CONTEXT_UNAVAILABLE', '通话未关联共享作品');
+        return undefined;
+      }
+      if (
+        shared &&
+        (shared.artworkId !== room.id ||
+          shared.assetId !== peer.access.asset_id ||
+          shared.expectedVersion !== peer.access.head_version)
+      )
+        throw new HttpError(409, 'TEAM_VOICE_CONTEXT_CHANGED', '作品版本已更新，请重新同步画面');
+      if (shared) return shared;
+      const { rows } = await db.query(
+        'SELECT recipe FROM revisions WHERE artwork_id=$1 AND version=$2',
+        [room.id, peer.access.head_version],
+      );
+      return assistantContextSchema.parse({
+        artworkId: room.id,
+        assetId: peer.access.asset_id,
+        expectedVersion: peer.access.head_version,
+        recipe: rows[0]?.recipe,
+      });
+    }
+    app.post(root + '/agent', { bodyLimit: 4_000_000 }, async (req) => {
+      const { room, peer } = await connected(req);
+      if (!canInvite(peer))
+        throw new HttpError(403, 'TEAM_VOICE_AGENT_FORBIDDEN', '仅编辑成员可为团队邀请 AI');
+      if (!factory.ready())
+        throw new HttpError(503, 'VOICE_NOT_CONFIGURED', '实时 AI 通话尚未配置');
+      const body = teamVoiceInviteSchema.parse(req.body);
+      const context = await contextFor(room, peer, body.context);
+      await rateLimit(db, 'team-voice-ai:' + peer.actorId, 12, 3600);
+      if (!active(peer) || room.peers.get(peer.actorId) !== peer)
+        throw new HttpError(409, 'TEAM_VOICE_JOIN_REQUIRED', '团队通话已断开');
+      if (room.agent) throw new HttpError(409, 'TEAM_VOICE_AGENT_BUSY', '当前团队通话已有 AI 会话');
+      const lease: AgentLease = {
+        host: peer,
+        invitationId: randomUUID(),
+        state: 'connecting',
+        modelId: body.modelId,
+        listeners: new Set(),
+        mixer: new TeamVoiceMixer(),
+        silenceUntil: 0,
+        contextReady: true,
+        expectedVersion: context?.expectedVersion,
+        assetId: context?.assetId,
+      };
+      room.agent = lease;
+      room.lastOutcome = undefined;
+      roster(room);
+      try {
+        lease.connection = await factory.start({
+          actorId: peer.actorId,
+          authHash: peer.authHash,
+          projectId: peer.access.project_id,
+          ...(kind === 'call' ? { callId: room.id } : { artworkId: room.id }),
+          request: {
+            idempotencyKey: body.idempotencyKey,
+            modelId: body.modelId,
+            backendModelId: body.backendModelId,
+            voice: body.voice,
+            context,
+            scope: {
+              spaceIds: kind === 'call' ? [] : [peer.access.space_id],
+              referenceAssetIds: [],
+              allowWebSearch: false,
+              usePersonalMemory: false,
+              ...(kind === 'call' ? { useProjectMemory: false } : {}),
+            },
+          },
+          stillWanted: () =>
+            accepting && room.agent === lease && lease.state !== 'closing' && active(peer),
+          event: (event) => eventFromAgent(room, lease, event),
+        });
+        if (lease.state === 'closing') lease.connection.end();
+        return { state: lease.state };
+      } catch (error) {
+        if (room.agent === lease) {
+          room.agent = undefined;
+          room.lastOutcome = 'failed';
+          roster(room);
+          prune(room);
+        }
+        throw error;
+      }
+    });
+    app.put(root + '/agent/context', { bodyLimit: 4_000_000 }, async (req) => {
       const { room, peer } = await connected(req);
       const lease = room.agent;
       if (lease?.host !== peer || lease.state !== 'active' || !lease.connection)
@@ -519,6 +559,7 @@ export function registerTeamVoice(
       lease.lastContextSent = Date.now();
       const shared = req.body ? assistantContextSchema.parse(req.body) : undefined;
       const context = await contextFor(room, peer, shared);
+      if (!context) throw new HttpError(400, 'CALL_CONTEXT_UNAVAILABLE', '通话未关联共享作品');
       if (!active(peer) || room.agent !== lease || lease.state !== 'active')
         throw new HttpError(409, 'TEAM_VOICE_CONTEXT_CHANGED', '团队通话已变化');
       pauseContext(room, lease);
@@ -528,18 +569,17 @@ export function registerTeamVoice(
       roster(room);
       lease.connection.update(context, lease.contextTag);
       return { submitted: true };
-    },
-  );
-  app.delete('/v1/artworks/:artworkId/team-voice/agent', async (req) => {
-    const { room, peer } = await connected(req);
-    if (room.agent) {
-      if (room.agent.host !== peer && !['owner', 'admin'].includes(peer.access.role))
-        throw new HttpError(403, 'TEAM_VOICE_AGENT_FORBIDDEN', '仅邀请者或管理员可结束 AI 通话');
-      endAgent(room, room.agent);
-    }
-    return { ok: true };
-  });
-
+    });
+    app.delete(root + '/agent', async (req) => {
+      const { room, peer } = await connected(req);
+      if (room.agent) {
+        if (room.agent.host !== peer && !['owner', 'admin'].includes(peer.access.role))
+          throw new HttpError(403, 'TEAM_VOICE_AGENT_FORBIDDEN', '仅邀请者或管理员可结束 AI 通话');
+        endAgent(room, room.agent);
+      }
+      return { ok: true };
+    });
+  }
   return {
     upgrade(path: string, request: IncomingMessage, socket: Duplex, head: Buffer) {
       const match = upgradePath.exec(path);
@@ -568,21 +608,24 @@ export function registerTeamVoice(
         const ticket = tickets.get(ticketKey);
         if (
           !ticket ||
-          ticket.artworkId !== match[1] ||
+          ticket.kind !== (match[2] ? 'call' : 'artwork') ||
+          ticket.artworkId !== (match[2] ?? match[1]) ||
           ticket.authHash !== authHash ||
           ticket.expires <= Date.now()
         )
           throw new Error('voice ticket denied');
-        const permission = await access(ticket.artworkId, ticket.actorId, authHash);
+        const permission = await access(ticket.artworkId, ticket.actorId, authHash, ticket.kind);
         if (
           !accepting ||
           socket.destroyed ||
+          ticket.invitationEpoch !== permission.invitation_epoch ||
           tickets.get(ticketKey) !== ticket ||
           actorRooms.has(ticket.actorId) ||
           actorRooms.size >= 72
         )
           throw new Error('voice capacity');
-        const room: Room = rooms.get(ticket.artworkId) ?? {
+        const room: Room = rooms.get(roomKey(ticket.kind, ticket.artworkId)) ?? {
+          kind: ticket.kind,
           id: ticket.artworkId,
           peers: new Map(),
         };
@@ -606,7 +649,7 @@ export function registerTeamVoice(
             windowStart: Date.now(),
             windowBytes: 0,
           };
-          rooms.set(room.id, room);
+          rooms.set(roomKey(room.kind, room.id), room);
           room.peers.set(peer.actorId, peer);
           actorRooms.set(peer.actorId, room);
           ws.on('close', () => leave(room, peer));

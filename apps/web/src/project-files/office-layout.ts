@@ -27,6 +27,7 @@ export function officeLayout(body: string, formatting: DocumentFormat) {
         align: p?.align,
         after: p?.after,
         indent: p?.indent,
+        firstLine: p?.firstLine,
         spacing: p?.spacing,
         runs,
       };

@@ -1,17 +1,11 @@
-/** Signed-in exports read private originals; the public share viewer swaps in its link route. */
-let pictureSource: { url: (assetId: string) => string; credentials: RequestCredentials } = {
-  url: (assetId) => '/v1/assets/' + encodeURIComponent(assetId) + '/file',
-  credentials: 'same-origin',
-};
-export function setOfficePictureSource(url: (assetId: string) => string) {
-  pictureSource = { url, credentials: 'omit' };
-}
+export type OfficeAssetResolver = (assetId: string) => string;
 
-export async function loadOfficePicture(assetId: string): Promise<Blob> {
-  const response = await fetch(pictureSource.url(assetId), {
-    credentials: pictureSource.credentials,
+export async function loadOfficePicture(assetId: string, resolve?: OfficeAssetResolver | null, signal?: AbortSignal): Promise<Blob> {
+  const url = resolve ? resolve(assetId) : '/v1/assets/' + encodeURIComponent(assetId) + '/file';
+  const response = await fetch(url, {
+    credentials: resolve ? 'omit' : 'same-origin',
     cache: 'no-store',
-    signal: AbortSignal.timeout(15000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
   });
   const mime = response.headers.get('Content-Type')?.split(';')[0];
   const length = Number(response.headers.get('Content-Length'));

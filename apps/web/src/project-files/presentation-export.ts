@@ -1,6 +1,7 @@
-import { slideSize, type OfficeChartSnapshot, type PresentationDoc } from '@ai-xiutu/contracts';
+import { canvasFrame, slideSize, type OfficeChartSnapshot, type PresentationDoc } from '@ai-xiutu/contracts';
 import { chartSeries, chartThemeStyles, snapshotSvg, snapshotTable } from '@ai-xiutu/contracts/office-data';
-import { loadOfficePicture, officePng } from './office-images';
+import { placedPhotoBlob } from './placed-photo';
+import { officePng } from './office-images';
 
 function nativeSeries(chart: OfficeChartSnapshot) {
   if ((chart.kind !== 'bar' && chart.kind !== 'line') ||
@@ -12,21 +13,28 @@ function nativeSeries(chart: OfficeChartSnapshot) {
   return { percent: series[0]!.percent, values: series.map(column => ({ name: column.name, labels, values: column.values })) };
 }
 
-export async function exportPresentation(title: string, presentation: PresentationDoc) {
+export async function exportPresentation(title: string, presentation: PresentationDoc, resolve?: import('./office-images').OfficeAssetResolver) {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const deck = new PptxGenJS();
-  deck.layout = 'LAYOUT_WIDE';
+  const frame = canvasFrame(presentation.canvas);
+  if (presentation.canvas && presentation.canvas !== 'wide') {
+    deck.defineLayout({ name: 'WORK', width: frame.width / 120, height: frame.width / (frame.ratio * 120) });
+    deck.layout = 'WORK';
+  } else deck.layout = 'LAYOUT_WIDE';
   deck.title = title;
   const inches = 7.5 / slideSize.height;
+  const vertical = frame.width / frame.ratio / slideSize.height * inches;
   const pictures = new Map<string, Awaited<ReturnType<typeof officePng>>>();
   for (const page of presentation.slides) {
     const slide = deck.addSlide();
+    if (page.notes) slide.addNotes(page.notes);
+    if (page.hidden) slide.hidden = true;
     slide.background = { color: page.background.slice(1) };
     for (const element of page.elements) {
       const x = element.x * inches,
-        y = element.y * inches;
+        y = element.y * vertical;
       const w = element.width * inches,
-        h = element.height * inches;
+        h = element.height * vertical;
       const rotate = (element.rotation + 360) % 360;
       if (element.kind === 'text') {
         slide.addText(element.text, {
@@ -74,10 +82,11 @@ export async function exportPresentation(title: string, presentation: Presentati
             new Blob([snapshotSvg(element.chart)], { type: 'image/svg+xml' }),
           );
         } else {
-          image = pictures.get(element.assetId);
+          const key = element.assetId + JSON.stringify(element.edit ?? null);
+          image = pictures.get(key);
           if (!image) {
-            image = await officePng(await loadOfficePicture(element.assetId));
-            pictures.set(element.assetId, image);
+            image = await officePng(await placedPhotoBlob(element.assetId, element.edit, resolve));
+            pictures.set(key, image);
           }
         }
         const scale = Math.min(w / image.width, h / image.height);

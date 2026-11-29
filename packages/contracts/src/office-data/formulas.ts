@@ -44,6 +44,7 @@ const functions = new Set([
   'LEFT',
   'RIGHT',
   'LEN',
+  'IFS', 'IFNA', 'XLOOKUP', 'COUNTIFS', 'SUMIFS', 'AVERAGEIFS', 'MAXIFS', 'MINIFS',
   'COUNTIF',
   'SUMIF',
   'INDEX',
@@ -128,14 +129,18 @@ function parse(source: string): Expr {
       };
     if (value === 'TRUE' || value === 'FALSE') return { kind: 'value', value: value === 'TRUE' };
     if (match('(')) {
-      if (!functions.has(value)) throw new FormulaSyntax('#NAME?');
+      const name = value.replace(/^_XLFN\./, '');
+      if (!functions.has(name)) throw new FormulaSyntax('#NAME?');
       const args: Expr[] = [];
       if (!match(')')) {
-        do args.push(binary(0));
+        do {
+          if (name === 'XLOOKUP' && args.length >= 3 && (tokens[index] === ',' || tokens[index] === ')')) args.push({kind: 'value', value: null});
+          else args.push(binary(0));
+        }
         while (match(','));
         expect(')');
       }
-      return { kind: 'call', name: value, args };
+      return { kind: 'call', name, args };
     }
     if (!cellPattern.test(value)) throw new FormulaSyntax('#NAME?');
     const address = value.replaceAll('$', '');
@@ -232,6 +237,25 @@ function compare(a: CellValue, b: CellValue, op: string) {
     default:
       return order >= 0;
   }
+}
+
+/** Rebase A1 references for an in-sheet fill while preserving quoted text, function names and dollar anchors. */
+export function translateFormula(formula: string, rows: number, columns: number): string | null {
+  if (!formula.startsWith('=') || !Number.isInteger(rows) || !Number.isInteger(columns)) return null;
+  const source = formula.slice(1), lexer = new RegExp(tokenPattern.source, 'iy');
+  let output = '=';
+  while (lexer.lastIndex < source.length) {
+    const start = lexer.lastIndex;
+    const match = lexer.exec(source);
+    if (!match) return source.slice(start).trim() ? null : output + source.slice(start);
+    const token = match[1]!, address = /^(\$?)([A-Z]{1,3})(\$?)([1-9]\d{0,6})$/i.exec(token);
+    if (!address || /^\s*\(/.test(source.slice(lexer.lastIndex))) { output += match[0]; continue; }
+    const coord = coordinate(token.toUpperCase())!;
+    const row = coord[0] + (address[3] ? 0 : rows), col = coord[1] + (address[1] ? 0 : columns);
+    if (row < 0 || col < 0 || row >= 1048576 || col >= 16384) return null;
+    output += match[0].slice(0, -token.length) + address[1] + columnName(col) + address[3] + (row + 1);
+  }
+  return output;
 }
 
 export type CalculatedCell = { formula: string; supported: boolean; value: CellValue };
@@ -337,7 +361,103 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
     spend(Math.ceil(s.length / 16));
     return s.length > 32767 ? issue('#LIMIT!') : s;
   }
+  function dimensions(expr: Expr) {
+    if (expr.kind === 'cell') return [1, 1];
+    if (expr.kind !== 'range') return null;
+    const a = coordinate(expr.first)!, b = coordinate(expr.last)!;
+    return [Math.abs(a[0] - b[0]) + 1, Math.abs(a[1] - b[1]) + 1];
+  }
+  function wildcard(value: string, pattern: string): boolean {
+    const input = Array.from(value.toUpperCase()), source = Array.from(pattern.toUpperCase());
+    const tokens: { type: 'char' | 'star' | 'any'; char?: string }[] = [];
+    for (let i = 0; i < source.length; i++) {
+      const char = source[i]!;
+      if (char === '~' && ['~','*','?'].includes(source[i + 1] ?? '')) tokens.push({type:'char', char:source[++i]});
+      else tokens.push(char === '*' ? {type:'star'} : char === '?' ? {type:'any'} : {type:'char',char});
+    }
+    let i = 0, j = 0, star = -1, start = 0;
+    while (i < input.length) {
+      spend();
+      const token = tokens[j];
+      if (token?.type === 'any' || (token?.type === 'char' && token.char === input[i])) { i++; j++; }
+      else if (token?.type === 'star') { star = j++; start = i; }
+      else if (star >= 0) { j = star + 1; i = ++start; }
+      else return false;
+    }
+    while (tokens[j]?.type === 'star') j++;
+    return j === tokens.length;
+  }
+  function matches(value: CellValue, criterion: CellValue) {
+    if (typeof criterion !== 'string') return compare(value, criterion, '=');
+    const comparison = /^(<=|>=|<>|[<>=])([\s\S]*)$/.exec(criterion);
+    const op = comparison?.[1] ?? '=', text = comparison?.[2] ?? criterion;
+    if (/[?*~]/.test(text) && (op === '=' || op === '<>')) {
+      const match = typeof value === 'string' && wildcard(value, text);
+      return op === '=' ? match : !match;
+    }
+    return compare(value, numericCell(text)?.value ?? text, op);
+  }
+  function lookup(args: Expr[]): Value {
+    if (args.length < 3 || args.length > 6) return issue('#VALUE!');
+    const needle = scalar(evaluate(args[0]!)), shape = dimensions(args[1]!), outputShape = dimensions(args[2]!);
+    if (faulty(needle)) return needle;
+    if (!shape || !outputShape || shape[0] !== outputShape[0] || shape[1] !== outputShape[1] || Math.min(...shape) !== 1) return issue('#VALUE!');
+    const input = evaluate(args[1]!);
+    if (faulty(input)) return input;
+    const keys = Array.isArray(input) ? input : [input];
+    const mode = args[4] ? scalar(evaluate(args[4])) ?? 0 : 0;
+    const direction = args[5] ? scalar(evaluate(args[5])) ?? 1 : 1;
+    if (typeof mode !== 'number' || ![-1,0,1,2].includes(mode) ||
+      typeof direction !== 'number' || ![-2,-1,1,2].includes(direction) || (Math.abs(direction) === 2 && mode === 2)) return issue('#VALUE!');
+    let found = -1;
+    if (Math.abs(direction) === 2) {
+      let lo = 0, hi = keys.length - 1;
+      while (lo <= hi) {
+        spend();
+        const mid = (lo + hi) >>> 1, key = keys[mid]!;
+        if (faulty(key)) return key;
+        if (same(key, needle)) { found = mid; break; }
+        const smaller = compare(key, needle, '<');
+        if ((smaller && mode === -1) || (!smaller && mode === 1)) found = mid;
+        if (smaller === (direction > 0)) lo = mid + 1; else hi = mid - 1;
+      }
+    } else {
+      for (let j = 0; j < keys.length; j++) {
+        spend();
+        const i = direction > 0 ? j : keys.length - j - 1, key = keys[i]!;
+        if (faulty(key)) return key;
+        if (mode === 2 && typeof key === 'string' && typeof needle === 'string' ? wildcard(key, needle) : same(key, needle)) { found = i; break; }
+        if (mode !== -1 && mode !== 1) continue;
+        const op = mode === -1 ? '<' : '>';
+        if (compare(key,needle,op) && (found < 0 || compare(keys[found]!,key,op))) found = i;
+      }
+    }
+    if (found < 0) {
+      const fallback = args[3];
+      return fallback && !(fallback.kind === 'value' && fallback.value === null) ? evaluate(fallback) : issue('#N/A');
+    }
+    const out = args[2]!;
+    if (out.kind === 'cell') return read(out.address) ?? 0;
+    if (out.kind !== 'range') return issue('#VALUE!');
+    const a = coordinate(out.first)!, b = coordinate(out.last)!;
+    return read(columnName(Math.min(a[1], b[1]) + (shape[0] === 1 ? found : 0)) + (Math.min(a[0],b[0]) + (shape[0] === 1 ? 0 : found) + 1)) ?? 0;
+  }
   function call(name: string, args: Expr[]): Value {
+    if (name === 'XLOOKUP') return lookup(args);
+    if (name === 'IFS') {
+      if (!args.length || args.length % 2) return issue('#VALUE!');
+      for (let i = 0; i < args.length; i += 2) {
+        const test = scalar(evaluate(args[i]!));
+        if (faulty(test)) return test;
+        if (truth(test)) return evaluate(args[i + 1]!);
+      }
+      return issue('#N/A');
+    }
+    if (name === 'IFNA') {
+      if (args.length !== 2) return issue('#VALUE!');
+      const value = scalar(evaluate(args[0]!));
+      return faulty(value) && value.error === '#N/A' ? evaluate(args[1]!) : value;
+    }
     if (name === 'IF' || name === 'IFERROR') {
       if (args.length < 2 || args.length > (name === 'IF' ? 3 : 2)) return issue('#VALUE!');
       const a = scalar(evaluate(args[0]!));
@@ -397,6 +517,34 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
         return boundedText(all.map(display).join(''));
       case 'LEN':
         return values.length === 1 ? display(one).length : issue('#VALUE!');
+      case 'COUNTIFS':
+      case 'SUMIFS':
+      case 'AVERAGEIFS':
+      case 'MINIFS':
+      case 'MAXIFS': {
+        const first = name === 'COUNTIFS' ? 0 : 1;
+        if (args.length < first + 2 || (args.length - first) % 2) return issue('#VALUE!');
+        const expected = dimensions(args[0]!);
+        if (!expected) return issue('#VALUE!');
+        const filters: { cells: CellValue[]; criterion: CellValue }[] = [];
+        for (let i = first; i < args.length; i += 2) {
+          const size = dimensions(args[i]!), criterion = scalar(values[i + 1]!);
+          if (!size || size[0] !== expected[0] || size[1] !== expected[1] || faulty(criterion)) return issue('#VALUE!');
+          filters.push({cells:list(values[i]), criterion});
+        }
+        const amounts = list(values[0]);
+        let count = 0, total = 0, minimum = Infinity, maximum = -Infinity;
+        for (let i = 0; i < amounts.length; i++) {
+          if (!filters.every(filter => matches(filter.cells[i]!, filter.criterion))) continue;
+          const value = amounts[i];
+          if (name === 'COUNTIFS') count++;
+          else if (typeof value === 'number') { count++; total += value; minimum = Math.min(minimum,value); maximum = Math.max(maximum,value); }
+        }
+        if (name === 'COUNTIFS') return count;
+        if (name === 'AVERAGEIFS') return count ? finalNumber(total / count) : issue('#DIV/0!');
+        if (name === 'MINIFS' || name === 'MAXIFS') return count ? name === 'MINIFS' ? minimum : maximum : 0;
+        return finalNumber(total);
+      }
       case 'COUNTIF':
       case 'SUMIF': {
         if (values.length < 2 || values.length > (name === 'COUNTIF' ? 2 : 3))
@@ -404,11 +552,9 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
         const data = list(values[0]),
           amounts = list(values[2] ?? values[0]);
         if (data.length !== amounts.length || faulty(two)) return issue('#VALUE!');
-        const terms = typeof two === 'string' ? /^(<=|>=|<>|[<>=])(.*)$/.exec(two) : null;
-        const needle = terms ? (numericCell(terms[2]!)?.value ?? terms[2]!) : two;
         let total = 0;
         data.forEach((v, i) => {
-          if (compare(v, needle, terms?.[1] ?? '=')) {
+          if (matches(v, two)) {
             const amount = amounts[i];
             total += name === 'COUNTIF' ? 1 : typeof amount === 'number' ? amount : 0;
           }
@@ -443,13 +589,11 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
         const data = list(values[0]),
           amounts = list(values[2] ?? values[0]);
         if (data.length !== amounts.length || faulty(two)) return issue('#VALUE!');
-        const terms = typeof two === 'string' ? /^(<=|>=|<>|[<>=])(.*)$/.exec(two) : null;
-        const needle = terms ? (numericCell(terms[2]!)?.value ?? terms[2]!) : two;
         let total = 0,
           count = 0;
         data.forEach((v, i) => {
           const amount = amounts[i];
-          if (compare(v, needle, terms?.[1] ?? '=') && typeof amount === 'number') {
+          if (matches(v, two) && typeof amount === 'number') {
             total += amount;
             count++;
           }

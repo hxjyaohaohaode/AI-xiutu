@@ -425,7 +425,7 @@ export function registerAssistant(
     const key = id.parse((req.params as { key: string }).key);
     const receipt = (await db.query(
       `SELECT v.id, v.actor_id AS "actorId", v.idempotency_key AS "idempotencyKey",
-              v.project_id AS "projectId", v.config->>'teamArtworkId' AS "teamArtworkId",
+              v.project_id AS "projectId", v.config->>'teamArtworkId' AS "teamArtworkId", v.config->>'teamCallId' AS "teamCallId",
               v.state, h.state AS "holdState"
          FROM voice_sessions v JOIN quota_holds h ON h.id=v.hold_id AND h.user_id=v.actor_id
         WHERE v.actor_id=$1 AND v.idempotency_key=$2`,
@@ -433,7 +433,8 @@ export function registerAssistant(
     )).rows[0];
     reply.header('Cache-Control', 'private, no-store');
     if (!receipt) throw new HttpError(404, 'VOICE_RECEIPT_NOT_FOUND', '尚未查到这次通话的回执');
-    return receipt;
+    const { teamCallId, ...legacy } = receipt;
+    return teamCallId ? receipt : legacy;
   });
   app.post('/v1/projects/:projectId/voice-sessions', { bodyLimit: 4_000_000 }, async (req) => {
     const user = requireUser(req),

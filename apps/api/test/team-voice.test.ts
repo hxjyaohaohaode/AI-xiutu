@@ -62,6 +62,314 @@ function tone(sample: number, frames = 1) {
   return pcm;
 }
 
+test(
+  'selected-member calls run without an artwork, enforce invitations and carry only consenting speech to the shared AI',
+  { skip: !databaseUrl },
+  async () => {
+    const upstream = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+    await new Promise<void>((r) => upstream.once('listening', r));
+    const addr = upstream.address();
+    assert.ok(addr && typeof addr !== 'string');
+    const input: any[] = [];
+    const agents: WebSocket[] = [];
+    upstream.on('connection', (ws) => {
+      agents.push(ws);
+      ws.on('message', (data) => {
+        const msg = JSON.parse(data.toString());
+        input.push(msg);
+        if (msg.type === 'session.start')
+          ws.send(
+            JSON.stringify({ type: 'session.started', session: { id: 'private-room-fixture' } }),
+          );
+        if (msg.type === 'session.close')
+          ws.send(JSON.stringify({ type: 'session.closed', usage: { seconds: 2 } }));
+      });
+    });
+    const model = 'call-local-' + randomUUID();
+    const f = await collaborationFixture(databaseUrl!, {
+      assistant: {
+        env: {
+          NODE_ENV: 'test',
+          AI_ASSISTANT_ENABLED: 'true',
+          AI_VOICE_ENABLED: 'true',
+          OPENAI_API_KEY: 'local-fixture-only',
+        },
+        connectVoice: () => new WebSocket('ws://127.0.0.1:' + addr.port),
+        textModerator: {
+          configured: true,
+          async check(text) {
+            return { decision: 'passed', inputHash: hash(text), requestId: 'local' };
+          },
+        },
+        imageModerator: {
+          configured: true,
+          async check(bytes) {
+            return { decision: 'passed', inputHash: hash(bytes), requestId: 'local' };
+          },
+        },
+        fetcher: async () => {
+          throw new Error('Unexpected delegated model request');
+        },
+      },
+    });
+    const sockets: WebSocket[] = [];
+    try {
+      for (const [key, op] of [
+        [model, 'assistant-turn'],
+        ['gpt-live-1', 'realtime-voice'],
+      ])
+        await f.db.query(
+          'INSERT INTO assistant_model_configs(id,config) VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET config=EXCLUDED.config',
+          [
+            key,
+            JSON.stringify(
+              assistantModelConfigSchema.parse({
+                enabled: true,
+                provider: 'openai',
+                operations: [op],
+                unitCost: 5,
+                maxSeconds: 30,
+                maxDelegations: 1,
+              }),
+            ),
+          ],
+        );
+      await transaction(f.db, (tx) =>
+        adjustUnits(tx, {
+          spaceId: f.teamId,
+          actorId: f.actors.operator.id,
+          units: 30,
+          reason: 'direct call test',
+          idempotencyKey: randomUUID(),
+          requestHash: randomUUID(),
+        }),
+      );
+      const create = '/v1/spaces/' + f.teamId + '/calls',
+        body = {
+          memberIds: [f.actors.editor.id],
+          linkedProjectId: f.projectId,
+          idempotencyKey: randomUUID(),
+        };
+      assert.equal(
+        (
+          await f.call('POST', create, {
+            ...body,
+            linkedProjectId: f.privateProjectId,
+            idempotencyKey: randomUUID(),
+          })
+        ).statusCode,
+        404,
+      );
+      const first = await f.call('POST', create, body);
+      assert.equal(first.statusCode, 201, first.body);
+      const call = first.json().id,
+        base = '/v1/team-calls/' + call,
+        voice = base + '/voice';
+      assert.equal((await f.call('POST', create, body)).json().id, call);
+      assert.equal(
+        (await f.call('GET', '/v1/me/team-calls', undefined, 'editor')).json().calls[0]
+          .linkedProjectId,
+        f.projectId,
+      );
+      assert.equal(
+        (await f.call('POST', create, { ...body, linkedProjectId: undefined })).statusCode,
+        409,
+      );
+      assert.equal(
+        (await f.call('POST', create, { ...body, memberIds: [f.actors.viewer.id] })).statusCode,
+        409,
+      );
+      assert.equal(
+        (
+          await f.call('POST', create, {
+            memberIds: [f.actors.outsider.id],
+            idempotencyKey: randomUUID(),
+          })
+        ).statusCode,
+        400,
+      );
+      for (const who of ['viewer', 'outsider', 'operator'] as const) {
+        assert.deepEqual(
+          (await f.call('GET', '/v1/me/team-calls', undefined, who)).json().calls,
+          [],
+        );
+        assert.equal((await f.call('POST', voice + '/join', {}, who)).statusCode, 404);
+      }
+      assert.equal((await f.call('POST', voice + '/join', {}, 'editor')).statusCode, 404);
+      assert.equal(
+        (await f.call('GET', '/v1/me/team-calls', undefined, 'editor')).json().calls[0].myState,
+        'pending',
+      );
+      assert.equal(
+        (await f.call('POST', base + '/respond', { state: 'accepted' }, 'editor')).statusCode,
+        200,
+      );
+      assert.equal(
+        (await f.call('POST', base + '/members', { memberIds: [f.actors.viewer.id] }, 'editor'))
+          .statusCode,
+        403,
+      );
+      assert.equal(
+        (await f.call('POST', base + '/members', { memberIds: [f.actors.viewer.id] })).statusCode,
+        200,
+      );
+      assert.equal(
+        (await f.call('POST', base + '/respond', { state: 'accepted' }, 'viewer')).statusCode,
+        200,
+      );
+      const ledger = (await f.db.query('SELECT project_id FROM team_calls WHERE id=$1', [call]))
+        .rows[0]!.project_id;
+      assert.ok(
+        !(await f.call('GET', '/v1/projects?spaceId=' + f.teamId))
+          .json()
+          .projects.some((p: any) => p.id === ledger),
+      );
+      assert.equal((await f.call('DELETE', '/v1/projects/' + ledger)).statusCode, 404);
+      const url = (await f.app.listen({ port: 0, host: '127.0.0.1' })).replace(/^http/, 'ws');
+      const oldTicket = (await f.call('POST', voice + '/join', {}, 'viewer')).json();
+      assert.equal(
+        (await f.call('DELETE', base + '/members/' + f.actors.viewer.id)).statusCode,
+        200,
+      );
+      assert.equal(
+        (await f.call('POST', base + '/members', { memberIds: [f.actors.viewer.id] })).statusCode,
+        200,
+      );
+      assert.equal(
+        (await f.call('POST', base + '/respond', { state: 'accepted' }, 'viewer')).statusCode,
+        200,
+      );
+      const stale = new WebSocket(url + oldTicket.path, [TEAM_VOICE_PROTOCOL, oldTicket.ticket], {
+        origin: f.origin,
+        headers: { cookie: f.actors.viewer.cookie },
+      });
+      sockets.push(stale);
+      await new Promise<void>((resolve, reject) => {
+        stale.once('error', () => resolve());
+        stale.once('open', () => reject(new Error('Replaced invitation admitted an old ticket')));
+      });
+      async function join(actor: 'owner' | 'editor' | 'viewer') {
+        const ticket = await f.call('POST', voice + '/join', {}, actor);
+        assert.equal(ticket.statusCode, 200, ticket.body);
+        const data = ticket.json();
+        assert.equal(data.path, voice + '/stream');
+        const ws = new WebSocket(url + data.path, [TEAM_VOICE_PROTOCOL, data.ticket], {
+          origin: f.origin,
+          headers: { cookie: f.actors[actor].cookie },
+        });
+        sockets.push(ws);
+        const client = stream(ws);
+        const welcome = await client.wait('joined');
+        return { ...client, id: welcome.speakerId };
+      }
+      const host = await join('owner'),
+        other = await join('editor'),
+        listener = await join('viewer');
+      host.send({ type: 'mute', muted: false });
+      other.send({ type: 'mute', muted: false });
+      await listener.wait('roster', (r) => r.members.filter((m) => !m.muted).length === 2);
+      host.ws.send(tone(2270));
+      await listener.frame(host.id, tone(2270));
+      await other.frame(host.id, tone(2270));
+      assert.equal(agents.length, 0);
+      const ask = {
+        idempotencyKey: randomUUID(),
+        modelId: 'gpt-live-1',
+        backendModelId: model,
+        voice: 'marin',
+        confirmed: true,
+      };
+      const invitation = await f.call('POST', voice + '/agent', ask);
+      assert.equal(invitation.statusCode, 200, invitation.body);
+      const roster = await host.wait('roster', (r) => r.agent.state === 'active');
+      assert.equal(roster.agent.state, 'active');
+      host.send({ type: 'ai-listen', invitationId: roster.agent.invitationId, enabled: true });
+      await host.wait('roster', (r) =>
+        r.members.some((m) => m.speakerId === host.id && m.listeningToAi),
+      );
+      host.ws.send(tone(3301));
+      other.ws.send(tone(3302));
+      await waitFor(() => input.some((x) => x.audio === tone(3301).toString('base64')), Boolean);
+      assert.ok(!input.some((x) => x.audio === tone(3302).toString('base64')));
+      agents[0]!.send(
+        JSON.stringify({ type: 'session.output_audio.delta', delta: tone(880).toString('base64') }),
+      );
+      await Promise.all([
+        host.frame(0, tone(880)),
+        other.frame(0, tone(880)),
+        listener.frame(0, tone(880)),
+      ]);
+      const paid = (
+        await f.db.query(
+          'SELECT config,scope,context FROM voice_sessions WHERE idempotency_key=$1',
+          [ask.idempotencyKey],
+        )
+      ).rows[0]!;
+      assert.equal(paid.config.teamCallId, call);
+      assert.equal(paid.config.teamArtworkId, undefined);
+      assert.deepEqual(paid.scope.spaceIds, []);
+      assert.equal(paid.scope.usePersonalMemory, false);
+      assert.equal((await f.call('PUT', voice + '/agent/context')).statusCode, 400);
+      assert.equal((await f.call('DELETE', voice + '/agent')).statusCode, 200);
+      await host.wait('roster', (r) => r.agent.state === 'off' && r.agent.lastOutcome === 'closed');
+      assert.equal(
+        (await f.call('GET', '/v1/me/voice-receipts/' + ask.idempotencyKey)).json().teamCallId,
+        call,
+      );
+      assert.equal(
+        (await f.call('DELETE', base + '/members/' + f.actors.editor.id)).statusCode,
+        200,
+      );
+      await waitFor(
+        () => other.ws.readyState,
+        (x) => x === WebSocket.CLOSED,
+      );
+      assert.equal((await f.call('POST', voice + '/join', {}, 'editor')).statusCode, 404);
+      assert.equal((await f.call('DELETE', base, undefined, 'viewer')).statusCode, 403);
+      assert.equal((await f.call('DELETE', base)).statusCode, 200);
+      await waitFor(
+        () => host.ws.readyState,
+        (x) => x === WebSocket.CLOSED,
+      );
+      await waitFor(
+        () => listener.ws.readyState,
+        (x) => x === WebSocket.CLOSED,
+      );
+      assert.equal(
+        (await f.call('GET', '/v1/me/team-calls?history=true')).json().calls[0].status,
+        'ended',
+      );
+      const follow = (
+        await f.call('POST', create, {
+          memberIds: [f.actors.viewer.id],
+          idempotencyKey: randomUUID(),
+        })
+      ).json().id;
+      assert.equal(
+        (
+          await f.call(
+            'POST',
+            '/v1/team-calls/' + follow + '/respond',
+            { state: 'declined' },
+            'viewer',
+          )
+        ).statusCode,
+        200,
+      );
+      assert.equal(
+        (await f.call('POST', '/v1/team-calls/' + follow + '/voice/join', {}, 'viewer')).statusCode,
+        404,
+      );
+    } finally {
+      for (const s of sockets) s.terminate();
+      for (const s of agents) s.terminate();
+      await f.db.query('DELETE FROM assistant_model_configs WHERE id=$1', [model]);
+      await f.close();
+      await new Promise<void>((r) => upstream.close(() => r()));
+    }
+  },
+);
+
 test('room mix preserves solo PCM, adds overlapping speakers and bounds unplayed frames', () => {
   const mix = new TeamVoiceMixer(() => 0);
   const allowed = new Set([1, 2]);

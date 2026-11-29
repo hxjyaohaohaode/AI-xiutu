@@ -94,7 +94,7 @@ export function registerProjects(
     if (p.spaceId) await spaceRole(db, p.spaceId, user.id);
     const { rows } = await db.query(
       `SELECT p.*,COALESCE(m.role,'reviewer') AS role FROM projects p JOIN spaces s ON s.id=p.space_id LEFT JOIN memberships m ON m.space_id=p.space_id AND m.user_id=$1
-      WHERE p.deleted_at IS NULL AND ($2::uuid IS NULL OR p.space_id=$2) AND (m.user_id IS NOT NULL OR EXISTS(SELECT 1 FROM share_grants g WHERE g.project_id=p.id AND g.target_user_id=$1 AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp() AND ((g.mode='reference' AND (s.sharing_policy->>'allowReference')::boolean) OR (g.mode='copy' AND (s.sharing_policy->>'allowCopy')::boolean)))) ORDER BY p.updated_at DESC LIMIT 200`,
+      WHERE p.deleted_at IS NULL AND NOT p.call_home AND ($2::uuid IS NULL OR p.space_id=$2) AND (m.user_id IS NOT NULL OR EXISTS(SELECT 1 FROM share_grants g WHERE g.project_id=p.id AND g.target_user_id=$1 AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp() AND ((g.mode='reference' AND (s.sharing_policy->>'allowReference')::boolean) OR (g.mode='copy' AND (s.sharing_policy->>'allowCopy')::boolean)))) ORDER BY p.updated_at DESC LIMIT 200`,
       [user.id, p.spaceId ?? null],
     );
     return { projects: rows.map(projectDto) };
@@ -118,31 +118,35 @@ export function registerProjects(
     });
     return reply.code(201).send({ project });
   });
-  app.put('/v1/me/creative-project', async (req) => {
-    const user = requireUser(req);
-    z.object({}).strict().parse(req.body ?? {});
-    return transaction(db, async (tx) => {
-      await lockActiveUser(tx, user.id);
-      await lockActiveSession(tx, user.id, hash(req.cookies.xiutu_session ?? ''));
-      const personal = (await tx.query(
-        "SELECT s.id FROM spaces s JOIN memberships m ON m.space_id=s.id AND m.user_id=s.owner_id WHERE s.kind='personal' AND s.owner_id=$1 AND m.role='owner' FOR UPDATE OF s",
-        [user.id],
-      )).rows[0];
-      if (!personal) throw new HttpError(404, 'PERSONAL_SPACE_NOT_FOUND', '个人空间不存在');
-      let row = (await tx.query(
-        'SELECT * FROM projects WHERE space_id=$1 AND personal_inbox AND deleted_at IS NULL',
-        [personal.id],
-      )).rows[0];
-      if (!row) {
-        row = (await tx.query(
-          "INSERT INTO projects(space_id,title,created_by,personal_inbox) VALUES($1,'我的创作',$2,true) RETURNING *",
-          [personal.id, user.id],
+  for (const privateDrafts of [false, true]) {
+    const route = privateDrafts ? '/v1/me/draft-project' : '/v1/me/creative-project';
+    const flag = privateDrafts ? 'private_drafts' : 'personal_inbox';
+    app.put(route, async (req) => {
+      const user = requireUser(req);
+      z.object({}).strict().parse(req.body ?? {});
+      return transaction(db, async (tx) => {
+        await lockActiveUser(tx, user.id);
+        await lockActiveSession(tx, user.id, hash(req.cookies.xiutu_session ?? ''));
+        const personal = (await tx.query(
+          "SELECT s.id FROM spaces s JOIN memberships m ON m.space_id=s.id AND m.user_id=s.owner_id WHERE s.kind='personal' AND s.owner_id=$1 AND m.role='owner' FOR UPDATE OF s",
+          [user.id],
         )).rows[0];
-        await emit(tx, personal.id, row.id, 'project.created', row.id);
-      }
-      return { project: projectDto({ ...row, role: 'owner' }) };
+        if (!personal) throw new HttpError(404, 'PERSONAL_SPACE_NOT_FOUND', '个人空间不存在');
+        let row = (await tx.query(
+          `SELECT * FROM projects WHERE space_id=$1 AND ${flag} AND deleted_at IS NULL`,
+          [personal.id],
+        )).rows[0];
+        if (!row) {
+          row = (await tx.query(
+            `INSERT INTO projects(space_id,title,created_by,${flag}) VALUES($1,$2,$3,true) RETURNING *`,
+            [personal.id, privateDrafts ? '私人草稿' : '我的创作', user.id],
+          )).rows[0];
+          await emit(tx, personal.id, row.id, 'project.created', row.id);
+        }
+        return { project: projectDto({ ...row, role: 'owner' }) };
+      });
     });
-  });
+  }
   app.get('/v1/artworks', async (req) => {
     const user = requireUser(req);
     const query = z.object({

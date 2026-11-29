@@ -9,6 +9,7 @@ export function StudioWelcome({
   onAI,
   onCollage,
   onBrief,
+  onCreate,
   accountState = 'guest',
   onSignIn,
   onRegister,
@@ -18,6 +19,7 @@ export function StudioWelcome({
   onAI: () => void;
   onCollage: () => void;
   onBrief?: () => void;
+  onCreate?: () => void;
   accountState?: 'loading' | 'guest' | 'signed-in';
   onSignIn?: () => void;
   onRegister?: () => void;
@@ -32,6 +34,9 @@ export function StudioWelcome({
       <div className="welcome-introduction">
         <h1 id="studio-welcome-title">{t('创作工作台')}</h1>
         <div className="welcome-alternatives">
+          {onCreate && <button type="button" onClick={onCreate} data-action="create-work">
+            <StudioGlyph name="docs" size={20} /><span>{t('新建作品')}</span><ArrowUpRight size={16} />
+          </button>}
           {onBrief && <button type="button" onClick={onBrief} data-action="open-project-brief">
             <StudioGlyph name="docs" size={20} />
             <span>{t('项目简报')}</span>

@@ -158,6 +158,7 @@ type Props = {
 };
 
 export function ChartDesigner({ table, initial, source, confirmLabel, onCancel, onConfirm }: Props) {
+  const [binding, setBinding] = useState<'follow' | 'pinned' | 'detached'>(source?.mode ?? 'follow');
   const [kind, setKind] = useState<ChartKind>(initial.kind);
   const [title, setTitle] = useState(initial.title);
   const [options, setOptions] = useState<OfficeChartOptions>(initial.options ?? {});
@@ -203,11 +204,11 @@ export function ChartDesigner({ table, initial, source, confirmLabel, onCancel, 
   }, [options, capability]);
   const preview = useMemo((): { chart?: OfficeChartSnapshot; error?: string } => {
     try {
-      return { chart: createChartSnapshot(table, title.trim() || t('未命名图表'), kind, source, effective) };
+      return { chart: createChartSnapshot(table, title.trim() || t('未命名图表'), kind, source && binding !== 'detached' ? { ...source, ...(binding === 'pinned' ? { mode: binding } : { mode: undefined }) } : undefined, effective) };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
     }
-  }, [table, title, kind, source, effective]);
+  }, [table, title, kind, source, binding, effective]);
   useEffect(() => {
     dialog.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   }, []);
@@ -520,6 +521,10 @@ export function ChartDesigner({ table, initial, source, confirmLabel, onCancel, 
           </main>
         </div>
         <footer>
+          {source && <label>{t('数据来源')}<select value={binding} onChange={e => setBinding(e.target.value as typeof binding)}>
+            <option value="follow">{t('提示来源更新')}</option><option value="pinned">{t('固定当前版本')}</option>
+            <option value="detached">{t('独立副本')}</option>
+          </select></label>}
           <button type="button" className="button button-secondary" onClick={onCancel}>
             {t('取消')}
           </button>

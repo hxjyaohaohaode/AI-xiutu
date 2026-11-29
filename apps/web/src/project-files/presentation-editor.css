@@ -108,6 +108,15 @@
     0 8px 28px #142a2422,
     0 0 0 1px var(--line, #bac6c4);
 }
+.placed-curve-plot { width:min(100%,13rem); aspect-ratio:1; margin:auto; background:var(--surface-secondary); border:1px solid var(--line); border-radius:5px; }
+.site-live-preview { display: block; max-width:100%; height: min(58vh, 42rem); margin-inline: auto; border: 1px solid var(--line); background: white; }
+.office-image-import { display: grid; gap: .45rem; min-width: 0; }
+.office-image-import input, .office-image-import select { max-width: 100%; }
+.office-image-import summary { cursor: pointer; }
+.placed-photo-layout { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 1rem; align-items: start; }
+.placed-photo-preview { display: grid; place-items: center; min-height: 9rem; background: var(--surface); }
+.placed-photo-preview img { max-width: 100%; max-height: 48vh; object-fit: contain; }
+@media(max-width:600px){ .placed-photo-layout { grid-template-columns: 1fr; } .placed-photo-preview img { max-height: 26vh; } }
 .slide-object {
   position: absolute;
   min-inline-size: 0;

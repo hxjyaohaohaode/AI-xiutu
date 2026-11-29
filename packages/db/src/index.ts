@@ -31,6 +31,10 @@ import { schemaV30Sql } from './schema-v30.js';
 import { schemaV31Sql } from './schema-v31.js';
 import { schemaV32Sql } from './schema-v32.js';
 import { schemaV33Sql } from './schema-v33.js';
+import { schemaV34Sql } from './schema-v34.js';
+import { schemaV35Sql } from './schema-v35.js';
+import { schemaV36Sql } from './schema-v36.js';
+import { schemaV37Sql } from './schema-v37.js';
 
 export type { PoolClient, QueryResultRow } from 'pg';
 export type Database = pg.Pool;
@@ -72,6 +76,10 @@ const migrations = [
   { version: 31, sql: schemaV31Sql },
   { version: 32, sql: schemaV32Sql },
   { version: 33, sql: schemaV33Sql },
+  { version: 34, sql: schemaV34Sql },
+  { version: 35, sql: schemaV35Sql },
+  { version: 36, sql: schemaV36Sql },
+  { version: 37, sql: schemaV37Sql },
 ] as const;
 export const REQUIRED_SCHEMA_VERSIONS: readonly number[] = Object.freeze(
   migrations.map(({ version }) => version),

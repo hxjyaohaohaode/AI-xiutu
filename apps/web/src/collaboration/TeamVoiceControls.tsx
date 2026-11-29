@@ -81,7 +81,7 @@ export function TeamVoiceControls({
     if (!current()) return;
     setPending(true);
     room.setMessage('');
-    const path = '/artworks/' + id + '/team-voice/agent';
+    const path = room.endpoint + '/agent';
     try {
       if (action === 'end') await api(path, { method: 'DELETE' });
       else {
@@ -187,6 +187,7 @@ export function TeamVoiceControls({
           {agent.state === 'off' && agent.lastOutcome === 'unknown' && room.pendingInvitation && (
             <p role="status">{t('上一轮 AI 费用待核验。')}</p>
           )}
+          {agent.state === 'off' && room.canInvite && catalog && !catalog.voiceReady && <small role="status">{t('实时 AI 通话尚未配置')}</small>}
           {agent.state === 'off' && room.canInvite && catalog?.voiceReady && (
             <MotionDetails>
               <summary>{t('邀请 AI 加入')}</summary>
@@ -214,7 +215,7 @@ export function TeamVoiceControls({
                     .map((item) => ({ value: item.id, label: item.label })),
                 ]}
               />
-              <label className="team-voice-checkbox">
+              {room.roomKind !== 'call' && <label className="team-voice-checkbox">
                 <input
                   type="checkbox"
                   checked={share}
@@ -222,7 +223,7 @@ export function TeamVoiceControls({
                   onChange={(event) => setShare(event.target.checked)}
                 />
                 {t('同时共享当前预览')}
-              </label>
+              </label>}
               {selectedVoice && (
                 <small>
                   {t('团队额度')}
@@ -287,9 +288,9 @@ export function TeamVoiceControls({
                       {t('同步时共享当前预览')}
                     </label>
                   )}
-                  <button type="button" disabled={pending} onClick={() => void control('sync')}>
+                  {room.roomKind !== 'call' && <button type="button" disabled={pending} onClick={() => void control('sync')}>
                     {t('同步 AI 画面')}
-                  </button>
+                  </button>}
                   <button type="button" disabled={pending} onClick={() => void control('end')}>
                     {t('结束团队 AI')}
                   </button>

@@ -10,7 +10,7 @@ import { snapshotSvg } from '@ai-xiutu/contracts/office-data';
 import { loadOfficePicture, officePng } from './office-images';
 import { wordWatermark } from './document-watermark';
 
-export async function wordDocument(title: string, blocks: MessageBlock[], layout?: OfficeLayout, pageStyle = defaultLayout) {
+export async function wordDocument(title: string, blocks: MessageBlock[], layout?: OfficeLayout, pageStyle = defaultLayout, resolve?: import('./office-images').OfficeAssetResolver) {
   let textLines = 0;
   const count = (text: string) => {
     textLines += 1 + (text.match(/\n/g)?.length ?? 0);
@@ -80,7 +80,11 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
     const bookmark = bookmarks.get(line);
     return new Paragraph({ ...extra, ...(p?.align ? {alignment: p.align === 'justify' ? 'both' : p.align} : {}),
       ...(Object.keys(spacing).length ? { spacing } : {}),
-      ...(p?.indent ? { indent: { left: 720 * p.indent } } : {}),
+      ...(p && (p.indent || p.firstLine != null) ? { indent: {
+        ...(p.indent ? { left: 720 * p.indent } : {}),
+        ...(p.firstLine != null ? p.firstLine < 0 ? { hanging: Math.round(-20 * p.firstLine) }
+          : { firstLine: Math.round(20 * p.firstLine) } : {}),
+      } } : {}),
       children: [...(prefix ? [new TextRun(prefix)] : []), ...(bookmark ? [new Bookmark({ id: bookmark, children: runs })] : runs)] });
   }
   let media = 0;
@@ -100,7 +104,7 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
     }
     if (++media > 32) throw new Error('Word 最多导出 32 张嵌入图片和图表，请分段导出。');
     const image = await officePng(block.kind === 'chart'
-      ? new Blob([snapshotSvg(block.chart)], { type: 'image/svg+xml' }) : await loadOfficePicture(block.assetId));
+      ? new Blob([snapshotSvg(block.chart)], { type: 'image/svg+xml' }) : await loadOfficePicture(block.assetId, resolve));
     const scale = Math.min(1, 576 / image.width, 440 / image.height);
     const title = block.kind === 'chart' ? block.chart.title : block.title;
     children.push(new Paragraph({

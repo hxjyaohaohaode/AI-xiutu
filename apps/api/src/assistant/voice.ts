@@ -418,7 +418,7 @@ export function attachVoiceBridge(
                   outputAudioSeconds: translationOutputBytes / 48_000,
                 } : {}),
                 ...(nativeMode ? { nativeReceipts } : {}),
-                voiceChannel: row.config.teamArtworkId ? 'team' : 'individual',
+                voiceChannel: (row.config.teamArtworkId || row.config.teamCallId) ? 'team' : 'individual',
                 providerSessionId,
               }),
               reason,
@@ -721,7 +721,7 @@ export function attachVoiceBridge(
               row.model_id,
               row.config.voice,
               row.config.voiceModel.maxOutputTokens,
-              Boolean(row.config.teamArtworkId),
+              Boolean(row.config.teamArtworkId || row.config.teamCallId),
               row.config.voiceModel.voiceReasoningEffort,
               row.config.voiceModel,
               {
@@ -769,7 +769,7 @@ export function attachVoiceBridge(
                 modelId: row.model_id,
                 maxSeconds: row.config.voiceModel.maxSeconds,
                 maxPublicSearches: nativeMode || translation ? 0 : searchLimit,
-                ...(!row.config.teamArtworkId && !translation && !opening
+                ...(!row.config.teamArtworkId && !row.config.teamCallId && !translation && !opening
                   ? { opening: context?.imageDataUrl ? 'preview' as const : 'conversation' as const }
                   : {}),
               });
@@ -1336,6 +1336,7 @@ export function attachVoiceBridge(
           input.projectId,
           input.request,
           input.artworkId,
+          input.callId,
         );
         let claimed = false;
         try {

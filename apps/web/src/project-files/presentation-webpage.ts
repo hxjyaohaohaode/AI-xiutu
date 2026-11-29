@@ -1,12 +1,13 @@
 import {
   documentFontCss,
-  slideSize,
+  audiencePresentation, canvasFrame, slideSize,
   type PresentationDoc,
   type SlideElement,
 } from '@ai-xiutu/contracts';
 import { chartDataUrl, snapshotSvg } from '@ai-xiutu/contracts/office-data';
 import { getLocale, t } from '../i18n';
-import { loadOfficePicture, officePng } from './office-images';
+import { placedPhotoBlob } from './placed-photo';
+import { officePng } from './office-images';
 
 const entities: Record<string, string> = {
   '&': '&amp;',
@@ -21,7 +22,7 @@ const stylesheet = `
 header,main{max-width:76rem;margin:auto;padding:0 clamp(1rem,4vw,3rem)}header{padding-block:clamp(2rem,7vw,5rem) 1.5rem}
 h1{margin:0 0 .8rem;font:650 clamp(2.1rem,5.8vw,4.6rem)/1.08 system-ui,sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere}
 nav{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap}a,summary,label{color:#215c53}a{text-underline-offset:.22em}a:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-section{margin:0 0 clamp(1.25rem,3vw,2.5rem);scroll-margin-top:1rem}.canvas{position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;background:var(--bg);border-radius:.45rem;box-shadow:0 3px 20px #19322b13}
+section{margin:0 0 clamp(1.25rem,3vw,2.5rem);scroll-margin-top:1rem}.canvas{position:relative;container-type:inline-size;aspect-ratio:var(--ratio,16/9);overflow:hidden;background:var(--bg);border-radius:.45rem;box-shadow:0 3px 20px #19322b13}
 .obj{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:rotate(var(--r));margin:0}
 .text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font:var(--weight) var(--size)/1.16 var(--font);text-align:var(--align)}
 .shape{background:var(--ink);border-radius:var(--radius)}.visual img{width:100%;height:100%;object-fit:contain;display:block}
@@ -35,13 +36,14 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem
 .reader:not(:checked)~main .text{color:#172d2f;font-family:system-ui,sans-serif;font-size:1rem;line-height:1.55}
 .reader:not(:checked)~main .text[data-bold=true]{font-size:1.35rem;line-height:1.25}
 .reader:not(:checked)~main .canvas:has(.text,.visual) .shape{display:none}
-.reader:not(:checked)~main .canvas:not(:has(.text,.visual)){display:block;aspect-ratio:16/9;background:var(--bg)}
+.reader:not(:checked)~main .canvas:not(:has(.text,.visual)){display:block;aspect-ratio:var(--ratio,16/9);background:var(--bg)}
 .reader:not(:checked)~main .canvas:not(:has(.text,.visual)) .shape{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:rotate(var(--r))}
 .reader:not(:checked)~main .visual img{height:auto;max-height:65vh}.reader:checked~header .reader-label{font-weight:700}}
 @media print{nav,.reader-label{display:none}body{background:white}.canvas,section{break-inside:avoid;print-color-adjust:exact}}
 `;
 
-export async function presentationWebpage(title: string, deck: PresentationDoc) {
+export async function presentationWebpage(title: string, deck: PresentationDoc, resolve?: import('./office-images').OfficeAssetResolver) {
+  if (deck.site) return (await import('./site-webpage')).siteWebpage(title,deck,deck.site,resolve);
   const pictures = new Map<string, string>();
   let length = 0;
   const limit = 40 * 1024 * 1024;
@@ -52,7 +54,8 @@ export async function presentationWebpage(title: string, deck: PresentationDoc) 
   }
   const sections: string[] = [],
     links: string[] = [];
-  for (const [index, slide] of deck.slides.entries()) {
+  const ratio = canvasFrame(deck.canvas).ratio;
+  for (const [index, slide] of audiencePresentation(deck).slides.entries()) {
     const id = 'page-' + (index + 1),
       label = escape(slide.name || t('幻灯片') + ' ' + (index + 1));
     links.push(`<a href="#${id}">${label}</a>`);
@@ -81,9 +84,10 @@ export async function presentationWebpage(title: string, deck: PresentationDoc) 
           alt = el.chart.title;
           if (!el.chart.options?.hidden?.length) tables.push(budget(chartTable(el)));
         } else {
-          const existing = pictures.get(el.assetId);
-          src = existing ?? (await officePng(await loadOfficePicture(el.assetId), 1920)).url;
-          pictures.set(el.assetId, src);
+          const key = el.assetId + JSON.stringify(el.edit ?? null);
+          const existing = pictures.get(key);
+          src = existing ?? (await officePng(await placedPhotoBlob(el.assetId, el.edit, resolve), 1920)).url;
+          pictures.set(key, src);
           alt = el.alt;
         }
         objects.push(
@@ -94,7 +98,7 @@ export async function presentationWebpage(title: string, deck: PresentationDoc) 
       }
     }
     sections.push(
-      `<section id="${id}" aria-labelledby="heading-${id}"><h2 class="visually-hidden" id="heading-${id}">${label}</h2><div class="canvas" style="--bg:${slide.background}">${objects.join('')}</div>${tables.join('')}</section>`,
+      `<section id="${id}" aria-labelledby="heading-${id}"><h2 class="visually-hidden" id="heading-${id}">${label}</h2><div class="canvas" style="--bg:${slide.background};--ratio:${ratio}">${objects.join('')}</div>${tables.join('')}</section>`,
     );
   }
   const html = `<!doctype html><html lang="${getLocale()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${escape(title)}</title><style>${stylesheet}</style></head><body><input id="layout" class="reader" type="checkbox"><header><h1>${escape(title)}</h1><nav aria-label="${escape(t('目录'))}">${links.join('')}</nav><label class="reader-label" for="layout">${escape(t('显示原始排版'))}</label></header><main>${sections.join('')}</main></body></html>`;

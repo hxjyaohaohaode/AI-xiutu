@@ -61,7 +61,7 @@ class TeamVoiceTransport {
     await this.audio.resume();
   }
   connect(path: string, ticket: string) {
-    if (this.closed || !/^\/v1\/artworks\/[a-f0-9-]{36}\/team-voice\/stream$/.test(path))
+    if (this.closed || !/^\/v1\/(?:artworks\/[a-f0-9-]{36}\/team-voice|team-calls\/[a-f0-9-]{36}\/voice)\/stream$/.test(path))
       throw new Error('团队语音连接无效');
     const url = new URL(path, window.location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -252,7 +252,8 @@ class TeamVoiceTransport {
 
 type Roster = Extract<TeamVoiceEvent, { type: 'roster' }>;
 const emptyRoster: Roster = { type: 'roster', members: [], agent: { state: 'off' } };
-export function useTeamVoice(artworkId: string | undefined, actorId: string | undefined) {
+export function useTeamVoice(artworkId: string | undefined, actorId: string | undefined, roomKind: 'artwork' | 'call' = 'artwork') {
+  const endpoint = roomKind === 'call' ? '/team-calls/' + artworkId + '/voice' : '/artworks/' + artworkId + '/team-voice';
   const [state, setState] = useState<'idle' | 'connecting' | 'connected'>('idle');
   const [speaker, setSpeaker] = useState<number>();
   const [canInvite, setCanInvite] = useState(false);
@@ -396,7 +397,7 @@ export function useTeamVoice(artworkId: string | undefined, actorId: string | un
       clearTimeout(consentTimer.current);
       transport.current?.dispose();
     };
-  }, [artworkId, actorId]);
+  }, [artworkId, actorId, roomKind]);
   async function join() {
     if (!actorId || currentActor.current !== actorId || !artworkId || transport.current) return;
     setState('connecting');
@@ -505,7 +506,7 @@ export function useTeamVoice(artworkId: string | undefined, actorId: string | un
       )
         return;
       const result = await withRequestDeadline(undefined, 10_000, (signal) =>
-        api<{ ticket: string; path: string }>('/artworks/' + artworkId + '/team-voice/join', {
+        api<{ ticket: string; path: string }>(endpoint + '/join', {
           ...jsonRequest('POST', {}),
           signal,
         }),
@@ -556,7 +557,7 @@ export function useTeamVoice(artworkId: string | undefined, actorId: string | un
     if (agent.state !== 'off') throw new Error('当前团队通话已有 AI 会话。');
     if (readTeamVoiceSubmission(localStorage, actorId))
       throw new Error('原团队 AI 邀请仍待确认，请先核对用量并联系平台运营。');
-    const frozen = freezeTeamVoiceSubmission({ actorId, artworkId, body });
+    const frozen = freezeTeamVoiceSubmission({ actorId, artworkId, roomKind, body });
     // The individual voice guard is checked again by save before any POST.
     saveTeamVoiceSubmission(localStorage, frozen);
     const observed = {
@@ -569,7 +570,7 @@ export function useTeamVoice(artworkId: string | undefined, actorId: string | un
     inviting.current = frozen.idempotencyKey;
     try {
       const response = await api<{ state: string }>(
-        '/artworks/' + artworkId + '/team-voice/agent',
+        endpoint + '/agent',
         { method: 'POST', body: frozen.requestBody },
       );
       if (!response || !['connecting', 'active', 'closing'].includes(response.state))
@@ -627,6 +628,8 @@ export function useTeamVoice(artworkId: string | undefined, actorId: string | un
   return {
     actorId,
     artworkId,
+    roomKind,
+    endpoint,
     state,
     speaker,
     canInvite,

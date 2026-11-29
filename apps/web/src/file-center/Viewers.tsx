@@ -345,7 +345,7 @@ function DeckViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob; on
     <div className="fc-scroll fc-deck">
       <p className="fc-note">{loaded.value.notes.map((n) => t(n)).join(' ')}</p>
       <Suspense fallback={<Skeleton shape="deck" />}>
-        {deck && <PresentationEditor document={deck} projectId="" sources={[]} readOnly onChange={() => false} />}
+        {deck && <PresentationEditor document={deck} title={item.name} projectId="" sources={[]} readOnly onChange={() => false} />}
       </Suspense>
     </div>
   );
