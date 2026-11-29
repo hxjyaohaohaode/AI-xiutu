@@ -42,6 +42,10 @@ const fixture = await collaborationFixture(database, {
   },
 });
 let browser, server;
+async function waitForSignedInStudio(page) {
+  await page.getByRole('button', { name: '打开空间与项目', exact: true }).waitFor();
+  await page.locator('button.studio-account[aria-label^="账户："]').waitFor({ state: 'attached' });
+}
 async function pageFor(actor, viewport) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: Number(process.env.BROWSER_DEVICE_SCALE ?? 2),
     hasTouch: viewport.width <= 900, locale: 'zh-CN', reducedMotion: 'reduce' });
@@ -49,7 +53,7 @@ async function pageFor(actor, viewport) {
   const page = await context.newPage();
   page.on('pageerror', (error) => result.errors.push(String(error)));
   await page.goto(origin + '/#/studio');
-  await page.getByRole('button', { name: '打开空间与项目', exact: true }).waitFor();
+  await waitForSignedInStudio(page);
   return page;
 }
 async function take(page, filename) {
@@ -266,6 +270,7 @@ try {
     },
   }));
   await secondDevice.reload();
+  await waitForSignedInStudio(secondDevice);
   await secondDevice.locator('[data-dock-tool="ai"]:visible').click();
   await secondDevice.getByRole('button', { name: '切换 AI 任务', exact: true }).click();
   await secondDevice.getByRole('dialog', { name: '选择 AI 任务', exact: true })

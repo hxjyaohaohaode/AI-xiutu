@@ -16,8 +16,10 @@ export function OfficeSurface({
   editing,
   children,
   onStatusHost,
+  visible = true,
 }: {
   editing: boolean;
+  visible?: boolean;
   children: ReactNode;
   onStatusHost?: (host: HTMLDivElement | null) => void;
 }) {
@@ -52,6 +54,8 @@ export function OfficeSurface({
           className="office-immersive-root"
           ref={surface}
           tabIndex={-1}
+          hidden={!visible}
+          inert={!visible}
           role="main"
           aria-label={t('文件编辑器')}
         >

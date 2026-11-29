@@ -1,0 +1,28 @@
+{
+  "陶艺记录选段原件副本.docx": {
+    "unchangedOtherParts": 25,
+    "identicalTextNodes": 11,
+    "allOtherBodyNodesIdentical": true,
+    "selectedFirstLinePoints": 18,
+    "sections": 3,
+    "editableEquations": 1,
+    "tables": 1,
+    "numberedParagraphs": 1,
+    "linkedText": 1,
+    "inlinePictures": 1,
+    "sourceSha256": "e936fd0c3a994667ff443faa21783acdba3ca5368e624950f02f0d6e652a59a6"
+  },
+  "陶艺记录36磅原件副本.docx": {
+    "unchangedOtherParts": 25,
+    "identicalTextNodes": 11,
+    "allOtherBodyNodesIdentical": true,
+    "selectedFirstLinePoints": 36,
+    "sections": 3,
+    "editableEquations": 1,
+    "tables": 1,
+    "numberedParagraphs": 1,
+    "linkedText": 1,
+    "inlinePictures": 1,
+    "sourceSha256": "e936fd0c3a994667ff443faa21783acdba3ca5368e624950f02f0d6e652a59a6"
+  }
+}

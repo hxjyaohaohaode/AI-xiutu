@@ -1,0 +1,26 @@
+{
+  "Excel": {
+    "formula": "=SUM(B2:B3)",
+    "version": "16.0",
+    "value": 27.0,
+    "build": "20625",
+    "sheets": 1
+  },
+  "Word": {
+    "version": "16.0",
+    "paragraphs": 5,
+    "build": "16.0.20625",
+    "inlineShapes": 1,
+    "concurrentTextPreserved": true
+  },
+  "PowerPoint": {
+    "left": 354.6000061035156,
+    "version": "16.0",
+    "slides": 2,
+    "build": "20625",
+    "reopened": true,
+    "rotation": 12.0,
+    "width": 276.0,
+    "shapeText": "画布位置保留"
+  }
+}

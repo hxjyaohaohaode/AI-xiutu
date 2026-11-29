@@ -1,0 +1,223 @@
+{
+  "viewportChecks": [
+    {
+      "feature": "document-template",
+      "width": 1400,
+      "height": 900,
+      "overflow": 0,
+      "screenshot": "document-template-1400x900.png"
+    },
+    {
+      "feature": "document-template",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "screenshot": "document-template-820x1100.png"
+    },
+    {
+      "feature": "document-template",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "screenshot": "document-template-390x844.png"
+    },
+    {
+      "feature": "document-template",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "screenshot": "document-template-844x390.png"
+    },
+    {
+      "feature": "live-document",
+      "width": 1400,
+      "height": 900,
+      "overflow": 0,
+      "screenshot": "live-document-1400x900.png"
+    },
+    {
+      "feature": "live-document",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "screenshot": "live-document-820x1100.png"
+    },
+    {
+      "feature": "live-document",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "screenshot": "live-document-390x844.png"
+    },
+    {
+      "feature": "live-document",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "screenshot": "live-document-844x390.png"
+    },
+    {
+      "feature": "worksheet",
+      "width": 1400,
+      "height": 900,
+      "overflow": 0,
+      "screenshot": "worksheet-1400x900.png"
+    },
+    {
+      "feature": "worksheet",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "screenshot": "worksheet-820x1100.png"
+    },
+    {
+      "feature": "worksheet",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "screenshot": "worksheet-390x844.png"
+    },
+    {
+      "feature": "worksheet",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "screenshot": "worksheet-844x390.png"
+    },
+    {
+      "feature": "presentation",
+      "width": 1400,
+      "height": 900,
+      "overflow": 0,
+      "screenshot": "presentation-1400x900.png"
+    },
+    {
+      "feature": "presentation",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "screenshot": "presentation-820x1100.png"
+    },
+    {
+      "feature": "presentation",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "screenshot": "presentation-390x844.png"
+    },
+    {
+      "feature": "presentation",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "screenshot": "presentation-844x390.png"
+    },
+    {
+      "feature": "workspace-file-center",
+      "width": 1400,
+      "height": 900,
+      "overflow": 0,
+      "screenshot": "workspace-file-center-1400x900.png"
+    },
+    {
+      "feature": "workspace-file-center",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "screenshot": "workspace-file-center-820x1100.png"
+    },
+    {
+      "feature": "workspace-file-center",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "screenshot": "workspace-file-center-390x844.png"
+    },
+    {
+      "feature": "workspace-file-center",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "screenshot": "workspace-file-center-844x390.png"
+    },
+    {
+      "feature": "brief-canvas",
+      "width": 1400,
+      "height": 900,
+      "overflow": 0,
+      "screenshot": "brief-canvas-1400x900.png"
+    },
+    {
+      "feature": "brief-canvas",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "screenshot": "brief-canvas-820x1100.png"
+    },
+    {
+      "feature": "brief-canvas",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "screenshot": "brief-canvas-390x844.png"
+    },
+    {
+      "feature": "brief-canvas",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "screenshot": "brief-canvas-844x390.png"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "browser": "158.0.8127.18",
+  "collaboration": {
+    "authenticatedEditors": 2,
+    "concurrentSameParagraph": true,
+    "offlineMerge": true,
+    "lostResponseRecovered": true,
+    "version": 6
+  },
+  "sheet": {
+    "version": 2,
+    "displayed": 27,
+    "nativeFormula": "SUM(B2:B3)",
+    "chart": "stream",
+    "rasterPixels": [
+      2400,
+      1350
+    ],
+    "savedOnSwitch": true
+  },
+  "presentation": {
+    "version": 2,
+    "slides": 2,
+    "x": 591,
+    "width": 460,
+    "rotation": 12,
+    "chartEmbedded": true
+  },
+  "resources": {
+    "version": 8,
+    "audioRangeStatus": 206,
+    "externalProjectAccessDenied": true,
+    "crossReferenceAndChartInDocument": true,
+    "savedOnLiveExit": true
+  },
+  "workspaceFiles": {
+    "archiveMiB": 300,
+    "photoshopMiB": 300,
+    "wordMiB": 300,
+    "excelMiB": 300,
+    "duplicateHeading": true,
+    "crossDocumentReturn": true,
+    "wordWatermark": true,
+    "appendedAndSaved": true
+  },
+  "brief": {
+    "restoredDocument": true,
+    "privateReferencesExcluded": true,
+    "editablePresentation": true
+  }
+}

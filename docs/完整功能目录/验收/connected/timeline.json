@@ -1,0 +1,71 @@
+{
+  "frames": [
+    {
+      "feature": "逐帧修剪与声音",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "逐帧修剪与声音-1440.png"
+    },
+    {
+      "feature": "逐帧修剪与声音",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "逐帧修剪与声音-820.png"
+    },
+    {
+      "feature": "逐帧修剪与声音",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "逐帧修剪与声音-390.png"
+    },
+    {
+      "feature": "逐帧修剪与声音",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "逐帧修剪与声音-844.png"
+    }
+  ],
+  "errors": [],
+  "timeline": {
+    "outputFps": 30,
+    "ranges": [
+      [
+        0.2,
+        1.767,
+        1
+      ],
+      [
+        0.333,
+        1.7,
+        2
+      ],
+      [
+        0.217,
+        1.7,
+        0.5
+      ]
+    ],
+    "expectedSeconds": 5.216666666666667,
+    "actualSeconds": 5.216666666666667,
+    "keyboard": true,
+    "sourceRates": [
+      1,
+      2,
+      0.5
+    ],
+    "rollSlipSlideRipple": true,
+    "keys": [
+      0.2,
+      0.7
+    ],
+    "fade": "smooth",
+    "earlyRms": 0.0007437045582470108,
+    "lateRms": 0.08830689854895393,
+    "subtitleCues": 3,
+    "videoWithAudio": true
+  }
+}

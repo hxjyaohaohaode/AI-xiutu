@@ -1,0 +1,38 @@
+{
+  "slides": 2,
+  "uniqueSourceImages": 1,
+  "localOnlyPreview": true,
+  "placementIsolated": true,
+  "doubleClickRepair": true,
+  "keyboardRepair": true,
+  "retainedCropAfterRepair": true,
+  "replaceWithOrWithoutCrop": true,
+  "speakerNotes": true,
+  "sourceUnchanged": true,
+  "nativeFramesPreserved": true,
+  "editedPixels": 680,
+  "unmodifiedMaxChannelDiff": 0,
+  "frames": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 820,
+      "height": 1100,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}

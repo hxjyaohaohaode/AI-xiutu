@@ -170,9 +170,10 @@
 .modal.project-asset-tools .asset-size-fields input { width: 100%; min-height: 34px; }
 .export-recipe-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
 
+.studio-workspace .workspace-body { position: relative; }
 .studio-workspace .workspace-status-stack {
   position: absolute;
-  inset: calc(var(--ui-topbar-height, 52px) + 5px) 0 auto;
+  inset: calc(var(--workspace-header-overlap, 0px) + 5px) 0 auto;
   z-index: 41;
   display: grid;
   justify-items: center;
@@ -338,7 +339,6 @@
   .studio-workspace .canvas-tools-dock .collaboration-summary { min-width: 32px; padding: 4px; }
   .studio-workspace .canvas-tools-dock .collaboration-summary > span, .studio-workspace .canvas-tools-dock .collaboration-summary > svg:nth-of-type(2) { display: none; }
   .studio-workspace .canvas-tools-settings > .icon-button { min-height: 30px; height: 30px; }
-  .studio-workspace .workspace-status-stack { inset-block-start: 59px; }
 }
 @media (prefers-reduced-motion: reduce) {
 }

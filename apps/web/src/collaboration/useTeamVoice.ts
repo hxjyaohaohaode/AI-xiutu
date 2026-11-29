@@ -6,6 +6,7 @@ import {
 } from '@ai-xiutu/contracts';
 import { api, errorMessage, jsonRequest, withRequestDeadline } from '../lib/api';
 import { voiceErrorMessage } from '../ai/voice-error';
+import { createMicrophoneFrameGate, type MicrophoneFrame } from '../ai/microphoneFrames';
 import { appendCaption, type CaptionState } from '../ai/VoiceCaptions';
 import {
   AI_VOICE_BUFFER_SECONDS,
@@ -34,6 +35,7 @@ class TeamVoiceTransport {
   private peerCaptions?: PeerCaptions;
   private stream?: MediaStream;
   private capture?: AudioWorkletNode;
+  private readonly acceptMicrophoneFrame = createMicrophoneFrameGate();
   private source?: MediaStreamAudioSourceNode;
   private silentOutput?: GainNode;
   private timer?: ReturnType<typeof setInterval>;
@@ -135,14 +137,15 @@ class TeamVoiceTransport {
       const output = (this.silentOutput = audio.createGain());
       output.gain.value = 0;
       source.connect(capture).connect(output).connect(audio.destination);
-      capture.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
+      capture.port.onmessage = ({ data: frame }: MessageEvent<MicrophoneFrame>) => {
         const ws = this.socket;
         if (
           generation === this.captureGeneration &&
           ws?.readyState === WebSocket.OPEN &&
-          ws.bufferedAmount < 14_400
+          ws.bufferedAmount < 14_400 &&
+          this.acceptMicrophoneFrame(frame, audio.currentTime)
         )
-          ws.send(event.data);
+          ws.send(frame.pcm);
       };
       this.send({ type: 'mute', muted: false });
     } catch (error) {

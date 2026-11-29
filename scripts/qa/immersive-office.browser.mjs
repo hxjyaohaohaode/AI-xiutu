@@ -12,8 +12,13 @@ if (!db || !new URL(db).pathname.includes('test') || process.env.CI !== 'true')
   throw Error('Use a disposable test database.');
 const port = Number(process.env.BROWSER_WEB_PORT ?? 4371),
   origin = 'http://127.0.0.1:' + port;
-const output = resolve('artifacts/catalog-verification/immersive');
-const sources = resolve('artifacts/catalog-verification/connected');
+const output = resolve(process.env.BROWSER_ARTIFACT_DIR ?? 'artifacts/catalog-verification/immersive');
+const generatedFixtures = process.env.IMMERSIVE_OFFICE_FIXTURES === 'generated';
+const sources = generatedFixtures ? resolve(output, 'inputs') : resolve('artifacts/catalog-verification/connected');
+if (generatedFixtures) {
+  const { writeImmersiveOfficeFixtures } = await import('./immersive-office-fixtures.mjs');
+  await writeImmersiveOfficeFixtures(sources);
+}
 const sizes = [
   [1440, 900],
   [820, 1100],
@@ -181,7 +186,7 @@ try {
     configFile: resolve('apps/web/vite.config.ts'),
     preview: { host: '127.0.0.1', port, strictPort: true },
   });
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
   const context = await browser.newContext({
     locale: 'zh-CN',
     viewport: { width: 1440, height: 900 },

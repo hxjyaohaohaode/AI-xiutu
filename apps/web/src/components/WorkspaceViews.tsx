@@ -1138,6 +1138,8 @@ export function DocumentsView({
   onDirtyChange,
   onUseDocument,
   onPublishDocument,
+  onOpenAccount,
+  visible,
   captureCover,
   onEditImage,
   requestedDocumentId,
@@ -1150,6 +1152,8 @@ export function DocumentsView({
   onDirtyChange: (dirty: boolean) => void;
   onUseDocument?: (doc: ProjectDocument) => void;
   onPublishDocument?: (doc: ProjectDocument) => void;
+  onOpenAccount?: () => void;
+  visible?: boolean;
   captureCover?: CaptureProjectCover;
   /** Opens a photo from the file center in the image editor (the app's own import flow). */
   onEditImage?: (file: File) => Promise<boolean>;
@@ -1841,7 +1845,7 @@ export function DocumentsView({
     );
   const editing = !mobileList && (!!selected || (creating && canEdit) || dirty);
   return (
-    <OfficeSurface editing={editing} onStatusHost={onStatusHost}><div className="content-view studio-view documents-view"
+    <OfficeSurface editing={editing} onStatusHost={onStatusHost} visible={visible}><div className="content-view studio-view documents-view"
       data-focus-file={focusFile || undefined} onKeyDown={event => {
         if (focusFile && event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing) {
           event.preventDefault(); setFocusFile(false);
@@ -2256,6 +2260,7 @@ export function DocumentsView({
                   <button type="button" className="text-button" disabled={busy || pendingSave}
                     onClick={() => onUseDocument(selected)}>{t('用此文档与 AI 创作')}</button>
                 )}
+                {onOpenAccount && <button type="button" className="text-button" onClick={onOpenAccount}>{t('账号与使用')}</button>}
                 <ExportContent key={selected?.id ?? ownerKey} onExported={() => setFileMenuOpen(false)} title={title} body={body} formatting={formatting}
                   formats={presentation ? ['pptx', 'pdf', 'html'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
                   captureCover={presentation ? undefined : captureCover} />

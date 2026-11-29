@@ -1,0 +1,770 @@
+{
+  "formats": {
+    "Word": {
+      "saved": "已编辑-陶艺记录.docx",
+      "pictureEMU": [
+        1828800,
+        1219200
+      ],
+      "importedFrom": "陶艺记录原稿.docx",
+      "version": 2,
+      "reopenedText": true,
+      "editableTableCell": true,
+      "focusReturn": true
+    },
+    "PowerPoint": {
+      "saved": "已编辑-开放日汇报.pptx",
+      "importedFrom": "开放日参与汇报.pptx",
+      "version": 2,
+      "reopenedSlideName": true,
+      "onCanvasText": true,
+      "undoRedo": true
+    },
+    "Markdown": {
+      "source": "参观手记.md",
+      "saved": "已编辑-参观手记.md",
+      "previewed": true,
+      "roundTripVerified": true,
+      "originalUnchanged": true
+    },
+    "HTML": {
+      "source": "工坊开放日.html",
+      "saved": "已编辑-工坊开放日.html",
+      "previewed": true,
+      "roundTripVerified": true,
+      "originalUnchanged": true
+    },
+    "PDF": {
+      "original": "三节原件选段核对.pdf",
+      "saved": "陶艺记录-页面调整.pdf",
+      "pages": 3,
+      "pageOneMovedToTwo": true,
+      "rotation": 90,
+      "originalPageObjectsKept": true,
+      "fitAndZoom": true
+    }
+  },
+  "frames": [
+    {
+      "format": "Word",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 295,
+      "y": 107.71875,
+      "width": 850,
+      "height": 770,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Word-1440x900.png"
+    },
+    {
+      "format": "Word",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 12,
+      "y": 99.65625,
+      "width": 796,
+      "height": 970,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Word-820x1100.png"
+    },
+    {
+      "format": "Word",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 0,
+      "y": 93,
+      "width": 390,
+      "height": 714,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Word-390x844.png"
+    },
+    {
+      "format": "Word",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 12,
+      "y": 99.96875,
+      "width": 820,
+      "height": 612.671875,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Word-844x390.png"
+    },
+    {
+      "format": "PowerPoint",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 32,
+      "y": 107,
+      "width": 1376,
+      "height": 774,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-1440x900.png"
+    },
+    {
+      "format": "PowerPoint",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 18,
+      "y": 111,
+      "width": 784,
+      "height": 441,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-820x1100.png"
+    },
+    {
+      "format": "PowerPoint",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 4,
+      "y": 109,
+      "width": 382,
+      "height": 214.875,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-390x844.png"
+    },
+    {
+      "format": "PowerPoint",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 166,
+      "y": 101,
+      "width": 512,
+      "height": 288,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-844x390.png"
+    },
+    {
+      "format": "PowerPoint-文字编辑",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 32,
+      "y": 107,
+      "width": 1376,
+      "height": 774,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-文字编辑-1440x900.png"
+    },
+    {
+      "format": "PowerPoint-文字编辑",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 18,
+      "y": 111,
+      "width": 784,
+      "height": 441,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-文字编辑-820x1100.png"
+    },
+    {
+      "format": "PowerPoint-文字编辑",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 4,
+      "y": 109,
+      "width": 382,
+      "height": 214.875,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-文字编辑-390x844.png"
+    },
+    {
+      "format": "PowerPoint-文字编辑",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 166,
+      "y": 101,
+      "width": 512,
+      "height": 288,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PowerPoint-文字编辑-844x390.png"
+    },
+    {
+      "format": "Markdown",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 349,
+      "y": 62,
+      "width": 742,
+      "height": 820,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-1440x900.png"
+    },
+    {
+      "format": "Markdown",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 39,
+      "y": 62,
+      "width": 742,
+      "height": 1020,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-820x1100.png"
+    },
+    {
+      "format": "Markdown",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 0,
+      "y": 48,
+      "width": 390,
+      "height": 764,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-390x844.png"
+    },
+    {
+      "format": "Markdown",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 51,
+      "y": 62,
+      "width": 742,
+      "height": 424.5625,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-844x390.png"
+    },
+    {
+      "format": "Markdown-源码编辑",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 265,
+      "y": 91,
+      "width": 910,
+      "height": 809,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-源码编辑-1440x900.png"
+    },
+    {
+      "format": "Markdown-源码编辑",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 0,
+      "y": 91,
+      "width": 820,
+      "height": 1009,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-源码编辑-820x1100.png"
+    },
+    {
+      "format": "Markdown-源码编辑",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 0,
+      "y": 91,
+      "width": 390,
+      "height": 753,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-源码编辑-390x844.png"
+    },
+    {
+      "format": "Markdown-源码编辑",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 0,
+      "y": 91,
+      "width": 844,
+      "height": 299,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "Markdown-源码编辑-844x390.png"
+    },
+    {
+      "format": "HTML",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 0,
+      "y": 48,
+      "width": 1440,
+      "height": 852,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-1440x900.png"
+    },
+    {
+      "format": "HTML",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 0,
+      "y": 48,
+      "width": 820,
+      "height": 1052,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-820x1100.png"
+    },
+    {
+      "format": "HTML",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 0,
+      "y": 48,
+      "width": 390,
+      "height": 796,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-390x844.png"
+    },
+    {
+      "format": "HTML",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 0,
+      "y": 48,
+      "width": 844,
+      "height": 342,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-844x390.png"
+    },
+    {
+      "format": "HTML-源码编辑",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 265,
+      "y": 91,
+      "width": 910,
+      "height": 809,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-源码编辑-1440x900.png"
+    },
+    {
+      "format": "HTML-源码编辑",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 0,
+      "y": 91,
+      "width": 820,
+      "height": 1009,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-源码编辑-820x1100.png"
+    },
+    {
+      "format": "HTML-源码编辑",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 0,
+      "y": 91,
+      "width": 390,
+      "height": 753,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-源码编辑-390x844.png"
+    },
+    {
+      "format": "HTML-源码编辑",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 0,
+      "y": 91,
+      "width": 844,
+      "height": 299,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "HTML-源码编辑-844x390.png"
+    },
+    {
+      "format": "PDF",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 260,
+      "y": 103,
+      "width": 920,
+      "height": 1301.078125,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-1440x900.png"
+    },
+    {
+      "format": "PDF",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 16.5,
+      "y": 103,
+      "width": 787,
+      "height": 1112.984375,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-820x1100.png"
+    },
+    {
+      "format": "PDF",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 4,
+      "y": 99,
+      "width": 382,
+      "height": 540.234375,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-390x844.png"
+    },
+    {
+      "format": "PDF",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 17,
+      "y": 103,
+      "width": 810,
+      "height": 1145.515625,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-844x390.png"
+    },
+    {
+      "format": "PDF-页面编辑",
+      "viewport": [
+        1440,
+        900
+      ],
+      "x": 260,
+      "y": 103,
+      "width": 920,
+      "height": 650.515625,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-页面编辑-1440x900.png"
+    },
+    {
+      "format": "PDF-页面编辑",
+      "viewport": [
+        820,
+        1100
+      ],
+      "x": 16.5,
+      "y": 103,
+      "width": 787,
+      "height": 556.484375,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-页面编辑-820x1100.png"
+    },
+    {
+      "format": "PDF-页面编辑",
+      "viewport": [
+        390,
+        844
+      ],
+      "x": 4,
+      "y": 99,
+      "width": 382,
+      "height": 270.109375,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-页面编辑-390x844.png"
+    },
+    {
+      "format": "PDF-页面编辑",
+      "viewport": [
+        844,
+        390
+      ],
+      "x": 17,
+      "y": 103,
+      "width": 810,
+      "height": 572.734375,
+      "headerTop": 0,
+      "headerHeight": 48,
+      "headerHit": true,
+      "overflow": 0,
+      "sideList": false,
+      "heading": false,
+      "contentHit": true,
+      "viewportOwnsFocus": true,
+      "file": "PDF-页面编辑-844x390.png"
+    }
+  ],
+  "errors": []
+}

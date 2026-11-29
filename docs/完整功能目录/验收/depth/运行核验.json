@@ -1,0 +1,40 @@
+{
+  "tests": 1311,
+  "pass": 1311,
+  "fail": 0,
+  "skipped": 0,
+  "cancelled": 0,
+  "formsAndPrivateViews": true,
+  "neutralAndClipping": true,
+  "commit": "743d3caf84e187682744ebd5b8a57beb6b2cfdcd",
+  "typecheck": "npm run typecheck (npm run build prerequisite)",
+  "testedApplicationCommit": "0872f3922f31050caa2425b36abb4ac61d64c506",
+  "publicNotesExcluded": true,
+  "productionBuild": "Vite build passed",
+  "database": "独立真实 PostgreSQL，包含事务、版本并发和撤权测试",
+  "nativeExecution": "REQUIRE_NATIVE_OCR=1；HEIC、Ultra HDR、OCR、媒体解码工具均启用",
+  "desktopOffice": {
+    "PowerPoint": "16.0",
+    "Word": "16.0",
+    "讲义原生图片": 1
+  },
+  "browserFrames": 28,
+  "horizontalOverflowMax": 0,
+  "localDemoDocuments": 5,
+  "evidenceSha256": {
+    "桌面原稿动画.pptx": "5904bf738b81509e221e842a7376b2fc74352716a3d64cfdf68a2018fbe764d3",
+    "编辑后动画.pptx": "d17f779f5700efceac9d674008cdf782c2892f5c8a72c5dcb3f67ab24421c265",
+    "陶艺观察讲义.docx": "83f5c42269e94f0557538d640b5976b1b3d90dbd0869a70e33c0f3881a7e9a9e",
+    "讲义转成的演示.pptx": "af27009e53126333ed858fa27a02e5e64c63359f22e316dce1b7d9e425ac0b4e",
+    "browser.json": "295dcc39c76fcc1b4d86ec5f53b0070cd94dcd9c55ab8d8c224edcc793b1190d",
+    "native-source.json": "4b995b303289196c9f6776701408b1bb15df9456e93597476614d616a08d152e",
+    "native-roundtrip.json": "507f113325cfbcf3890625994f86c542075c9c1310953a88276df6bce8456796",
+    "讲义转演示-native.json": "3545e798a8632a3618909abc613f9f26e056a4db4f1928a6caed57ef204a91af",
+    "讲义原稿-native.json": "9fe775e62248b2e05b35d78b0c28fbf4a854105a11148a04c5d144629cfc0d0e"
+  },
+  "其他同次浏览器回归": {
+    "三人通话": "calls/results.json",
+    "双端社群": "community/browser.json",
+    "源表和图表": "charts/linked-charts.json"
+  }
+}

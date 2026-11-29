@@ -1,0 +1,156 @@
+{
+  "views": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "client": 860,
+      "scroll": 860,
+      "viewport": 1440,
+      "overflow": []
+    },
+    {
+      "name": "tablet",
+      "width": 820,
+      "height": 1100,
+      "client": 640,
+      "scroll": 640,
+      "viewport": 820,
+      "overflow": []
+    },
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "viewport": 390,
+      "overflow": []
+    },
+    {
+      "name": "landscape",
+      "width": 844,
+      "height": 390,
+      "client": 640,
+      "scroll": 640,
+      "viewport": 844,
+      "overflow": []
+    },
+    {
+      "surface": "作品社区",
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "client": 860,
+      "scroll": 860,
+      "root": 1440
+    },
+    {
+      "surface": "作品社区",
+      "name": "tablet",
+      "width": 820,
+      "height": 1100,
+      "client": 640,
+      "scroll": 640,
+      "root": 820
+    },
+    {
+      "surface": "作品社区",
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "root": 390
+    },
+    {
+      "surface": "作品社区",
+      "name": "landscape",
+      "width": 844,
+      "height": 390,
+      "client": 640,
+      "scroll": 640,
+      "root": 844
+    },
+    {
+      "surface": "项目招募",
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "client": 860,
+      "scroll": 860,
+      "root": 1440
+    },
+    {
+      "surface": "项目招募",
+      "name": "tablet",
+      "width": 820,
+      "height": 1100,
+      "client": 640,
+      "scroll": 640,
+      "root": 820
+    },
+    {
+      "surface": "项目招募",
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "root": 390
+    },
+    {
+      "surface": "项目招募",
+      "name": "landscape",
+      "width": 844,
+      "height": 390,
+      "client": 640,
+      "scroll": 640,
+      "root": 844
+    },
+    {
+      "surface": "个人主页",
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "client": 860,
+      "scroll": 860,
+      "root": 1440
+    },
+    {
+      "surface": "个人主页",
+      "name": "tablet",
+      "width": 820,
+      "height": 1100,
+      "client": 640,
+      "scroll": 640,
+      "root": 820
+    },
+    {
+      "surface": "个人主页",
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "root": 390
+    },
+    {
+      "surface": "个人主页",
+      "name": "landscape",
+      "width": 844,
+      "height": 390,
+      "client": 640,
+      "scroll": 640,
+      "root": 844
+    }
+  ],
+  "checks": [
+    "好友双端申请与接受、建群邀请、入群前内容隔离及实时刷新回复",
+    "发布作品、匿名分享卡、点赞和评论",
+    "发布招募、双向入队、进入项目群和群内发言",
+    "个人名片码往返识别、私聊定向通话、返回原消息"
+  ],
+  "pageErrors": [],
+  "complete": true
+}

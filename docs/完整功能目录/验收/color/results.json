@@ -1,0 +1,4394 @@
+{
+  "photos": [
+    "ceramics-original",
+    "pool",
+    "tulip",
+    "shore"
+  ],
+  "measurements": [
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-010",
+      "path": "adjustments.exposure",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -2.5,
+          "changed": 33376,
+          "meanAbsolute": 45.399628475551296,
+          "hash": "16b55221e4aba69cbc8391ce8e233c87a00aabc76493813cfd6497706c60b3af"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 2.5,
+          "changed": 33376,
+          "meanAbsolute": 89.10605425055928,
+          "hash": "b3c21f04ac3dd60888319fd1b4b2c671a3fe033ecdc9d10b1e9d1aea301e4d02"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-011",
+      "path": "adjustments.contrast",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33099,
+          "meanAbsolute": 11.053571428571429,
+          "hash": "c6416e8f39db87dbfafb72bfbc39ab55bf0e453d63350e5889aaf5648e7e4103"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33169,
+          "meanAbsolute": 11.927103307766059,
+          "hash": "9006c584909327fdca92e0ff2d5c2e2af2ec6de14156478a8d29d97e0f23ec10"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-012",
+      "path": "adjustments.highlights",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 22436,
+          "meanAbsolute": 3.118678092042186,
+          "hash": "cd50d6d47908d5b7f17352c0088cf48abcf549ba0eecd058896bcfd5bad6e329"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 22436,
+          "meanAbsolute": 3.119996404602109,
+          "hash": "f337ab7bc6c83d320cfa1250a0c11d8b51a583fcaf4700c5ff01cbebadab9486"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-013",
+      "path": "adjustments.shadows",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33374,
+          "meanAbsolute": 14.850671140939598,
+          "hash": "b6176a8a13c5378589507965d7d64c5f69157c8ee369f627519a989cff0c40b8"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33374,
+          "meanAbsolute": 15.043863854266538,
+          "hash": "a249dd1a8e13bc4f3c0ffe684f5179bcb8bb34a607bb2a7a0e38e233170e2e3c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-014",
+      "path": "adjustments.whites",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33313,
+          "meanAbsolute": 7.615941594758709,
+          "hash": "ee6b22253d05a4c1422703380726c6ed3a5877acfcc9e1f2da53534c35a6c5a8"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33285,
+          "meanAbsolute": 7.6504374400767015,
+          "hash": "cd0e4e9105a2deceff93ab875b98e7ee2cc416546b39d86cf0e4f2045f01115b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-015",
+      "path": "adjustments.blacks",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33376,
+          "meanAbsolute": 16.71279761904762,
+          "hash": "73de30f58371d7da9694767ceeee848dddf3da7796352dcee37c4274cdd5116a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33376,
+          "meanAbsolute": 17.88000359539789,
+          "hash": "06a8d2f87937bb4c97f923982261bf7a7807d0a641a601864ab07e9295067e47"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-016",
+      "path": "adjustments.temperature",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33353,
+          "meanAbsolute": 2.986647091722595,
+          "hash": "0eaa6d0bb5fab9b8706d13b8012b28f92327104882d8d70e13ecd099c7f2347d"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33353,
+          "meanAbsolute": 3.009387983381272,
+          "hash": "e6d02568c44bc9ecdd6d08d5f2dfaf06eba5098f10f5bbd47aac5439a256dcbd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-017",
+      "path": "adjustments.tint",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33046,
+          "meanAbsolute": 1.776016698625759,
+          "hash": "0925ac3bcf14e8ee2ce6f887551149a145aa804ff805c9a948bc9f7e3a6097fc"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 32883,
+          "meanAbsolute": 1.7769654841802494,
+          "hash": "4c19863425fd9db4802405d758b06bbf1a7cdb03c389779a68f976755eca927f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-018",
+      "path": "adjustments.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33164,
+          "meanAbsolute": 4.902944231383828,
+          "hash": "7fccb0a09936728d369528ebbdddffee716a87698e2a022f98a6ae323874eda6"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33164,
+          "meanAbsolute": 4.477538750399488,
+          "hash": "2e10f2b23ed4182f3b0dcd19f40db11b9cade84c4bfcf8cd89d7867bbcc43cd8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-019",
+      "path": "adjustments.vibrance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33164,
+          "meanAbsolute": 2.870485778203899,
+          "hash": "8b39be601acaffcb47f5de5751ba9eb68f03e19a6c6746798378d52e0fed62d6"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 33164,
+          "meanAbsolute": 2.7699844199424737,
+          "hash": "5a0d54326c08704425f22d1a864cc422152a5d560b9d13ad8751c7c18d166e0a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-041",
+      "path": "adjustments.sharpness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 10236,
+          "meanAbsolute": 0.9320270054330457,
+          "hash": "ecc981880576aed42b60328b6a22a6d51b46c6bcb724c096088c98c23e7d649c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.red.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 4025,
+          "meanAbsolute": 0.4840204538191115,
+          "hash": "468511b845315c1abde8df91a11a7bb8ad987d22728461c5c4f253a6a0eb5061"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 4092,
+          "meanAbsolute": 0.4851689837008629,
+          "hash": "2b18bceb62fe3191f857a6490e2e7a72f10c79ed6c3ec3bd86b03c1a012bf0ae"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.red.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 3227,
+          "meanAbsolute": 0.5710989932885906,
+          "hash": "b79f8c95aa3b93f44afea5fb80dc536163dea688a16b7a8cbd1e0db30e847de2"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 4292,
+          "meanAbsolute": 0.2870026366251198,
+          "hash": "4d826a1c6cedee5d5b8d4959b2cada7d6038ae49475f36f6f89f3c2312d20796"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.red.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 5063,
+          "meanAbsolute": 1.1135945989133909,
+          "hash": "17558ca4e748ea9337bb17d7d3fa484aa53ccccc2a0a427bd26a77efc2365161"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 5066,
+          "meanAbsolute": 2.8234060402684564,
+          "hash": "5ce86a25d05e93373220463751ae3dbb056b53824db2fe43dac04ead0102b36c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.orange.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 28850,
+          "meanAbsolute": 3.3192613454777886,
+          "hash": "7e0b55ca34deba96b0b4912fd4f5f9782fecccb52cd890bf9898ba691af7a624"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 28850,
+          "meanAbsolute": 3.3192613454777886,
+          "hash": "c7a293ef42f2cd5363e3808bb1fa372710fd0a34246766f49fe5e889d725b215"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.orange.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 28557,
+          "meanAbsolute": 3.611227628635347,
+          "hash": "89e756045072165ae5662c59f607f2c85b0a7e012cae5fdb3e4b324e8ac0c73e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 28584,
+          "meanAbsolute": 16.325173777564718,
+          "hash": "0378a82b4cdc770fcee9903292a0aa50b7a282955cafd250bb7bdec2fa2b6e8b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.orange.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 29011,
+          "meanAbsolute": 28.25533317353787,
+          "hash": "ecd48ebe1cfefc59ddcd6833de39812d65172ad127ee375c94e04cadf57c4fc2"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 29011,
+          "meanAbsolute": 61.816824464685205,
+          "hash": "30fde417268cbffee7e2f6acc0ce0638fc73798a3dd6030383a3163192f521ef"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.yellow.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 20436,
+          "meanAbsolute": 0.39784076382230743,
+          "hash": "c317494326e778f448ebb6528e0583b81cd8558d74c8689f1df73fa0048f17ce"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 20508,
+          "meanAbsolute": 0.3893716043464366,
+          "hash": "9c8cdf5a919be04d79522d2d7b9a6a6d99e60983797aaca8b782f34c2f9a83b9"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.yellow.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 17257,
+          "meanAbsolute": 0.38106224033237457,
+          "hash": "68333f4f4aae552826dae103ee6ff1b8cb46fc1dc5a1b4766ee83fb38b47a8fe"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 22277,
+          "meanAbsolute": 2.8978108021732183,
+          "hash": "f44d69fb54b8151b3168217f51a40c36ff6670292909fd03fea51a17973f8ce1"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.yellow.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 22307,
+          "meanAbsolute": 4.562070549696388,
+          "hash": "a4ab7ea4de393af70623ec3b1c88fad89332abea7f5669988f4b0db842d9d3fc"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 22311,
+          "meanAbsolute": 10.733830696708214,
+          "hash": "3f53b91ad6947515d493257fe17597217f82a5116f5ea7699baf558668be9f20"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.green.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 63,
+          "meanAbsolute": 0.0007390540108660914,
+          "hash": "ca72a089592ed1e917d7ae72fe7730114f7a4bf82b11b4f3715df657cd9a3adf"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 63,
+          "meanAbsolute": 0.0007390540108660914,
+          "hash": "0a1b0bc897654de58f719df053777ce98f26c88640cb5c568d12d0e5ee22f12b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.green.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 18,
+          "meanAbsolute": 0.0003695270054330457,
+          "hash": "e5b04fdf7dc9da28f8a5840c2a155a1accd1cee883d6465c81b1655aa1d4d81a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 516,
+          "meanAbsolute": 0.07605265260466602,
+          "hash": "6210171477de7fe6340c1bac2c08bcc1662c3b827dfdbada0bfcd922f0725f78"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.green.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 518,
+          "meanAbsolute": 0.11621124960051135,
+          "hash": "9c536445e0161459392658ce494b3d680364e46fcf22278ae1651c436b1dfc76"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 529,
+          "meanAbsolute": 0.12925455417066156,
+          "hash": "5ac2a72386274e25546a88a46436d304047589c10b72a21f0c62fc4655e913ba"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.aqua.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 2530,
+          "meanAbsolute": 0.1364353627356983,
+          "hash": "c6e7e6be1d9feb878021911700e127b87370fd034abed7e2a3de4ad94df7049a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 2530,
+          "meanAbsolute": 0.1367050175775008,
+          "hash": "c97e5a9368afc094a6708b9f5562b0e5eea65d4b9256abc2568278f504e8e038"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.aqua.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2450,
+          "meanAbsolute": 0.15062719718759987,
+          "hash": "6aae018ff4fae55b275b074d9f6b550cf2054901283a6b0357cdb85d4c714f4e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 2736,
+          "meanAbsolute": 0.30268256631511664,
+          "hash": "0670944f67345415d97023bb5db27e50ec1336d5a1bd22f85f20679607f52faa"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.aqua.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2937,
+          "meanAbsolute": 0.6244606903163951,
+          "hash": "0a4c200cdc941d07f40ee3cdc4062012e881f678bd9eed84702fefd5eed9ccdb"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 2972,
+          "meanAbsolute": 3.1966083413231066,
+          "hash": "acabb1df8a2d96aba49a6367cec54db17f2ef42fb6d0aeab47175991d030f5a8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.blue.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 2712,
+          "meanAbsolute": 0.21095997123681687,
+          "hash": "b92c98863146c34404f216cbeb1e92524df6d41ce8c75bbed1e8162f497d054c"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 2712,
+          "meanAbsolute": 0.21095997123681687,
+          "hash": "187cd1305efd4677b037fa79fb445819df745c31001e680b903926987fd17949"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.blue.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2458,
+          "meanAbsolute": 0.23269215404282517,
+          "hash": "0fc491bab15164d2c2253ecd07f619022d491c1fddcfb403b855baeac3091e7c"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 2985,
+          "meanAbsolute": 0.3593600191754554,
+          "hash": "779b359053a6a080a0d464980a661eccbe763f5f22eb06212c4e0c1cd62e5788"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.blue.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 3054,
+          "meanAbsolute": 0.7795521732182806,
+          "hash": "c7164c67db711ca64fdfbb478c6402a7a6e5efaa06afae14976eb8caf82060ad"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 3109,
+          "meanAbsolute": 5.072617050175775,
+          "hash": "dce57b78ed336213898a5bd9144f468a7de707c32df5eb00c456a73a19c7459c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.purple.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 36,
+          "meanAbsolute": 0.000689117929050815,
+          "hash": "af12df0544136bff398e63ab31a26f4146f7acc6ce828989207fec3cd0c43ab8"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 36,
+          "meanAbsolute": 0.000689117929050815,
+          "hash": "c686f04c540df1bc69bc8b13a909e034b120605a3370f17a9b5b4a60ab61063f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.purple.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 17,
+          "meanAbsolute": 0.0005992329817833174,
+          "hash": "e6f324ddf2480239ac19f8a9150cacb41c03ee0ee5722bfdbbb2b045ed23f8f2"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 77,
+          "meanAbsolute": 0.0049936081815276446,
+          "hash": "d2e02d8ce5f21deab4952b1a49822518ec437ac9ca4153e68a3147a2ef8f3536"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.purple.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 127,
+          "meanAbsolute": 0.007849952061361458,
+          "hash": "5b9fa318336685e57a7464f62188af4618a938d5bac16531573a3ab15a408078"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 127,
+          "meanAbsolute": 0.09433924576542026,
+          "hash": "04812a11f78c6329e8d477f3dd116794daa9907b58d94897d629e2af0f4f455e"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.magenta.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 54,
+          "meanAbsolute": 0.000968759987216363,
+          "hash": "04d98e1996530958040c3095bdbe92ce16b63fe140d0379161b226b45eb696df"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 30,
+          "changed": 53,
+          "meanAbsolute": 0.0009387983381271972,
+          "hash": "a7e1b715a9cb46cf845351840e83cbb0e93192f309908684666f40b89bf01f4c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.magenta.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 32,
+          "meanAbsolute": 0.000898849472674976,
+          "hash": "07523aa58b7bd386a6fb912b4182afb4a333bfe8316908fa5b440f9eea833068"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 176,
+          "meanAbsolute": 0.012723713646532438,
+          "hash": "6b2900c478ec07a3ebecb79aee3b0450dc9055e3dede1ecba244b0d1d26f4d9f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-025",
+      "path": "hsl.magenta.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 194,
+          "meanAbsolute": 0.017457654202620645,
+          "hash": "ba0e464bb048738ee5abb5b09c228aad477cfc342d76f66ae9e91971a1e77a41"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 229,
+          "meanAbsolute": 0.16068432406519656,
+          "hash": "990ad6b03511f175f63e97a2838d984ee360544801efadc006791684668f8a9f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-042",
+      "path": "detail.clarity",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 6495,
+          "meanAbsolute": 0.28961928731224035,
+          "hash": "8b35cc46f815d31f17cadd883f651b2e1fa76cc1a5d8a34c4c7a543ef958ab28"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 6502,
+          "meanAbsolute": 0.28669303291786513,
+          "hash": "73b3358bc52dcde139fa91cfdd8dbb8d4f5f7a10988135d041a8c6b4aa7a70ab"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-045",
+      "path": "optics.denoiseLuminance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 11286,
+          "meanAbsolute": 0.49218000958772773,
+          "hash": "50cac71842370e6719e65e2a19839538b2df2f133b349044e4fe83b3ca26aff8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-046",
+      "path": "optics.denoiseChroma",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 13338,
+          "meanAbsolute": 0.19999400767018216,
+          "hash": "bcaf7b4b16871cbd3a0595bf02ce0d7bfe5f4b2dab450a43d4416769df0dfc08"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-047",
+      "path": "effects.grain.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 29622,
+          "meanAbsolute": 2.9391978267817196,
+          "hash": "06ff4cbaa180fdbbca15792f57eb5ba27d4a711efaab11bd33515901c2841774"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "ceramics-original",
+      "photoHash": "e541f922f4423bf2c780e50161c9fe030758d278d9f498c21dc12b2b090c2cb7",
+      "id": "M05-048",
+      "path": "effects.vignette.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 27829,
+          "meanAbsolute": 9.18429410354746,
+          "hash": "6ba05508c0bc17d42a898bdf0c7a8dae2a4ac5e3421637c910b9caaf702b9ae8"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "7710e1c8dbeb7bd7413dd295ffe3373a96ddedadbcca78279489e6cb71fceccc"
+        },
+        {
+          "value": 50,
+          "changed": 27825,
+          "meanAbsolute": 7.819181447746884,
+          "hash": "0e41186badb2ea2183aa5d74233f0e5606898b2d0cd55f506f0029577dd1a316"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-010",
+      "path": "adjustments.exposure",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -2.5,
+          "changed": 33376,
+          "meanAbsolute": 79.62098513902205,
+          "hash": "13d00ed55ff6ed8eb5d4ade9f4e716b2e33bba6dcfff008e2a3644268effa2aa"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 2.5,
+          "changed": 33376,
+          "meanAbsolute": 71.6840643975711,
+          "hash": "ec107b7c783edd8ea4cfd7598f94b71ee15550413c8c276417f47923faebbfcb"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-011",
+      "path": "adjustments.contrast",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 32520,
+          "meanAbsolute": 9.362855544902525,
+          "hash": "15cf76691125755b3797ddff7dd1920072110e2363f9795d9d3e771d473f1931"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 32743,
+          "meanAbsolute": 9.43295581655481,
+          "hash": "05c0f4cd70e1b89edb721e49cc87d2b5ddb8ec3c628ddf1904c07bc517f65173"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-012",
+      "path": "adjustments.highlights",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 30667,
+          "meanAbsolute": 10.79419343240652,
+          "hash": "99a59fc639f14e9732f6497f4b28222ec62ad675440c580409ef1cc85545c866"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 30667,
+          "meanAbsolute": 10.61002916267178,
+          "hash": "9a76ddfb396467534e74dcbd08beb3ed4297b9c9be05073d0fdf17e37e100bb0"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-013",
+      "path": "adjustments.shadows",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 25785,
+          "meanAbsolute": 6.57436481303931,
+          "hash": "9fe70580d8f1a5a09dc156fb072f8567c0cd11642a0d3a7d5364aba7d4d2cb96"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 25785,
+          "meanAbsolute": 7.563189117929051,
+          "hash": "5693ea2d95c93b4ed9b0c65e41260c2853e93f4ef07e08f711019928af1e2ea8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-014",
+      "path": "adjustments.whites",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33376,
+          "meanAbsolute": 13.513442793224673,
+          "hash": "f4fb4a1ed183204ff4f52c70c10b1a147671aee06f378b8ae02e001ce4003776"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 33376,
+          "meanAbsolute": 13.27210170981144,
+          "hash": "c5e7ca334b0312a78a6e53036837a61f99cf3f6db7ca554d8e1dc1fad70c4d04"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-015",
+      "path": "adjustments.blacks",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33363,
+          "meanAbsolute": 9.892857142857142,
+          "hash": "00c2c0d256f7017ee99526f4b9d16404e218ca5661a730ca720b9dedc3280478"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 33362,
+          "meanAbsolute": 11.111896772131672,
+          "hash": "af69b5c23c9afe537186e917518c43ee70fa7f02ff70b9ccf13889757734331c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-016",
+      "path": "adjustments.temperature",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33376,
+          "meanAbsolute": 5.101450143815915,
+          "hash": "349cd5ccc14ee36e3a5cb935fddba0776e67c9c3df8c766c049b9f4797693cde"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 33376,
+          "meanAbsolute": 4.623731623521892,
+          "hash": "780ebb33821b7b985783e322d3f5569810e8fe3d58d65c66e269cfbb67cf5329"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-017",
+      "path": "adjustments.tint",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33376,
+          "meanAbsolute": 3.14918903803132,
+          "hash": "cc34b34ba30c8ea37ade92c8046c9b01f2342c765907d61a514c4fb609b279db"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 33376,
+          "meanAbsolute": 3.091582774049217,
+          "hash": "c2cd62f4d1bbf77b4e1a52407584c41b2dde8bda7f9421480be8a97baf7f796d"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-018",
+      "path": "adjustments.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33359,
+          "meanAbsolute": 20.05178371684244,
+          "hash": "d92104ca6ad65bbca7ce4ff7459450c20755da39fdc7139ac60e3e4126727fc4"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 33359,
+          "meanAbsolute": 12.802352988175135,
+          "hash": "46b731375ac549ad802981cd7031ea2f984cbcf87d3e5e37c7e27a7b64792e10"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-019",
+      "path": "adjustments.vibrance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33359,
+          "meanAbsolute": 7.272441275167785,
+          "hash": "666c8cf491199acf83bc5b273a5dcf6e761b7bc1b99494cc4ce2a6df2b316acb"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 33359,
+          "meanAbsolute": 5.619097555129434,
+          "hash": "9a58a596e7873a3cdb81adbc452909cf6c3c507bd0c3e00126bc1f97bec59caa"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-041",
+      "path": "adjustments.sharpness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 29018,
+          "meanAbsolute": 4.135936001917545,
+          "hash": "6d0e3df0c4ddd57369b269f1451400bd6dbf81de95a415bcedc39a2a637189d2"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.red.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 15724,
+          "meanAbsolute": 3.7833273410035155,
+          "hash": "5770ddba65c5900dc78d192938c10eb932b0e0d1b0dafd24df62eaac202c442a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 15729,
+          "meanAbsolute": 3.772191594758709,
+          "hash": "04f7abba4bef0488eb5de942f77aca1dd9f7cdbbf5547a46957baa57d712601d"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.red.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 15390,
+          "meanAbsolute": 5.227239133908597,
+          "hash": "c13f82751f991417766ceddabca82eb356dab35f6c285ba99e8280224fd00205"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 15546,
+          "meanAbsolute": 7.226510067114094,
+          "hash": "ace949a2364e5dfc39559ebf98081fd9aa18f352c2db7ec7be395790b93a5df5"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.red.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 16191,
+          "meanAbsolute": 34.36717002237136,
+          "hash": "bbeb4d224d0b4700309ff4593279a6804e2a27f1c76942f0653c5058b894b8cf"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 16125,
+          "meanAbsolute": 16.08975511345478,
+          "hash": "8579da51a1a05da6d1b189f0b35afb95cca8027a61b5e6322c3f79a57fdfd808"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.orange.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 12187,
+          "meanAbsolute": 1.0680728667305848,
+          "hash": "855c631a50a7a4434c1c50d8755ee6800f662d54e6470098629684e1ec5c8eac"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 12187,
+          "meanAbsolute": 1.0680728667305848,
+          "hash": "06891e7393ce46f32f83436b846714ac61d016240568e4ecaf4ea56347251403"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.orange.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 12034,
+          "meanAbsolute": 1.4472974592521572,
+          "hash": "ddd374f46779e20f9a1c4170708645ebadd9f8e9679c6cbd420bc658986cec26"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 10862,
+          "meanAbsolute": 0.8773370086289549,
+          "hash": "b371d3088f3bec0a54db59720478965d2d511c0f9c988e6550e601f817e72ec1"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.orange.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 12247,
+          "meanAbsolute": 10.727199185043144,
+          "hash": "6989d685e57c481a3043449ed3b0f80531e9ab3a46c094ce90e0f74c0e78abef"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 12247,
+          "meanAbsolute": 2.988944151486098,
+          "hash": "7bd34577fa66b6fe5190874d0bcbeca5e10fef109b0b4f957e97cbbc915b8a7a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.yellow.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 2091,
+          "meanAbsolute": 1.2197886705017578,
+          "hash": "4dc4af794ee8cd6fa24c188b932172c551ce1ea6ce293fdfdf763a46145c3cc2"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 2091,
+          "meanAbsolute": 1.2198585810162992,
+          "hash": "fafc2e4c27c896b75f5817876f5821923445b5685359497178b1bde595fc3b71"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.yellow.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2070,
+          "meanAbsolute": 1.7054969638862256,
+          "hash": "5bd053225c7b5066452443d4a9c15ad4a0f386dc0f972142f9a7bba93c1826d5"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 1961,
+          "meanAbsolute": 0.5047838766379035,
+          "hash": "6779cd8523dce4f963696300ec613996a2f50d5d845fc6e17b6c3f7bbabb3a4e"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.yellow.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2109,
+          "meanAbsolute": 3.18691075423458,
+          "hash": "9b9f8010c26f74f056091b03ffb703ddc95b11c16f6f33b0106eea233152d2da"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 2109,
+          "meanAbsolute": 3.989543384467881,
+          "hash": "0df3e3a8581be1d6a6f5557971f881dd6e1bc69d8ec50e25113979d2efdf9c37"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.green.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 2478,
+          "meanAbsolute": 0.1658577021412592,
+          "hash": "0d972b2145313efb157374cc00645d85c0b40ceebae907b28d23d0aed6a42aa8"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 2470,
+          "meanAbsolute": 0.16489892937040587,
+          "hash": "25e6c4808b425cb18116ef9b06ae8cb72c8cc4703a1d7d31fb96b44abc8a1972"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.green.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2412,
+          "meanAbsolute": 0.2274388782358581,
+          "hash": "e24601990ee3ff59cff6e64e13ce28a358b1f2155e535cd7643f0801356bb279"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 1506,
+          "meanAbsolute": 0.05630792585490572,
+          "hash": "f4e5a8e784e1576d9731fcaded826f983bb8d8425e51d37d36dce628e2987c7a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.green.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2528,
+          "meanAbsolute": 0.40111657078938956,
+          "hash": "7ef70326f438ec15686968138442d333f31a955f0b442de3eff69a5297f7555c"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 2528,
+          "meanAbsolute": 0.6422978587408118,
+          "hash": "864aa4b73bd7668e0b24bf490aef24c597b7730dd1e5e4d6d31ee9356a3e6757"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.aqua.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 14479,
+          "meanAbsolute": 8.273160354745926,
+          "hash": "0ad5d9b48cc0cbbb9f4505cacc355f0f7d12f1080fdb956db8d4a68177f6a0ba"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 14470,
+          "meanAbsolute": 8.272601070629594,
+          "hash": "e37702bff65aa9a205ab57405517bc3940d8c63c33caeacf180991a061289aaf"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.aqua.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 14463,
+          "meanAbsolute": 11.599892138063279,
+          "hash": "839cbe435b5dcf3213f3329bcb1fd72c8e5d4f6c93614ea651d83c761b18288a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 8776,
+          "meanAbsolute": 1.83525087887504,
+          "hash": "8c0c8d02070f220b4d1fe9ed7bc68c46d87e4f68c5a4f1a8c375caca806c0dda"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.aqua.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 14487,
+          "meanAbsolute": 18.10594439117929,
+          "hash": "b8643e2e41299298344de4ccadd3a6a10a55e1640b913450de46f4dbd6514e38"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 14487,
+          "meanAbsolute": 25.19286313518696,
+          "hash": "d57c874e538434b6f34ffb4cb2e86742974311aec1892a42e81aa94d0bba7203"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.blue.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 13696,
+          "meanAbsolute": 2.8933265420262066,
+          "hash": "40c169d983db6a4e8be84e42204fcb203fa7b42372c0b09eb2bb27d93005f9cb"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 13697,
+          "meanAbsolute": 2.893426414189837,
+          "hash": "20add53f482635eed1266665dec4850fb95aa072f87a22b0f3d95b2062528020"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.blue.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 13612,
+          "meanAbsolute": 3.853367689357622,
+          "hash": "aa7dbc067693380bb648c19f925a56a22a13a471020a8637def93cb84d774789"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 4852,
+          "meanAbsolute": 1.1033577021412593,
+          "hash": "da3d0e7c085c103c267b84c6f5a5f20d5649aa2a9e0d30b7dd2f175f5d6e363a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.blue.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 13778,
+          "meanAbsolute": 5.594668823905401,
+          "hash": "73f099411cba5eacb821b616e04b94e0d1801143a323a8305e6436c1a5ecb43c"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 13770,
+          "meanAbsolute": 9.722814797059764,
+          "hash": "7ec73f2a09988ae466bd768e085ef6b47804b05b0c581319b515e1fcfe84b62f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.purple.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 304,
+          "meanAbsolute": 0.013023330137424098,
+          "hash": "18f529069a26c7a0a171ec98daaacb6d0692421ab0f048f777221f1378a0ad4c"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 304,
+          "meanAbsolute": 0.013023330137424098,
+          "hash": "70f0f68511aa87632b56042d678c6d88f3a58059c6857822bf73fbf2dd35cb59"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.purple.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 217,
+          "meanAbsolute": 0.015100671140939598,
+          "hash": "d894059d66cebcdca85052ae753a4d706f387d15a189a9dc97c20d70318145f0"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 388,
+          "meanAbsolute": 0.061601150527325024,
+          "hash": "9b6acd7b7dd4d3563c2b64634389d033917fd6799e291e9ace6152eb1af27d9b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.purple.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 412,
+          "meanAbsolute": 0.3067972994566954,
+          "hash": "6b1a0681ed8e750f46d97423f693038d3da615861a570b7093930aca5dc56e32"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 412,
+          "meanAbsolute": 0.10742249920102269,
+          "hash": "7efaf076dcfc214c8c6a8f4dc4d4ea838d24a5a9a4cf46ff539da5467b0f62ad"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.magenta.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 3448,
+          "meanAbsolute": 0.087607861936721,
+          "hash": "de7e20d0f7f89959f02c6061c5dcffabe0be3be3d35149c8a7baceb3656ea420"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 30,
+          "changed": 3418,
+          "meanAbsolute": 0.0855305209332055,
+          "hash": "915a43d0551011528e943d197ae1ec1ed20a0691592a3b7c163456a172e90fab"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.magenta.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2787,
+          "meanAbsolute": 0.10635386705017577,
+          "hash": "298cd31ef13893369cef6c4db6a51170512d4dd660266a32925412375d6510cc"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 3983,
+          "meanAbsolute": 0.6047758868648131,
+          "hash": "3ad7940325af5fc99f22743cd20bd90f13e7ccf2d80414d74c8c55d744a9bbf6"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-025",
+      "path": "hsl.magenta.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 4107,
+          "meanAbsolute": 1.7166526845637584,
+          "hash": "78958702ff98f1dca1bc16675ceced6dabd68fc55e2ce1753100c1322a16801a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 4025,
+          "meanAbsolute": 1.0293724033237457,
+          "hash": "b312c9280a817b9b6482d306244434aca04c593b1666306e2bfaf2c412bd0464"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-042",
+      "path": "detail.clarity",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 27622,
+          "meanAbsolute": 3.9682506391818473,
+          "hash": "cbfda2fdad71ca40673587d6f00d3d7cbb8eb8b141f371e2a37f26ad58d34201"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 27488,
+          "meanAbsolute": 2.893236657078939,
+          "hash": "1e9bf69334fb3973df8c692ded40073de021b443b7d066e1f4d6f84a9edd9f6b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-045",
+      "path": "optics.denoiseLuminance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 22939,
+          "meanAbsolute": 1.1766139341642696,
+          "hash": "ac04a3346e1db23abb67c4511a96d628b588da86fe4542055bc09e7427d6d1f9"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-046",
+      "path": "optics.denoiseChroma",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 25081,
+          "meanAbsolute": 0.7319131511665069,
+          "hash": "cd93d3e3dad402dafdfccc856e484c8ca842aa2b7d9c14988c3e0706d813d8b5"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-047",
+      "path": "effects.grain.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 29909,
+          "meanAbsolute": 2.9963247043783956,
+          "hash": "ebe38f7e9fa59c38939c58f5156106ea3e16ad9a771d73832f8ba79d5997c62a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "pool",
+      "photoHash": "c1c4dc1bc059d9a8cf59dcd6e657b32fa20fbc5ccc790eed9dd0798ed613f72f",
+      "id": "M05-048",
+      "path": "effects.vignette.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 28375,
+          "meanAbsolute": 14.289809044423139,
+          "hash": "295ea7e944288f8b349652d81c4ab80f5804e20006a07934a9115e9adaccfe12"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "3095e7022674c5953af77d2f119be3d75da657cf2b827804a7a500987b2ec7ba"
+        },
+        {
+          "value": 50,
+          "changed": 28375,
+          "meanAbsolute": 14.336539229785874,
+          "hash": "3ecafd71cc50f124e707ad507615ff873e541a3e46b40645066c69851869eeaa"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-010",
+      "path": "adjustments.exposure",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -2.5,
+          "changed": 20592,
+          "meanAbsolute": 93.03706941206941,
+          "hash": "156a04ab351ba172d5c851584d6ed381c7e95c3a6987d9f4a0f6105a779c6334"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 2.5,
+          "changed": 20592,
+          "meanAbsolute": 78.67187904687904,
+          "hash": "f9b0e0bdbb004f8c64ffa545562dc00284e67572df3289bde6a519b9e6f3e620"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-011",
+      "path": "adjustments.contrast",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20484,
+          "meanAbsolute": 9.554292929292929,
+          "hash": "fd15ebfcdc60a872bdc116b5dc03de1e82ebe381d5a1a2f12ca6f60728bf8f09"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20515,
+          "meanAbsolute": 11.424695674695675,
+          "hash": "bf5b8951836d37ee5c8585fdd1f1a2cde2c2766fc38ac985f695e07bf3935bf8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-012",
+      "path": "adjustments.highlights",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 19791,
+          "meanAbsolute": 14.640847578347579,
+          "hash": "5fbbaa64b09f1e3b0100736cf2fe4dba1f375e1fc59ca7068b24efa5e4ba3050"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 19791,
+          "meanAbsolute": 14.631507381507381,
+          "hash": "cf847b4772899ddb168df68bd3e5e161335bcc2546d9edd029f6c7858735bb02"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-013",
+      "path": "adjustments.shadows",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 18707,
+          "meanAbsolute": 5.208074333074333,
+          "hash": "0a34f881d84b9b94191afcfff8759f8635034619d1f2f4e45b7101685e50c59d"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 18707,
+          "meanAbsolute": 5.272597772597773,
+          "hash": "8da7e1ab8fb988b967875a57a483b9e3dee933d32d2de0813a078ada995740c8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-014",
+      "path": "adjustments.whites",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20592,
+          "meanAbsolute": 15.650900025900025,
+          "hash": "ecf27af832b80043f4d5c6ede09f957917c3b12a3ea235839f20f58932941536"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20592,
+          "meanAbsolute": 15.635003885003885,
+          "hash": "2dec6eb60bc528c5a553179ac6697d6d9e05d13ed9e0c852616bfb47ab83eadb"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-015",
+      "path": "adjustments.blacks",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20592,
+          "meanAbsolute": 9.63561901061901,
+          "hash": "e44b078972b4e45b6ba8e03d03ab3e35ce5345ae8c16c175f2536d5ae7ccd85e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20592,
+          "meanAbsolute": 9.805749805749805,
+          "hash": "3a6cf0bc4f241fb08b290c986e733fecb998befb1da90396ea1583a7fc81e367"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-016",
+      "path": "adjustments.temperature",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20592,
+          "meanAbsolute": 6.386914011914012,
+          "hash": "872c264b42f9b7a33902b8dcddceedc55ffcbc4044aed2288b742e3a05b0afcb"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20592,
+          "meanAbsolute": 6.437661875161875,
+          "hash": "83637a1ab0c025b7bf86bfc0552f28611a74ffd112e47589432af16062ebda7a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-017",
+      "path": "adjustments.tint",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20592,
+          "meanAbsolute": 3.471558534058534,
+          "hash": "09a298330ba0a9f61272aef43f765f75dc922bced759894aed1be80758fe84c7"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20592,
+          "meanAbsolute": 3.488603988603989,
+          "hash": "9d5306c400e8798c9f5c32e7f262bfb58fc110464eeac6422bad59a0aa8c8405"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-018",
+      "path": "adjustments.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20592,
+          "meanAbsolute": 9.41867391867392,
+          "hash": "6362dd8e330e789623f89985cced94c18e15c03727e5baeaea6d23aa4f637bc4"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20592,
+          "meanAbsolute": 9.013532763532764,
+          "hash": "0682a713472671c13c451d8e6117b9d2f218f01be072ff02b64bb15ecaaefe8f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-019",
+      "path": "adjustments.vibrance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 20592,
+          "meanAbsolute": 5.47719178969179,
+          "hash": "589639724e26064e4cf0a795f3add0b1ff11853d871e7ae9ee580e146ed5cae6"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 20592,
+          "meanAbsolute": 5.4177674177674175,
+          "hash": "417af2ea492da089b5d094c9a9333a6831d8506f385d40880366a96d6e9e10c3"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-041",
+      "path": "adjustments.sharpness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 6230,
+          "meanAbsolute": 1.726576664076664,
+          "hash": "ffc2d2084a4ee65316ec5ba4445ec6bfecf7ac0ad5dc470591d48d3a2c714514"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.red.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 2759,
+          "meanAbsolute": 1.5334434084434085,
+          "hash": "b9725dd315388cf20a1c9d0fdb924ecdddf8c86898aa222b46bf8781ae8e8c1e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 2754,
+          "meanAbsolute": 1.5336052836052836,
+          "hash": "5da773fcb2b5aa57748b097d126f46adf1aed6bd2e54743120e7c83e2b4a2387"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.red.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2736,
+          "meanAbsolute": 2.114737114737115,
+          "hash": "068987ac62bfc6cc7b5383eb1346b22e44e0a591f1aac3784771b56c512f4799"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 2742,
+          "meanAbsolute": 1.8666310541310542,
+          "hash": "07a24d391afb67551a3254aeeb224ef540508c8e1322752efa74a64b626af4b1"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.red.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 2776,
+          "meanAbsolute": 6.29190947940948,
+          "hash": "4a30b19ea578308c9814b8fc72438b542fda976cb90e70ce63b7bd7850a5b2c4"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 2776,
+          "meanAbsolute": 6.223177285677286,
+          "hash": "242b43b997626943a5fd686219264066f03d469f48e8f205a13c5e92c1921d83"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.orange.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 1135,
+          "meanAbsolute": 0.1019975394975395,
+          "hash": "dbfb8031d232f4e64c7ffa1c9663c01df55f5107431ef7c2bc19a0f0f82aa389"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 1135,
+          "meanAbsolute": 0.1019975394975395,
+          "hash": "de5df4b7b12960f5f68036b6995e00d2f44555424aa4843d3ec6e333ab454a08"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.orange.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 1087,
+          "meanAbsolute": 0.1305846930846931,
+          "hash": "aea84fdedde4dcbb93535dd56af25abfcd809bd77727612e9fa46d3aa552e455"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 1055,
+          "meanAbsolute": 0.48148148148148145,
+          "hash": "361e9afd2232d2b651f88d781f5cd6559decba06562e7b7f73093d8964d8101d"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.orange.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 1138,
+          "meanAbsolute": 1.5444185444185443,
+          "hash": "aa0309490f78a7c187d9a30288dbc7104d20b3fab0f1d2c844d08c2f5842114e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 1138,
+          "meanAbsolute": 0.7698458948458948,
+          "hash": "46d5cc9c4b41f9d7014c3c36ac3955fb371dd354500812ad553a31eb5b1c2698"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.yellow.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 803,
+          "meanAbsolute": 0.3703056203056203,
+          "hash": "8c5020445a5a88f7b6a6f234d589cc001c2781bf68f69679cc62e9e030b25838"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 804,
+          "meanAbsolute": 0.3700951825951826,
+          "hash": "f034db67ce5a29e75913be6f63f88eef59a432b5b30453e4773f5b4e3c4a0d3e"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.yellow.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 801,
+          "meanAbsolute": 0.5081261331261331,
+          "hash": "b42558ce2d9eeb2efbffa2369ca8370d9e030b058c55e6e584b71e6b099e9ee9"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 805,
+          "meanAbsolute": 0.6198685573685574,
+          "hash": "a64c433f0f30741f62d43dcba72bfdf542ee7cf5557a1acb70e22c6941bdfb15"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.yellow.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 808,
+          "meanAbsolute": 1.521545584045584,
+          "hash": "67dcbf0888245402f570398c1c3311d0b09cc120a84676e42506998b0745888a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 808,
+          "meanAbsolute": 2.7311577311577313,
+          "hash": "5276d1697660c69608e39985fbcf151b5c3e6ef11322fcbeae2938074d6382a3"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.green.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 617,
+          "meanAbsolute": 0.0534026159026159,
+          "hash": "7cc7924647906dccd215c1fa370b84ba5b34943ae3005f0200899e6bfa79480a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 617,
+          "meanAbsolute": 0.05320836570836571,
+          "hash": "4394aa3e77fcee3cb5e621c127b8e8f84d02ec33a05a684f277300d034619e2c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.green.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 601,
+          "meanAbsolute": 0.07018907018907018,
+          "hash": "f6a84e5bd2cb99a754e21254b3ee79b4850bb9402e2676d75e8f01857c600619"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 509,
+          "meanAbsolute": 0.08781727531727532,
+          "hash": "ef18b363c8a73dcbf77091e2e0503abd78be6acf4ee40b642f3f0586320d09ab"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.green.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 624,
+          "meanAbsolute": 0.2214775964775965,
+          "hash": "736829d0c0cd98f0df301d52ec00bbd073f7684dc3ee502772d065007ea3e124"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 624,
+          "meanAbsolute": 0.4668155918155918,
+          "hash": "6210a953570e8425ae7bcfce6a086a460bceaf4dd05b1ead7c860a15b6aa0353"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.aqua.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.aqua.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.aqua.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.blue.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.blue.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.blue.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.purple.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 16979,
+          "meanAbsolute": 1.957410644910645,
+          "hash": "a71ffcc8162feeeac5a55af7daa8b77d1a64c834fe4ce678809d374501db05d0"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 16979,
+          "meanAbsolute": 1.957410644910645,
+          "hash": "263a918e12500faace6a63640d1e49bfcfc9b6146a9c95555e7e735c7b11e032"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.purple.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 16963,
+          "meanAbsolute": 2.4944638694638694,
+          "hash": "a620c525fc9b05cdb69243bdfd83a4164adfb5406e7a806a7ddc209fab3fc733"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 16979,
+          "meanAbsolute": 10.216443278943279,
+          "hash": "c81c1e386cff55f7dcf9f27408d7ad9f108cac8ec122c3987a270324c667dbcf"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.purple.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 16979,
+          "meanAbsolute": 29.937062937062937,
+          "hash": "7695065cacf9bcc61f800ad301d8c5b9a2fb81c3ecfe08924c63ebc67f7cf727"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 16979,
+          "meanAbsolute": 14.527599715099715,
+          "hash": "7065a7c3b313cb6b02e7e2ba37f9fae8c3cd59be4ca22b9febb44286376b5eb9"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.magenta.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 18577,
+          "meanAbsolute": 2.6993978243978245,
+          "hash": "c407a25b7106edce0370992dcbb78399062ba28688dd0a918e3a189516df73f1"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 30,
+          "changed": 18573,
+          "meanAbsolute": 2.6854118104118103,
+          "hash": "f6a9df02dbbf8956b20f24580c4443900dd95006edabedd147d8ad3d1e9039d6"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.magenta.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 18513,
+          "meanAbsolute": 3.455192955192955,
+          "hash": "943dabb41dd156084403a79b12e67c84b165cd31bc80129a29206badfa70b536"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 18335,
+          "meanAbsolute": 13.207556332556333,
+          "hash": "eabe06c675ffba722691cc56060fad20eeb2fec65e38a0a559bda23d49cd92d3"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-025",
+      "path": "hsl.magenta.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 18654,
+          "meanAbsolute": 40.59977984977985,
+          "hash": "a77b0d43f03f04955b6bcb1f0268373e335403e823cf1067a220d56b9774286e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 18654,
+          "meanAbsolute": 19.000890313390315,
+          "hash": "bb56e5c100b603d3d1610eba679b04653077294002c777075b99e87f06dbed54"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-042",
+      "path": "detail.clarity",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 4890,
+          "meanAbsolute": 0.7756572131572131,
+          "hash": "43fb29d5c12dd54ed064975998a3f533ff187113aed4dcbe5bc3ccc33ecc9922"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 4892,
+          "meanAbsolute": 0.7730833980833981,
+          "hash": "1edf8d0c0bb06d466f845441dda5a484e1bc32656de9cbe094fa4261b978c231"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-045",
+      "path": "optics.denoiseLuminance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 4206,
+          "meanAbsolute": 0.3132284382284382,
+          "hash": "aa028c97d3bce8c32368dfaaec9dfa0f48c00123f9fa739462c1b9c5d4b45b3d"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-046",
+      "path": "optics.denoiseChroma",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 6414,
+          "meanAbsolute": 0.27568958818958816,
+          "hash": "0e71a0a7d9301c1c34deaa9e17d1cfec6a10c6d0471683e0657d1c19028c19b4"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-047",
+      "path": "effects.grain.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 18562,
+          "meanAbsolute": 3.2172526547526545,
+          "hash": "515a2e0b9730b91a0a095dea34b7842d1af740974fe30c9b8968d898a8e8859b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "tulip",
+      "photoHash": "fbfd096b7c0a31683bc748178cd0a22028540d84a7d2262c7267018dbf0a4d0d",
+      "id": "M05-048",
+      "path": "effects.vignette.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 17507,
+          "meanAbsolute": 19.405723905723907,
+          "hash": "d4b94b484230543733c528584b0340cc15a5292bed8b3229df49dd827304ff95"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "1ac702c12727c4f8565cabd995392a9c210e29a120a7d9bc2472188c2b2d0fdd"
+        },
+        {
+          "value": 50,
+          "changed": 17506,
+          "meanAbsolute": 16.655934343434343,
+          "hash": "c531bb4d1fcd612a7591905a8dc99373a7e1c6c755ad69fcdf109dcc337e6449"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-010",
+      "path": "adjustments.exposure",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -2.5,
+          "changed": 33376,
+          "meanAbsolute": 79.1106184084372,
+          "hash": "13e99fa30f954a9497f01bc9a11ffba3c573ea5d3029d8170cccb45bfe8b1be6"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 2.5,
+          "changed": 33376,
+          "meanAbsolute": 81.73013542665389,
+          "hash": "ecd5c01e5291ab2572f1738b2aa5075be15e5c89659ea791fc09df1ec56fd86e"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-011",
+      "path": "adjustments.contrast",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 32794,
+          "meanAbsolute": 10.837907478427613,
+          "hash": "f2260fa7b30f53c54a1e6b198d261165a531d7bbfc0febd2d003577eff684317"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 32978,
+          "meanAbsolute": 11.96286752956216,
+          "hash": "ac53e82a1d81b71c0d2eb9da4dbc2782bba9561511c4e746db7e03817fbc70d5"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-012",
+      "path": "adjustments.highlights",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 29094,
+          "meanAbsolute": 10.69204418344519,
+          "hash": "2e125882cb339a8881defa8190fdd043e95101871d745783128aad627abbc91f"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 29094,
+          "meanAbsolute": 10.691854426334292,
+          "hash": "f9dc72ba310b4bf3341272d56849914a3bea8ac8360875e5f74fb0c27124c995"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-013",
+      "path": "adjustments.shadows",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 24545,
+          "meanAbsolute": 7.805069511025887,
+          "hash": "de606fe5ae87064cd0725d689c5e51a36c4a9fee409dbaa18758969b5daeaa05"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 24545,
+          "meanAbsolute": 7.808175535314797,
+          "hash": "6c075aa6243992acda219ed122139801167cb3950682fba7937a0073081b1805"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-014",
+      "path": "adjustments.whites",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33370,
+          "meanAbsolute": 13.80828539469479,
+          "hash": "c0f9d618e75bd3861f5e4799b392748a2ef806c4778c73b5c4631bc2cc89585b"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 33370,
+          "meanAbsolute": 13.75778004154682,
+          "hash": "e036a97e2acc10756bec2ce72a52094f8a3a216277ec9eeb844af5d4ec71a31b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-015",
+      "path": "adjustments.blacks",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33376,
+          "meanAbsolute": 11.494397171620326,
+          "hash": "541109be967f813ce9213e6f2a084fc04543693315aabcac4837de5f8ef3534a"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 33376,
+          "meanAbsolute": 11.686181687440076,
+          "hash": "ec3e659d3c97cf4481603674ddb0b478192af167e64c44ad0662895a2ffa5a02"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-016",
+      "path": "adjustments.temperature",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33376,
+          "meanAbsolute": 5.183714844998402,
+          "hash": "9cb514e1c0ec58061f39c4b071671f49ca6c4d5c305346ef06927344af580637"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 33376,
+          "meanAbsolute": 5.1610039149888145,
+          "hash": "4e41c9557348cea129b02e2d256c9cd6141c9e20c2bb197d53d435f4ae91cbc1"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-017",
+      "path": "adjustments.tint",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33342,
+          "meanAbsolute": 3.12356184084372,
+          "hash": "75a654ebd941c6fa968690e330243d720fe50ae48ad9011a704c0783de9249dd"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 33309,
+          "meanAbsolute": 3.113275007989773,
+          "hash": "46c10a5798580a2694239c886082f9df57c53a9aef844cbea39135c6328c5b49"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-018",
+      "path": "adjustments.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33346,
+          "meanAbsolute": 7.481224033237456,
+          "hash": "e089ecbbc9f0d794b0811d5d5a9328f5cbb229666bf28198a6a4843ca2e8e0d3"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 33346,
+          "meanAbsolute": 7.463656519654842,
+          "hash": "d010534ca38b5e2c63c852e73f619ffee5c41395b2dd84c1d8d14d006363b05e"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-019",
+      "path": "adjustments.vibrance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 33346,
+          "meanAbsolute": 4.450942793224672,
+          "hash": "2bacc2addcab48c81ef51ea54981d864a96cfd9d47cc3dd0ea2d75cf6d7f6b04"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 33346,
+          "meanAbsolute": 4.448815516139342,
+          "hash": "4f1eb010dc8c1dc3a17552df3fa4babcd3a354ff9f33541c46a37d0d6387114b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-041",
+      "path": "adjustments.sharpness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 26975,
+          "meanAbsolute": 4.857732102908278,
+          "hash": "8a9aa384d95e3ddff5a651db218ed730922c8ba6356e83c2d2da8b671a67a869"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.red.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 1256,
+          "meanAbsolute": 0.08127596676254395,
+          "hash": "64c3f17afe93ea13f75a3a537654606ec823825b7618ca13d4157057246b9bc4"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 1256,
+          "meanAbsolute": 0.08142577500798977,
+          "hash": "35eb8bd3bacdd70049ff285f832b3b376239cd11a7c295afcc4d9a7857c61e10"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.red.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 1178,
+          "meanAbsolute": 0.10090084691594758,
+          "hash": "fe0a6587a8a3eece1f7faaabd499d871d173a138d49e2d0fdee5d1ad91dc44c5"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 1336,
+          "meanAbsolute": 0.5286333493128795,
+          "hash": "d99023f238d08459f4e11a2cd57add1c157fc2b1e4cc260c725ca798ab7267b0"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.red.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 1354,
+          "meanAbsolute": 0.7358880632790029,
+          "hash": "77659cb8dc8815ce4991a03b76e2813c9cdd0ef139f154a633801c26d4e26e07"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 1354,
+          "meanAbsolute": 1.2903583413231063,
+          "hash": "d589026c11238f7f19618a0412eea7abd5dedf0d982470c152c500edf62c5612"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.orange.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 1831,
+          "meanAbsolute": 0.3942054170661553,
+          "hash": "16f9493c6627afb1b5031781b56196c06e5bda645bda41f54f10905177e11197"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 1831,
+          "meanAbsolute": 0.3942054170661553,
+          "hash": "68a64fc2eb977ab8ac2d50bb708d9d89167a43835400062bfa1b633c6b894eb5"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.orange.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 1766,
+          "meanAbsolute": 0.4260646372643017,
+          "hash": "c6e368237c8fb1cc0b36ed63cd4b97a729c696e038d09c96665a2fd7b86cdf34"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 1860,
+          "meanAbsolute": 0.9339645254074784,
+          "hash": "6f6d9b5d5359bd4ba72e9ff9c2d5acb87dc4734776ebb5e6dfc9b7d63fa8dcef"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.orange.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 1860,
+          "meanAbsolute": 1.959541786513263,
+          "hash": "7645c9d911c08dbf2d6c4c4434ff3536385d72bddafc15a14f3bafb06d7b72ff"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 1860,
+          "meanAbsolute": 2.8976609939277727,
+          "hash": "e011f56081f08ea2ca48c1a3acc2b6348056e748f965614e0751133cbc030432"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.yellow.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 925,
+          "meanAbsolute": 0.05630792585490572,
+          "hash": "a8dca2b31d6fc7fda58f94a9d4d6cd6b73da57d71355360a238005045631ee69"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 923,
+          "meanAbsolute": 0.05631791307126877,
+          "hash": "9b7b7127229d505da312d0411871229a2ba9bb3c28114f43c9f50da315fa392b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.yellow.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 866,
+          "meanAbsolute": 0.06640500159795462,
+          "hash": "869cb2dcf1d7387da2f1cd8fdf00199d7f829859fd78384fd2a78c24cf6d87f7"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 978,
+          "meanAbsolute": 0.2389641259188239,
+          "hash": "459138868c652c7e5c00dee98e1f7249cf4599e4510d65cb1db2d8365f6595eb"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.yellow.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 995,
+          "meanAbsolute": 0.3890520134228188,
+          "hash": "dcaa47f4813cd8377521c08b571c3344ff70edd018545bf5c9b2886f5895750b"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 995,
+          "meanAbsolute": 0.7180009587727708,
+          "hash": "75f4dfca1c34d4ab5fbeeacbc5217e39280fe2ca9cd094fd92bc6460e9b6592c"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.green.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 165,
+          "meanAbsolute": 0.0025667146053052095,
+          "hash": "65a55ee356583bc86481da49a3d5abd4b95c08cde0fa816746a62554637cfe21"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 168,
+          "meanAbsolute": 0.0026066634707574304,
+          "hash": "ed14ae10f74180d7020ad57b6a2478ebb7697f54a086c97398328da27a894e42"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.green.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 97,
+          "meanAbsolute": 0.0023669702780441037,
+          "hash": "a7ef50de8d000240f98c0ca5fed1da03e405543c81a30007311f743687615fc3"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 267,
+          "meanAbsolute": 0.05876478108021732,
+          "hash": "ededdf40d3eca3cacbadba5163f3ffb0cbd0ea5df9912875af7f8f81a1153c3b"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.green.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 268,
+          "meanAbsolute": 0.07620246085011186,
+          "hash": "4ab653b3d93c7df09b25f882d896094a9b0f07d5939e7168e01af751e4fac28e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 268,
+          "meanAbsolute": 0.16280161393416426,
+          "hash": "665d78f16499f0fa3a8397ae8f8d16dcbf916ec9e9a93bccaedf1de0260d29b7"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.aqua.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 30390,
+          "meanAbsolute": 3.4413650527325026,
+          "hash": "8c4f88dba0025d94c419d70c3fe601f9bd6b8b533037cb7a6e49f23942349d18"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 30390,
+          "meanAbsolute": 3.4405061521252795,
+          "hash": "dd14c5162385143064ab61a5c75466c45052de8f7daf0d2585d3744df59b9bdf"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.aqua.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 30317,
+          "meanAbsolute": 3.7197587088526687,
+          "hash": "fc22ac0d22e8100099d29b4e91bece118d3e84cfe9ac175fbf126d8a6601e7f7"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 30656,
+          "meanAbsolute": 9.362096516458932,
+          "hash": "930c4d43255dce205e47c786fe1594b251fdbae8d085d3ba1b0ef49711cbd250"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.aqua.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 30701,
+          "meanAbsolute": 34.00628195909236,
+          "hash": "bffc1567fb8576f2a67d9590d999751aec606fdac4b0ff817b2010386b00c019"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 30713,
+          "meanAbsolute": 26.678072067753277,
+          "hash": "80b0e0faedee206b72f235ece1cf97e5f94b2cc9bffe265cd2040865d634ad52"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.blue.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 30537,
+          "meanAbsolute": 2.876118568232662,
+          "hash": "a0fcb4e06c3d36a903b00f27aa8d10f3d019c2943355bfc4295e9d49b1a9f958"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 30535,
+          "meanAbsolute": 2.879114733141579,
+          "hash": "06cb5494bd34cae402940ddcd1658e6741fdffa66f6cc0bd74c0c60a5355e32f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.blue.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 30191,
+          "meanAbsolute": 3.033417225950783,
+          "hash": "0cef3cb8e25d7ac75988d525f621e9e48c21afab029bbc791f5fa5f840482c02"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 30622,
+          "meanAbsolute": 8.272571108980506,
+          "hash": "227c9305699b20b33846ad98c600d4a0bd5e4309090c85f1ae4ff75c40adc2df"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.blue.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 30686,
+          "meanAbsolute": 31.557027005433046,
+          "hash": "fb9db8b2ab971a2387ecd0702f1f72154afd37d8d4160b03869d2b352faeed9e"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 30689,
+          "meanAbsolute": 23.73692673378076,
+          "hash": "1666e63bdabd5f9f0ed74a01d9636e55e149cd622c07be3f4dcc85a10ce9ed9a"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.purple.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 87,
+          "meanAbsolute": 0.0012184403962927453,
+          "hash": "876167050b90b108767b61fdcc53eba985df9122447f96b79b0d0608f9ca8655"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 87,
+          "meanAbsolute": 0.0012184403962927453,
+          "hash": "877ac3370d66f5f2126baa42f28c317fc7dbbcb4c834d8b9034857b8c46c9222"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.purple.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 42,
+          "meanAbsolute": 0.000968759987216363,
+          "hash": "27c9b637a75bb53f76e3dc9163fed5e3676a25e0708a7dc24ff93148cc28e1b3"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 149,
+          "meanAbsolute": 0.040268456375838924,
+          "hash": "6ea5d01bd2c29de7d12a62a12e1d9318ecf6fa2b4551eca555d0835a719e294f"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.purple.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 150,
+          "meanAbsolute": 0.06326901565995526,
+          "hash": "a9c521e9906c5c3dad326ac5d7eb7f98ffc2e0506d57e4dcf19f0014a82ce9c7"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 150,
+          "meanAbsolute": 0.07729106743368488,
+          "hash": "6d99801274b537377c24322a72390f196f4245d6b4da9b4d21553d22ace03123"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.magenta.hue",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -30,
+          "changed": 278,
+          "meanAbsolute": 0.006871204857782039,
+          "hash": "9d299429fe8e581c248c870e4ef98026000221a474881434c684662bb8f797b2"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 30,
+          "changed": 283,
+          "meanAbsolute": 0.006991051454138702,
+          "hash": "c1f61ae951b0d2c824b5b11b331196643f28c857e9c93d9a7a99b8626cd58ddc"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.magenta.saturation",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 215,
+          "meanAbsolute": 0.00759028443592202,
+          "hash": "9b0c36fe78039390cad6b2974c641cd992aed5a6131b6448c17120b0b2091938"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 374,
+          "meanAbsolute": 0.0879174656439757,
+          "hash": "ef80754f7530953dd10e5b24b584039dec7c57bb0fd1a7df16a9a5d0b319be5d"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-025",
+      "path": "hsl.magenta.lightness",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 374,
+          "meanAbsolute": 0.1274568552253116,
+          "hash": "8d508c6b09679f68757564bc6da34d8a1aa0e2af07d71fbfaff55a90d3e2ebf3"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 374,
+          "meanAbsolute": 0.2211868807925855,
+          "hash": "6a85a816aaa48788c2f7a1e340fa3a6ea705fa14b7fd724648fed786bccd7b1d"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-042",
+      "path": "detail.clarity",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 22948,
+          "meanAbsolute": 1.7724612496005114,
+          "hash": "0c985aa8df4f9570b3aa9018cb1e7f7f7f54086e63a9083f17d31af7795d6019"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 22963,
+          "meanAbsolute": 1.78556447746884,
+          "hash": "a583fac3e2c523a17a9e91291927b9438a1895abc8cde100a3065a682cad7893"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-045",
+      "path": "optics.denoiseLuminance",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 22281,
+          "meanAbsolute": 1.2588986097794823,
+          "hash": "93fe97d94341943295df1c51ca6c03b35d79821081fe8177054762bbb30c5ba4"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-046",
+      "path": "optics.denoiseChroma",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 21344,
+          "meanAbsolute": 0.3945949185043145,
+          "hash": "1361e259f86d528bac38c2675cb6bdacc484a3c853e21dab0fd0a2e4a7b211c8"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-047",
+      "path": "effects.grain.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 29790,
+          "meanAbsolute": 3.0042545541706613,
+          "hash": "a09ef95a1e99b215a99c1462a9e6ce07d12bb4f6a842f12e721c576353d0bf95"
+        }
+      ],
+      "tiled": true
+    },
+    {
+      "photo": "shore",
+      "photoHash": "693a0b5c19e5b35bfa3c7043b07c595915636fda6ebd623dc4c132447a6830bd",
+      "id": "M05-048",
+      "path": "effects.vignette.amount",
+      "neutral": 0,
+      "results": [
+        {
+          "value": -50,
+          "changed": 28291,
+          "meanAbsolute": 14.455896452540747,
+          "hash": "80cfe134a1f27fc1f4b18f51b4199966da373fea7048ff1a7a40b3dc60051e78"
+        },
+        {
+          "value": 0,
+          "changed": 0,
+          "meanAbsolute": 0,
+          "hash": "b7588cc58cf54a4aa9b0794c11e281454fd4b406f86e06e00ca166160a53415b"
+        },
+        {
+          "value": 50,
+          "changed": 28290,
+          "meanAbsolute": 13.486896772131672,
+          "hash": "473fa6384c64dc10a7573dd82027434d2a2029f1e5201ddf2b8aa2f86b2b8d77"
+        }
+      ],
+      "tiled": true
+    }
+  ]
+}

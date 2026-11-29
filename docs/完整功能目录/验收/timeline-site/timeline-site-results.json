@@ -1,0 +1,8 @@
+{
+  "steps": [
+    "Imported a real video with audio, trimmed, split, reordered, captioned, saved locally and reopened. Exported WAV with a measured nonzero signal, WebVTT, PNG and video with two verified streams.",
+    "Opened a captured timeline frame in the existing image editor.",
+    "Created a responsive webpage, configured a section link, changed preview width, saved settings and opened the exported standalone HTML in an offline browser."
+  ],
+  "errors": []
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "sourcePage": 2,
+    "savedPage": 1,
+    "textEqual": true,
+    "samples": [
+      {
+        "scale": 0.8,
+        "width": 477,
+        "height": 674,
+        "pixelSha256": "17c71798d6670eed99c2360b9de8bed79a075a949fd5b4400fc55ed7ccb8eab4"
+      },
+      {
+        "scale": 1,
+        "width": 596,
+        "height": 842,
+        "pixelSha256": "47442ead96352103a571b301e3518a83711c1e72190518a82b1017eb65e4415a"
+      },
+      {
+        "scale": 2,
+        "width": 1191,
+        "height": 1684,
+        "pixelSha256": "0b08b941a4b7d4d0329020bc75355daf0b5f9c493ac4e06bd0718fffcbab6345"
+      }
+    ]
+  },
+  {
+    "sourcePage": 1,
+    "savedPage": 2,
+    "textEqual": true,
+    "samples": [
+      {
+        "scale": 0.8,
+        "width": 674,
+        "height": 477,
+        "pixelSha256": "af72a6fd85df13aa7143b61220174e6e37380fdf65b9f91fff4b8afcf11de3db"
+      },
+      {
+        "scale": 1,
+        "width": 842,
+        "height": 596,
+        "pixelSha256": "6a60c346d4eb68d7b2cf9c2d31c0391e1c2fcc2c30436c1f211fd4e055c7d360"
+      },
+      {
+        "scale": 2,
+        "width": 1684,
+        "height": 1191,
+        "pixelSha256": "6ebba706230cbf6d664267e49cb814e788a8981eaf53ca5b63f3e8073ed32e93"
+      }
+    ]
+  },
+  {
+    "sourcePage": 3,
+    "savedPage": 3,
+    "textEqual": true,
+    "samples": [
+      {
+        "scale": 0.8,
+        "width": 477,
+        "height": 674,
+        "pixelSha256": "25b95bd295c5f7362a3376c3b6c89b4f538a2dd024b1f262af2d96ee27d73fd1"
+      },
+      {
+        "scale": 1,
+        "width": 596,
+        "height": 842,
+        "pixelSha256": "d7b7355c9ddad7e96a9632a8cb12f396125ecdc23373e9094e05549d51d9427c"
+      },
+      {
+        "scale": 2,
+        "width": 1191,
+        "height": 1684,
+        "pixelSha256": "96fc9303814ac5fb493f3b3889e6233214a456bcb623e3bbe2e34334237904f0"
+      }
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "sources": 11,
+  "unique": true,
+  "linkKinds": [
+    "rich-text",
+    "reference",
+    "document-chart",
+    "deck-source",
+    "slide-chart"
+  ],
+  "viewerAccess": true,
+  "privateSourceDenied": 404,
+  "expandedSourceOpened": "通过正文链接引用",
+  "returned": true,
+  "reloaded": true,
+  "screens": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 820,
+      "height": 1100,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}

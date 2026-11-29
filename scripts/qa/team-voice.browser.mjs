@@ -593,6 +593,7 @@ try {
           const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
           return !!hit && button.contains(hit);
         });
+      await endCall.click({ trial: true });
       assert.ok(await hangupExposed(), 'hang-up is reachable when the call starts');
       await wait(() => sockets.length === 2, 'solo provider connection');
       await wait(
@@ -662,7 +663,7 @@ try {
         'the banner resumes the original microphone',
       );
       await ongoing.getByRole('button', { name: '返回通话', exact: true }).click();
-      await endCall.waitFor();
+      await endCall.click({ trial: true });
       assert.equal(sockets.length, 2, 'returning never creates another provider connection');
       assert.equal(await page.evaluate(() => window.__soloOpeningStarts), 1, 'returning does not replay the opening');
       assert.ok(await hangupExposed(), 'hang-up is reachable after returning');

@@ -1,0 +1,83 @@
+{
+  "steps": [
+    "Guest creation resumes in a portrait canvas after sign-in.",
+    "Original photograph uploaded. Spot repair was added, undone and reapplied at source coordinates. Exposure and the repair were persisted in an immutable document revision.",
+    "PNG, self-contained SVG, PPTX, PDF and standalone HTML downloaded. PPTX and SVG embedded pixels match.",
+    "Reopened the saved poster in the browser and checked the immutable document revision."
+  ],
+  "screens": [
+    {
+      "key": "create",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "key": "create",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0
+    },
+    {
+      "key": "create",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "key": "create",
+      "width": 844,
+      "height": 390,
+      "overflow": 0
+    },
+    {
+      "key": "placement-repair",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "key": "placement-repair",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0
+    },
+    {
+      "key": "placement-repair",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "key": "placement-repair",
+      "width": 844,
+      "height": 390,
+      "overflow": 0
+    },
+    {
+      "key": "poster",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "key": "poster",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0
+    },
+    {
+      "key": "poster",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "key": "poster",
+      "width": 844,
+      "height": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}

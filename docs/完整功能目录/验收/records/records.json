@@ -1,0 +1,36 @@
+{
+  "views": 5,
+  "documentChangeFeed": true,
+  "formSaved": true,
+  "formulaLikeAnswerLiteral": true,
+  "boardDragged": true,
+  "changedOnlyGroup": true,
+  "calendarRange": true,
+  "invalidDatesRetained": true,
+  "sameGridCell": "C2",
+  "readerViewIsolated": true,
+  "outsiderDenied": true,
+  "screens": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 820,
+      "height": 1100,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}

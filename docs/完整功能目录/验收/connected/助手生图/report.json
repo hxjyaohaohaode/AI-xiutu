@@ -1,0 +1,50 @@
+{
+  "assistantRounds": 3,
+  "imageCalls": 1,
+  "projectJobs": 1,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 960
+    },
+    {
+      "width": 820,
+      "height": 1180
+    },
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 844,
+      "height": 390
+    }
+  ],
+  "pageErrors": [],
+  "browser": "158.0.8127.18",
+  "downloads": [
+    {
+      "format": "png",
+      "width": 608,
+      "height": 1080
+    },
+    {
+      "format": "jpeg",
+      "width": 608,
+      "height": 1080
+    },
+    {
+      "format": "webp",
+      "width": 608,
+      "height": 1080
+    }
+  ],
+  "result": {
+    "dimensions": [
+      864,
+      1536
+    ],
+    "billedUnits": 3,
+    "settlement": "settled"
+  }
+}

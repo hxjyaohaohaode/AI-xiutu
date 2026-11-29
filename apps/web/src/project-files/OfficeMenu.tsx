@@ -55,6 +55,8 @@ export function OfficeMenu({
           !event.defaultPrevented &&
           !(event.target as HTMLElement).closest('[role=listbox]')
         ) {
+          const dialog = (event.target as HTMLElement).closest('dialog[open], .fc-dialog');
+          if (dialog && !dialog.contains(root.current)) return;
           event.preventDefault();
           event.stopPropagation();
           setOpen(false);

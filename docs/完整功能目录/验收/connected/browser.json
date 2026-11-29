@@ -1,0 +1,141 @@
+{
+  "frames": [
+    {
+      "feature": "透视与明细",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "透视与明细-1440.png"
+    },
+    {
+      "feature": "透视与明细",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "透视与明细-820.png"
+    },
+    {
+      "feature": "透视与明细",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "透视与明细-390.png"
+    },
+    {
+      "feature": "透视与明细",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "透视与明细-844.png"
+    },
+    {
+      "feature": "演示回源与数据更新",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "演示回源与数据更新-1440.png"
+    },
+    {
+      "feature": "演示回源与数据更新",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "演示回源与数据更新-820.png"
+    },
+    {
+      "feature": "演示回源与数据更新",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "演示回源与数据更新-390.png"
+    },
+    {
+      "feature": "演示回源与数据更新",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "演示回源与数据更新-844.png"
+    },
+    {
+      "feature": "样稿逐段选择",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "样稿逐段选择-1440.png"
+    },
+    {
+      "feature": "样稿逐段选择",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "样稿逐段选择-820.png"
+    },
+    {
+      "feature": "样稿逐段选择",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "样稿逐段选择-390.png"
+    },
+    {
+      "feature": "样稿逐段选择",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "样稿逐段选择-844.png"
+    }
+  ],
+  "errors": [],
+  "collection": {
+    "initial": 3,
+    "submittedByReader": 2,
+    "firstGrandMean": 25,
+    "updatedGrandMean": 32,
+    "firstDrillRow": 5,
+    "firstDrillValue": 40,
+    "firstEventSourceVersion": 1,
+    "sourceAfterResponses": 3,
+    "linkedPresentationPages": 2,
+    "dragFields": 4,
+    "timeGrain": [
+      "day",
+      "month",
+      "quarter"
+    ],
+    "topWithWeightedOthers": true,
+    "drillKeepsCollectionOpen": true,
+    "aggregatePublicRead": true,
+    "sourceFieldsAbsent": true,
+    "sameDeckRefresh": {
+      "publicAggregateOnly": true,
+      "reportVersion": 3,
+      "previousSummary": 32,
+      "updatedSummary": 40,
+      "originalPageIdsKept": true,
+      "speakerNotesKept": true,
+      "personalPageKept": true,
+      "presentationVersions": [
+        2,
+        3
+      ],
+      "linkedRoundTrip": [
+        "演示",
+        "周报",
+        "源表",
+        "周报",
+        "演示"
+      ]
+    }
+  },
+  "word": {
+    "selectedParagraphs": 1,
+    "bodyAndPictureIdentical": true,
+    "hyperlink": "https://example.org/pottery",
+    "inheritedFontPoints": 16,
+    "inheritedFirstLine": 18,
+    "derivedAlignment": "right",
+    "unselectedIdentical": true,
+    "donorTextAbsent": true,
+    "savedSelectedOriginalCopy": true
+  }
+}

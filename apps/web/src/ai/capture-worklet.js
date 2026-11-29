@@ -33,7 +33,7 @@ class EditorMicrophone extends AudioWorkletProcessor {
         const frame = new ArrayBuffer(960),
           view = new DataView(frame);
         this.pending.forEach((sample, i) => view.setInt16(i * 2, sample, true));
-        this.port.postMessage(frame, [frame]);
+        this.port.postMessage({ pcm: frame, capturedAt: currentTime }, [frame]);
         this.pending = [];
       }
     }

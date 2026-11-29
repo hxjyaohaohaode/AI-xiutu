@@ -1,0 +1,17 @@
+✔ catalog F31/F32 · mutual requests, social graph privacy, selected moments and live revocation (4320.4327ms)
+✔ catalog F33/F34 · history boundary, drafts, reply search, edit, clear, withdraw, attachments and removed members (3334.9352ms)
+✔ catalog F35/F37/F38 · private circles, reactions, comment policies, selected report evidence and second reviewer (1576.2374ms)
+✔ catalog F36/F39 · last vacancy, bilateral consent, one-file grant, revision conflict, crew exit and withdrawn delivery (1516.6409ms)
+✔ catalog M29-009/011/012/013 · fixed discussion and individually consented, version-bound handoff (1730.3063ms)
+✔ catalog M30-016/023 · versioned portrait cover and immutable public publication after private source access changes (2213.9119ms)
+✔ catalog M13-022/024/048 · 1900-system serials, local-time independence, month boundaries, formatting and holiday ranges (8.4236ms)
+✔ catalog M13-049 · periodic IRR, end-of-period NPV, annuity timing, zero rates and absent roots (1.9734ms)
+✔ catalog M13-050 · sample and population statistics, normal and Student confidence intervals (4.286ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18368.8981

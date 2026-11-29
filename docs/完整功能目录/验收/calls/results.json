@@ -1,0 +1,46 @@
+{
+  "checks": [
+    "Three authenticated browser contexts accepted the invitations and relayed microphone audio with no AI upstream.",
+    "The shared AI accepted explicitly granted audio through the local WebSocket provider fixture. Other participants remained in the call after the AI left.",
+    "The personal entry opened the realtime controls, connected a separate AI session, played the provider audio in the browser and closed the call.",
+    "The room stayed live while the host opened a meeting note in its linked team project. The persistent call bar reopened the room. The host ended all connections. Call history and individual AI controls were reachable."
+  ],
+  "views": [
+    {
+      "width": 1440,
+      "height": 900,
+      "scroll": 1440,
+      "dialogWidth": 420,
+      "recipientToggle": true,
+      "startReachable": true
+    },
+    {
+      "width": 820,
+      "height": 1100,
+      "scroll": 820,
+      "dialogWidth": 400,
+      "recipientToggle": true,
+      "startReachable": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scroll": 390,
+      "dialogWidth": 358,
+      "recipientToggle": true,
+      "startReachable": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "scroll": 844,
+      "dialogWidth": 400,
+      "recipientToggle": true,
+      "startReachable": true
+    }
+  ],
+  "errors": [],
+  "browser": "158.0.8127.18",
+  "provider": "isolated local WebSocket",
+  "externalModelCalls": 0
+}

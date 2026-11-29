@@ -1,0 +1,10 @@
+{
+  "application": "Microsoft PowerPoint",
+  "theme": true,
+  "pages": 2,
+  "notes": true,
+  "nativePictures": 1,
+  "sourceFirstPage": true,
+  "editableText": true,
+  "version": "16.0"
+}

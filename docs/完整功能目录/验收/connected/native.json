@@ -1,0 +1,61 @@
+{
+  "word": {
+    "hyperlinks": 1,
+    "pages": 1,
+    "selectedSpaceAfter": 12,
+    "otherIndent": 36,
+    "selectedAlign": "right",
+    "selectedSize": 16,
+    "selectedIndent": 18,
+    "application": "16.0",
+    "pictures": 1,
+    "otherSize": 11
+  },
+  "originalWord": {
+    "tables": 1,
+    "linkedText": 1,
+    "otherIndent": 36,
+    "selectedSize": 16,
+    "selectedIndent": 18,
+    "lastSectionPageField": true,
+    "sections": 3,
+    "images": 1,
+    "otherSize": 11
+  },
+  "exactWord": {
+    "selectedIndent": 36,
+    "sections": 3,
+    "equations": 1
+  },
+  "weekly": {
+    "nativeTableRows": 4,
+    "mean": 32,
+    "chartImage": 1,
+    "participants": 5
+  },
+  "excel": {
+    "initialRecords": 4,
+    "literalResponse": true,
+    "nativePivotGrandMean": 25.0,
+    "sourceCellD5": 40,
+    "nativePivotCell": 25.0,
+    "application": "16.0"
+  },
+  "powerpoint": {
+    "pages": 2,
+    "editableSummary": 32,
+    "detailDisplay": "23.33",
+    "editableCharts": 1,
+    "groupB": 45.0,
+    "groupA": 23.3333333333333,
+    "application": "16.0"
+  },
+  "refreshedPowerPoint": {
+    "privateNotesRetained": true,
+    "pages": 3,
+    "editableSummary": 40,
+    "groupB": 56.6666666666667,
+    "groupA": 23.3333333333333,
+    "application": "16.0"
+  }
+}

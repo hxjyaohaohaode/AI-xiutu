@@ -15,6 +15,7 @@ import { chromium } from 'playwright';
 import { createDatabase } from '@ai-xiutu/db';
 import { ProviderError } from '@ai-xiutu/providers';
 import { runSiteEntryChecks } from './qa/site-entry.browser.mjs';
+import { officeMenu } from './qa/studio-navigation.mjs';
 
 if (process.env.CI !== 'true' || process.env.NODE_ENV === 'production')
   throw new Error('Run only in isolated non-production CI.');
@@ -248,7 +249,12 @@ async function openAccount(page, name = primaryName) {
   const dialog = page.getByRole('region', { name: '账号与使用', exact: true });
   if (!(await dialog.isVisible())) {
     const topbar = page.getByRole('button', { name: `账户：${name}`, exact: true });
-    if (await topbar.isVisible()) await topbar.click();
+    const office = page.getByRole('main', { name: '文件编辑器', exact: true });
+    if (await office.isVisible()) {
+      await officeMenu(page, '文件操作');
+      await office.getByRole('button', { name: '账号与使用', exact: true }).click();
+      await office.waitFor({ state: 'hidden' });
+    } else if (await topbar.isVisible()) await topbar.click();
     else {
       const sidebar = await openNavigation(page);
       await sidebar.getByRole('button', { name: `账号与使用：${name}`, exact: true }).click();

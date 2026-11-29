@@ -44,42 +44,54 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - name: Verify the runner's installed Chrome
+      - id: install
+        run: npm ci
+      - id: chrome
+        name: Verify the runner's installed Chrome
         run: google-chrome --version
       - name: Prepare the verified local vision models for the production bundle
         if: matrix.round == 1
         run: npm run vision:prepare
-      - name: Measure continuous slider, curve and touch paints
+      - id: web
+        name: Build the production frontend for browser checks
         if: matrix.round == 1
+        run: npm run build -w @ai-xiutu/web
+      # After startup and build, independent suites run even if another suite fails.
+      - name: Measure continuous slider, curve and touch paints
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         env:
           PREVIEW_BUILT_DIST: apps/web/dist
-        run: |
-          npm run build -w @ai-xiutu/web
-          node --import tsx scripts/qa/interactive-preview.browser.mjs
+        run: node --import tsx scripts/qa/interactive-preview.browser.mjs
       - name: Compare original gestures and exported full-resolution pixels on four viewports
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/photo-export-compare.browser.mjs
       - name: Complete workbench regression on this commit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.chrome.outcome == 'success' }}
         env:
           BROWSER_ARTIFACT_DIR: artifacts/browser-v4/round-${{ matrix.round }}
         run: node --import tsx scripts/qa/workspace-v4.browser.mjs
       - name: Edit, collaboratively save and export studio files
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/office-studio.browser.mjs
+      - name: Import, directly edit, save and reopen five immersive file formats
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        env:
+          BROWSER_ARTIFACT_DIR: artifacts/browser-immersive-office
+          IMMERSIVE_OFFICE_FIXTURES: generated
+        run: node --import tsx scripts/qa/immersive-office.browser.mjs
       - name: Share a document read-only, view it anonymously and revoke the link
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/document-sharing.browser.mjs
       - name: Assistant permissions, memory, streaming, conversations and generated workspace
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         env:
           ASSISTANT_QA_BUILT: '1'
         run: node --import tsx scripts/qa/assistant.browser.mjs
       - name: Generate and settle an assistant image from its editor candidate
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/agent-image.browser.mjs
       - name: Import 20–30 MiB photos, verify private originals and bounded AI references
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: |
           photos="$RUNNER_TEMP/xiutu-large-photos"
           node scripts/qa/large-photo-fixtures.mjs "$photos"
@@ -87,24 +99,24 @@ jobs:
           node --import tsx scripts/qa/large-photo.browser.mjs "$photos/camera.jpg" "$photos/drawing.png"
           node scripts/qa/original-photo-export.browser.mjs "$photos/camera.jpg"
       - name: Download editable project files and verify their source data
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/project-files.browser.mjs
       - name: Verify launch workflows on the built application
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         env:
           BROWSER_ARTIFACT_DIR: artifacts/launch-browser
         run: node --import tsx scripts/qa/launch-readiness.browser.mjs
       - name: Team voice microphones, permissions and shared AI speaker
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/team-voice.browser.mjs
       - name: Real portrait inference and full/tiled pixel comparison
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/spatial-quality.browser.mjs
       - name: Diverse real-photo beauty, matte and sports restoration observations
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: node --import tsx scripts/qa/photo-quality.browser.mjs
       - name: Verify distant faces and source-pixel visibility on public portraits
-        if: matrix.round == 1
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         env:
           PORTRAIT_QA_CASES: group-distance,half-mask,smile-headshot
           PORTRAIT_QA_METER_ONLY: 'true'
@@ -173,6 +185,7 @@ jobs:
             artifacts/browser-agent-image
             artifacts/browser-project-files
             artifacts/browser-office-studio
+            artifacts/browser-immersive-office
             artifacts/browser-document-sharing
           retention-days: 14
   baseline:

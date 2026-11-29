@@ -1,5 +1,6 @@
 import type { VoiceClientEvent, VoiceServerEvent, VoiceContext } from '@ai-xiutu/contracts';
 import { prepareVoiceOpenings } from './voice-opening';
+import { createMicrophoneFrameGate, type MicrophoneFrame } from './microphoneFrames';
 import {
   AI_VOICE_BUFFER_SECONDS,
   audiblePlayback,
@@ -11,6 +12,9 @@ export class EditorVoiceClient {
   private socket: WebSocket | null = null;
   private audio: AudioContext | null = null;
   private capture: AudioWorkletNode | null = null;
+  private readonly acceptMicrophoneFrame = createMicrophoneFrameGate();
+  private microphoneMuted = false;
+  private ignoreAudioThrough = 0;
   private stream: MediaStream | null = null;
   private speaker: GainNode | null = null;
   private microphoneTimer: ReturnType<typeof setTimeout> | undefined;
@@ -86,29 +90,34 @@ export class EditorVoiceClient {
     } catch (cause) {
       throw new Error('无法初始化麦克风音频。请刷新页面后重试。', { cause });
     }
-    if (this.disposed || !this.audio) throw new Error('通话已取消');
-    const speaker = this.audio.createGain();
+    const audio = this.audio;
+    if (this.disposed || !audio) throw new Error('通话已取消');
+    const speaker = audio.createGain();
     speaker.gain.value = 1.5;
-    const limiter = this.audio.createDynamicsCompressor();
+    const limiter = audio.createDynamicsCompressor();
     limiter.threshold.value = -3;
     limiter.knee.value = 0;
     limiter.ratio.value = 20;
     limiter.attack.value = 0.003;
     limiter.release.value = 0.08;
     speaker.connect(limiter);
-    limiter.connect(this.audio.destination);
+    limiter.connect(audio.destination);
     this.speaker = speaker;
 
-    this.capture = new AudioWorkletNode(this.audio, 'editor-microphone');
-    const input = this.audio.createMediaStreamSource(this.stream);
-    const silence = this.audio.createGain();
+    this.capture = new AudioWorkletNode(audio, 'editor-microphone');
+    const input = audio.createMediaStreamSource(this.stream);
+    const silence = audio.createGain();
     silence.gain.value = 0;
     input.connect(this.capture);
     this.capture.connect(silence);
-    silence.connect(this.audio.destination);
-    this.capture.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-      if (!this.ready || this.disposed) return;
-      const bytes = new Uint8Array(event.data);
+    silence.connect(audio.destination);
+    this.capture.port.onmessage = ({ data: frame }: MessageEvent<MicrophoneFrame>) => {
+      if (
+        !this.ready || this.disposed || this.microphoneMuted ||
+        frame.capturedAt <= this.ignoreAudioThrough ||
+        !this.acceptMicrophoneFrame(frame, audio.currentTime)
+      ) return;
+      const bytes = new Uint8Array(frame.pcm);
       let binary = '';
       for (const byte of bytes) binary += String.fromCharCode(byte);
       this.send({ type: 'audio', pcm: btoa(binary) });
@@ -130,6 +139,7 @@ export class EditorVoiceClient {
         if (event.type === 'ready') {
           if (this.ready || this.ending) return;
           clearTimeout(this.readyTimer);
+          this.ignoreAudioThrough = this.audio?.currentTime ?? 0;
           this.ready = true;
           this.onEvent(event);
           const opening = event.opening && this.openings?.[event.opening];
@@ -275,6 +285,8 @@ export class EditorVoiceClient {
     this.send({ type: 'context', context, contextTag });
   }
   mute(muted: boolean) {
+    this.microphoneMuted = muted;
+    this.ignoreAudioThrough = this.audio?.currentTime ?? 0;
     this.capture?.port.postMessage({ muted });
     this.stream?.getAudioTracks().forEach((track) => {
       track.enabled = !muted;

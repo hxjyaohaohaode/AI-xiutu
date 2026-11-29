@@ -1,0 +1,225 @@
+{
+  "frames": [
+    {
+      "feature": "图表键盘数据",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "图表键盘数据-1440.png"
+    },
+    {
+      "feature": "图表键盘数据",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "图表键盘数据-820.png"
+    },
+    {
+      "feature": "图表键盘数据",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "图表键盘数据-390.png"
+    },
+    {
+      "feature": "图表键盘数据",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "图表键盘数据-844.png"
+    }
+  ],
+  "errors": [],
+  "charts": {
+    "registered": 24,
+    "variants": 29,
+    "receipts": {
+      "条形图": {
+        "type": "bar",
+        "headers": 3,
+        "rows": 6
+      },
+      "折线图": {
+        "type": "line",
+        "headers": 2,
+        "rows": 3
+      },
+      "河流图": {
+        "type": "stream",
+        "headers": 3,
+        "rows": 6
+      },
+      "桑基图": {
+        "type": "sankey",
+        "headers": 3,
+        "rows": 4
+      },
+      "雷达图": {
+        "type": "radar",
+        "headers": 3,
+        "rows": 6
+      },
+      "三维散点图": {
+        "type": "scatter3d",
+        "headers": 4,
+        "rows": 3
+      },
+      "堆叠面积图": {
+        "type": "area",
+        "headers": 3,
+        "rows": 6
+      },
+      "环形图": {
+        "type": "donut",
+        "headers": 2,
+        "rows": 6
+      },
+      "热力图": {
+        "type": "heatmap",
+        "headers": 3,
+        "rows": 2
+      },
+      "矩形树图": {
+        "type": "treemap",
+        "headers": 2,
+        "rows": 6
+      },
+      "漏斗图": {
+        "type": "funnel",
+        "headers": 2,
+        "rows": 6
+      },
+      "瀑布图": {
+        "type": "waterfall",
+        "headers": 3,
+        "rows": 5
+      },
+      "三维柱状图": {
+        "type": "bar3d",
+        "headers": 3,
+        "rows": 6
+      },
+      "组合图（柱＋线）": {
+        "type": "combo",
+        "headers": 3,
+        "rows": 6
+      },
+      "饼图": {
+        "type": "pie",
+        "headers": 2,
+        "rows": 6
+      },
+      "南丁格尔玫瑰图": {
+        "type": "rose",
+        "headers": 2,
+        "rows": 6
+      },
+      "散点 / 气泡图": {
+        "type": "scatter",
+        "headers": 4,
+        "rows": 3
+      },
+      "仪表盘": {
+        "type": "gauge",
+        "headers": 2,
+        "rows": 2
+      },
+      "箱线图": {
+        "type": "boxplot",
+        "headers": 2,
+        "rows": 8
+      },
+      "直方图": {
+        "type": "histogram",
+        "headers": 2,
+        "rows": 8
+      },
+      "棒棒糖图": {
+        "type": "lollipop",
+        "headers": 2,
+        "rows": 6
+      },
+      "径向柱图": {
+        "type": "radialbar",
+        "headers": 2,
+        "rows": 6
+      },
+      "哑铃图": {
+        "type": "dumbbell",
+        "headers": 3,
+        "rows": 6
+      },
+      "金字塔图": {
+        "type": "pyramid",
+        "headers": 3,
+        "rows": 6
+      },
+      "按组横排": {
+        "type": "bar",
+        "headers": 3,
+        "rows": 6
+      },
+      "累计柱形": {
+        "type": "bar",
+        "headers": 3,
+        "rows": 6
+      },
+      "重叠面积": {
+        "type": "area",
+        "headers": 3,
+        "rows": 6
+      },
+      "累计面积": {
+        "type": "area",
+        "headers": 3,
+        "rows": 6
+      },
+      "另设分箱": {
+        "type": "histogram",
+        "headers": 2,
+        "rows": 8
+      }
+    },
+    "keyboardTables": true,
+    "scatterSpacing": [
+      0.25,
+      0.14285714285714285
+    ],
+    "bubbleAreaRatio": 9,
+    "bins": [
+      [
+        7,
+        0,
+        0,
+        1
+      ],
+      [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "quartiles": [
+      1.75,
+      3.5,
+      5.25
+    ],
+    "whiskers": [
+      0,
+      6
+    ],
+    "outlier": 70,
+    "subtotal": 125,
+    "total": 145,
+    "missingSeparatedFromZero": true,
+    "negativePartsRejected": true,
+    "sankeyLink": 30,
+    "areaGroupedAndStacked": true,
+    "horizontalLabels": true
+  }
+}

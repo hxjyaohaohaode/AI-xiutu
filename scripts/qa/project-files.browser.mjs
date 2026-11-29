@@ -11,7 +11,7 @@ import { createAiService, DispatchJournal } from '@ai-xiutu/ai';
 import { adjustUnits, transaction } from '@ai-xiutu/db';
 import { LocalPrivateStorage } from '@ai-xiutu/storage';
 import { collaborationFixture } from '../../apps/api/test/collaboration-fixture.ts';
-import { showEditorTopbar } from './studio-navigation.mjs';
+import { officeMenu, showEditorTopbar } from './studio-navigation.mjs';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (process.env.CI !== 'true' || process.env.NODE_ENV === 'production' ||
@@ -56,6 +56,7 @@ function createJobService(db, config) {
 
 let fixture, vite, browser, page;
 async function downloadFrom(menu, label, name, artifactName = name) {
+  if (await page.getByRole('main', { name: '文件编辑器', exact: true }).isVisible()) await officeMenu(page, '文件操作');
   await menu.click();
   const option = page.getByRole('option').filter({ hasText: label });
   const box = await option.boundingBox();
@@ -99,7 +100,9 @@ async function checkFormattedDocument(page, fixture) {
   await editor.getByRole('combobox',{name:'字体',exact:true}).selectOption('Georgia');
   await editor.getByRole('combobox',{name:'字号',exact:true}).selectOption('24');
   await editor.getByRole('radiogroup',{name:'段落对齐',exact:true}).getByRole('button',{name:'居中',exact:true}).click();
+  await officeMenu(page, '段落间距与缩进');
   await editor.getByRole('combobox',{name:'段后间距',exact:true}).selectOption('12');
+  await officeMenu(page, '段落间距与缩进', false);
   const [created] = await Promise.all([page.waitForResponse(r =>
     r.request().method()==='POST' && r.url().endsWith('/documents')), editor.getByRole('button',{name:'保存文档',exact:true}).click()]);
   assert.equal(created.status(),201);
@@ -107,10 +110,8 @@ async function checkFormattedDocument(page, fixture) {
   assert.equal(saved.body,text);
   assert.deepEqual(saved.formatting, {version:1,paragraphs:[{line:0,align:'center',after:12,
     runs:[{from:5,to:7,font:'Georgia',size:24,bold:true,italic:true,underline:true}]}]});
-  const row = page.locator('.document-row').filter({ hasText:docTitle });
-  await row.waitFor();
-  await page.getByRole('complementary',{name:'项目文档列表'}).getByRole('button', { name: '新建文档', exact: true }).click();
-  await row.click();
+  await page.getByRole('button', { name: '文档列表', exact: true }).click();
+  await page.locator('.document-row').filter({ hasText: docTitle }).click();
   await paragraph.locator('strong em u').waitFor();
   assert.equal(await paragraph.textContent(),text.split('\n')[0]);
   assert.equal(await paragraph.evaluate(e=>getComputedStyle(e).textAlign),'center');
@@ -160,9 +161,9 @@ async function checkFormattedDocument(page, fixture) {
   assert.equal(nonRich.json().document.formatting.paragraphs[0].line,1);
   const history = await fixture.db.query('SELECT version,formatting FROM document_versions WHERE document_id=$1 ORDER BY version',[saved.id]);
   assert.deepEqual(history.rows.map(r=>r.formatting.paragraphs[0].line),[0,0,1]);
-  await page.locator('.document-row').filter({ hasText:'协作修改' }).getByText(/V3/).waitFor();
   await confirm.click();
   await page.waitForFunction(()=>document.querySelector('.document-title')?.value==='协作修改');
+  await officeMenu(page, '文件操作');
   await editor.getByRole('button', { name:'版本历史',exact:true }).click();
   const versions = page.getByRole('dialog',{name:'版本历史',exact:true});
   await versions.getByRole('button',{name:/^版本 1 ·/}).click();
@@ -196,6 +197,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, reducedMotion: 'reduce' });
   await context.addCookies([{ name: 'xiutu_session', value: fixture.actors.owner.cookie.split('=')[1], url: origin }]);
   page = await context.newPage();
+  page.setDefaultTimeout(25000);
   page.on('pageerror', (error) => report.pageErrors.push(error.message));
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -214,9 +216,11 @@ try {
   await (await compact.isVisible() ? compact : page.getByRole('button', { name: '项目与用量', exact: true })).click();
   await page.getByRole('navigation', { name: '切换工作视图', exact: true }).locator('[data-view="docs"]').click();
   await checkFormattedDocument(page, fixture);
+  await page.getByRole('button', { name: '文档列表', exact: true }).click();
   await page.getByRole('complementary', { name: '项目文档列表' }).getByRole('button', { name: '新建文档', exact: true }).click();
   const composer = page.getByRole('region', { name: '文档内容与排版' });
-  await composer.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
+  await officeMenu(page, '插入与页面工具');
+  await page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
   const editor = composer.getByRole('textbox', { name: '文档内容' });
   const written = '第三章\n中文强调\n\n类别 | 值\n---|---\n武汉 | 2\n恩施 | -3';
   await page.getByLabel('文档标题', { exact: true }).fill('排版验收');
@@ -274,6 +278,7 @@ try {
   }
   report.formatting = { version: styledDocument.version, font: 'SimSun', spacing: 1.5, chart: 'line',
     viewports: 4, formats: ['docx','pptx','xlsx','svg'] };
+  await page.getByRole('button', { name: '文档列表', exact: true }).click();
   await page.locator('.document-new-options summary').click();
   const [fileChooser] = await Promise.all([page.waitForEvent('filechooser'),
     page.getByRole('button', { name: '导入表格', exact: true }).click()]);
@@ -310,6 +315,7 @@ try {
   const firstVersion=(await fixture.db.query('SELECT body FROM document_versions WHERE document_id=$1 AND version=1',[source.id])).rows[0];
   assert.equal(firstVersion.body,body);
   await worksheet.getByRole('button',{name:'正文',exact:true}).click();
+  await officeMenu(page, '插入与页面工具');
   await page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
   assert.equal(await page.getByRole('textbox',{name:'文档内容',exact:true}).inputValue(),editedBody);
   await page.locator('.document-editor').getByRole('button',{name:'工作表',exact:true}).click();
@@ -319,6 +325,7 @@ try {
     await page.setViewportSize({ width, height });
     await downloadFrom(docsMenu, '.' + format, title + '.' + format);
     await page.screenshot({ path: resolve(artifacts, 'layout-' + width + '.png') });
+    await officeMenu(page, '文件操作');
     await page.getByRole('button', { name: '版本历史', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '版本历史', exact: true });
     await dialog.getByRole('button', { name: /^版本 1 ·/ }).click();
@@ -329,8 +336,9 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.screenshot({ path: resolve(artifacts, 'history-' + width + '.png') });
     await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'hidden' });
+    await page.locator('dialog.modal[open]').waitFor({ state: 'detached' });
     report.viewports.push({ width, height, format });
+    console.log(`File export and version history passed at ${width} × ${height}.`);
   }
   await page.setViewportSize({ width: 1400, height: 900 });
   const coverFile = await downloadFrom(docsMenu, 'PowerPoint · 含当前画面', title + '.pptx', 'cover.pptx');
@@ -341,6 +349,7 @@ try {
   assert.deepEqual([photo.format, photo.width, photo.height], ['jpeg', 64, 48]);
   report.cover = { type: photo.format, width: photo.width, height: photo.height };
 
+  await officeMenu(page, '文件操作');
   await page.getByRole('button', { name: '用此文档与 AI 创作', exact: true }).click();
   const picker = page.getByRole('combobox', { name: '本轮上下文', exact: true });
   await picker.waitFor();

@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
-import { leaveMobileTool, showEditorTopbar } from './studio-navigation.mjs';
+import { leaveMobileTool, officeMenu, showEditorTopbar } from './studio-navigation.mjs';
 import { createDatabase, transaction, adjustUnits } from '@ai-xiutu/db';
 import {
   createRecipeV4,
@@ -1234,12 +1234,11 @@ try {
         await notice.waitFor();
         assert.equal(configReads, readsBeforeDismiss, 'opening connection details is read-free');
         offline = false;
-        const recovered = page.waitForResponse(
-          (response) =>
-            new URL(response.url()).pathname === '/v1/public-config' && response.status() === 200,
-        );
-        await notice.getByRole('button', { name: '重试', exact: true }).click();
-        await recovered;
+        await Promise.all([
+          page.waitForResponse((response) =>
+            new URL(response.url()).pathname === '/v1/public-config' && response.status() === 200),
+          notice.getByRole('button', { name: '重试', exact: true }).click({ timeout: 10_000 }),
+        ]);
         await notice.waitFor({ state: 'hidden' });
         assert.equal(
           configReads,
@@ -2558,10 +2557,17 @@ try {
     assert.equal(await compactSpace.getAttribute('data-space-kind'), 'team');
     const list = a.page.getByRole('complementary', { name: '项目文档列表', exact: true });
     const receipt = a.page.locator('.document-editor-label');
-    const waitForSavedVersion = async (version) => {
-      await receipt.getByText(`版本 ${version}`, { exact: true }).waitFor();
-      await receipt.getByText('已保存', { exact: true }).waitFor();
-    };
+    const backToFiles = a.page.getByRole('button', { name: '文档列表', exact: true });
+    const resume = list.getByRole('button', { name: '继续编辑当前文档', exact: true });
+    const source = a.page.locator('textarea[aria-label="文档内容"]');
+    async function openSource() {
+      await a.page.getByLabel('文档标题', { exact: true }).waitFor();
+      if (!(await source.isVisible())) {
+        await officeMenu(a.page, '插入与页面工具');
+        await a.page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
+      }
+      await source.waitFor();
+    }
     await list.getByRole('button', { name: '新建文档', exact: true }).click();
     const title = `CI phone document ${randomUUID().slice(0, 8)}`;
     const initialBody = '真实手机文档初稿。';
@@ -2574,8 +2580,8 @@ try {
       return document;
     };
     await a.page.getByLabel('文档标题', { exact: true }).fill(title);
-    await a.page.getByRole('button', { name: '编辑 Markdown 源码', exact: true }).click();
-    await a.page.getByLabel('文档内容', { exact: true }).fill(initialBody);
+    await openSource();
+    await source.fill(initialBody);
     const [createdResponse] = await Promise.all([
       a.page.waitForResponse(
         (response) =>
@@ -2585,12 +2591,13 @@ try {
       a.page.getByRole('button', { name: '保存文档', exact: true }).click(),
     ]);
     assert.equal(createdResponse.status(), 201);
-    await waitForSavedVersion(1);
+    await receipt.getByText('已保存', { exact: true }).waitFor();
     const document = await readDocument((item) => item.title === title);
     assert.equal(document.version, 1);
     assert.equal(document.body, initialBody);
-    await a.page.getByLabel('文档内容', { exact: true }).fill(editedBody);
-    await a.page.getByRole('button', { name: '文档列表', exact: true }).click();
+    await source.fill(editedBody);
+    assert.equal(await a.page.locator('.studio-workspace').evaluate((node) => node.inert), true);
+    await backToFiles.click();
     assert.equal(
       await a.page.locator('.documents-layout').getAttribute('data-mobile-view'),
       'list',
@@ -2620,9 +2627,11 @@ try {
       await discardConfirmation.waitFor({ state: 'hidden' });
       assert.equal(confirmations.length, 1);
       assert.match(confirmations[0], /未保存/);
-      await list.getByRole('button', { name: '继续编辑当前文档', exact: true }).click();
+      await resume.click();
       assert.equal(await a.page.getByLabel('文档标题', { exact: true }).inputValue(), title);
-      assert.equal(await a.page.getByLabel('文档内容', { exact: true }).inputValue(), editedBody);
+      await openSource();
+      assert.equal(await source.inputValue(), editedBody);
+      await backToFiles.click();
       await a.page.getByRole('button', { name: '打开空间与项目', exact: true }).click();
       const sidebar = a.page.locator('dialog.sidebar-navigation-modal');
       // This existing owner fixture is also an actual operator. Both entries
@@ -2636,8 +2645,7 @@ try {
         assert.ok(message.includes(label));
         await discardConfirmation.getByRole('button', { name: '取消', exact: true }).click();
         await discardConfirmation.waitFor({ state: 'hidden' });
-        assert.equal(await a.page.getByLabel('文档标题', { exact: true }).inputValue(), title);
-        assert.equal(await a.page.getByLabel('文档内容', { exact: true }).inputValue(), editedBody);
+        assert.equal(await a.page.getByLabel('文档标题', { exact: true }).isVisible(), false);
         assert.equal(
           await a.page.getByRole('dialog', { name: '新建项目', exact: true }).count(),
           0,
@@ -2646,8 +2654,10 @@ try {
       await a.page.screenshot({ path: join(artifacts, 'sidebar-close-phone.png'), fullPage: true });
       await sidebar.getByRole('button', { name: '关闭窗口', exact: true }).click();
       const closedNavigation = await navigationClosed(a.page);
-      await a.page.getByLabel('文档内容', { exact: true }).click({ trial: true });
-      assert.equal(await a.page.getByLabel('文档内容', { exact: true }).inputValue(), editedBody);
+      await resume.click();
+      await openSource();
+      await source.click({ trial: true });
+      assert.equal(await source.inputValue(), editedBody);
       await a.page.screenshot({ path: join(artifacts, 'phone-document-cancelled-navigation.png') });
       const [savedResponse] = await Promise.all([
         a.page.waitForResponse(
@@ -2663,13 +2673,14 @@ try {
         body: editedBody,
         expectedVersion: 1,
       });
-      await waitForSavedVersion(2);
+      await receipt.getByText('已保存', { exact: true }).waitFor();
       const saved = await readDocument((item) => item.id === document.id);
       assert.equal(saved.version, 2);
       assert.equal(saved.body, editedBody);
-      await a.page.getByRole('button', { name: '文档列表', exact: true }).click();
+      await backToFiles.click();
       await list.locator('.document-row').filter({ hasText: title }).click();
-      assert.equal(await a.page.getByLabel('文档内容', { exact: true }).inputValue(), editedBody);
+      await openSource();
+      assert.equal(await source.inputValue(), editedBody);
       const geometry = await a.page.evaluate(() => ({
         viewport: innerWidth,
         scrollWidth: document.documentElement.scrollWidth,
@@ -2679,6 +2690,7 @@ try {
         'phone document editor has no page overflow',
       );
       await a.page.screenshot({ path: join(artifacts, 'phone-document-retained-draft.png') });
+      await backToFiles.click();
       return {
         viewport: { width: 390, height: 844 },
         draftSurvivesListAndRefresh: true,

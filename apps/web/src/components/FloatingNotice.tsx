@@ -8,11 +8,12 @@ export function FloatingNotice({ message, onRetry, onDismiss, className, dismiss
 }) {
   const [dismissed, setDismissed] = useState<string | null>(null);
   const progress = useRef<HTMLDivElement>(null);
+  const autoDismiss = !onRetry;
   const dismissCallback = useRef(onDismiss);
   dismissCallback.current = onDismiss;
   useEffect(() => {
     if (!message) { setDismissed(null); return; }
-    if (dismissed === message) return;
+    if (!autoDismiss || dismissed === message) return;
     const animation = progress.current?.animate(
       [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],
       { duration: 3000, fill: 'forwards' },
@@ -22,7 +23,7 @@ export function FloatingNotice({ message, onRetry, onDismiss, className, dismiss
       dismissCallback.current?.();
     }, 3000);
     return () => { window.clearTimeout(timer); animation?.cancel(); };
-  }, [message, dismissed]);
+  }, [message, dismissed, autoDismiss]);
 
   if (!message || dismissed === message) return null;
   return (
@@ -42,7 +43,7 @@ export function FloatingNotice({ message, onRetry, onDismiss, className, dismiss
       }}>
         <X size={17} />
       </button>
-      <div className="toast-countdown" ref={progress} aria-hidden />
+      {autoDismiss && <div className="toast-countdown" ref={progress} aria-hidden />}
     </div>
   );
 }

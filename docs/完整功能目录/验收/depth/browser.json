@@ -1,0 +1,278 @@
+{
+  "frames": [
+    {
+      "feature": "统一新建",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "统一新建-1440.png"
+    },
+    {
+      "feature": "统一新建",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "统一新建-820.png"
+    },
+    {
+      "feature": "统一新建",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "统一新建-390.png"
+    },
+    {
+      "feature": "统一新建",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "统一新建-844.png"
+    },
+    {
+      "feature": "动画窗格",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "动画窗格-1440.png"
+    },
+    {
+      "feature": "动画窗格",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "动画窗格-820.png"
+    },
+    {
+      "feature": "动画窗格",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "动画窗格-390.png"
+    },
+    {
+      "feature": "动画窗格",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "动画窗格-844.png"
+    },
+    {
+      "feature": "讲者放映",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "讲者放映-1440.png"
+    },
+    {
+      "feature": "讲者放映",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "讲者放映-820.png"
+    },
+    {
+      "feature": "讲者放映",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "讲者放映-390.png"
+    },
+    {
+      "feature": "讲者放映",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "讲者放映-844.png"
+    },
+    {
+      "feature": "条件表单设计",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "条件表单设计-1440.png"
+    },
+    {
+      "feature": "条件表单设计",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "条件表单设计-820.png"
+    },
+    {
+      "feature": "条件表单设计",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "条件表单设计-390.png"
+    },
+    {
+      "feature": "条件表单设计",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "条件表单设计-844.png"
+    },
+    {
+      "feature": "工期依赖",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "工期依赖-1440.png"
+    },
+    {
+      "feature": "工期依赖",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "工期依赖-820.png"
+    },
+    {
+      "feature": "工期依赖",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "工期依赖-390.png"
+    },
+    {
+      "feature": "工期依赖",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "工期依赖-844.png"
+    },
+    {
+      "feature": "排版照片色阶",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "排版照片色阶-1440.png"
+    },
+    {
+      "feature": "排版照片色阶",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "排版照片色阶-820.png"
+    },
+    {
+      "feature": "排版照片色阶",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "排版照片色阶-390.png"
+    },
+    {
+      "feature": "排版照片色阶",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "排版照片色阶-844.png"
+    },
+    {
+      "feature": "讲义提纲",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "讲义提纲-1440.png"
+    },
+    {
+      "feature": "讲义提纲",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "讲义提纲-820.png"
+    },
+    {
+      "feature": "讲义提纲",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "讲义提纲-390.png"
+    },
+    {
+      "feature": "讲义提纲",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "讲义提纲-844.png"
+    }
+  ],
+  "errors": [],
+  "creation": {
+    "primary": 6,
+    "expanded": 14,
+    "keyboard": true,
+    "documentFocus": true,
+    "sheetFocus": true
+  },
+  "presentation": {
+    "sourceEffects": 3,
+    "exportedEffects": 4,
+    "editableTiming": true,
+    "animationBrush": true,
+    "reorder": true,
+    "lockedGeometry": true,
+    "editableText": true,
+    "crossPage": true,
+    "playbackObserved": true,
+    "privateNotes": true,
+    "pointer": true,
+    "rehearsal": true,
+    "dragRetainsNotesAndCues": true,
+    "secondTransition": "push",
+    "secondAdvanceMs": 7500
+  },
+  "form": {
+    "mappedOrder": [
+      1,
+      0,
+      2
+    ],
+    "conditional": true,
+    "bounds": true,
+    "viewerSubmitted": true,
+    "formulaLiteral": true,
+    "readAfterReload": true,
+    "designRestricted": true
+  },
+  "gantt": {
+    "inclusiveDays": true,
+    "dependencyNavigation": true,
+    "overlap": true,
+    "missing": true,
+    "cycle": true,
+    "sourceCell": "B6"
+  },
+  "personalView": {
+    "viewerSaved": true,
+    "restoredAfterReload": true,
+    "publicUntouched": true,
+    "ownerIsolated": true
+  },
+  "photo": {
+    "sample": [
+      136,
+      121,
+      113
+    ],
+    "rendered": [
+      123,
+      123,
+      123
+    ],
+    "temperature": -82,
+    "tint": -26,
+    "shadowPixels": 7200,
+    "highlightPixels": 8100
+  },
+  "handout": {
+    "wordSections": 2,
+    "nativePicture": true,
+    "sourceVersion": 1,
+    "onlySelectedTitleChanged": true,
+    "notesFromSource": true,
+    "editedNotes": true,
+    "show": true,
+    "staleRejected": true
+  }
+}

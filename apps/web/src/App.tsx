@@ -369,6 +369,21 @@ export function App({
   const workspaceLayout = useWorkspaceLayout();
   const canvasTools = useCanvasTools();
   const workspaceSurface = useRef<HTMLDivElement>(null);
+  const alignWorkspaceNotices = useCallback((notices: HTMLDivElement | null) => {
+    if (!notices) return;
+    const body = notices.parentElement;
+    const header = body?.parentElement?.querySelector<HTMLElement>(':scope > .floating-topbar');
+    if (!body || !header) return;
+    const measure = () => {
+      const overlap = Math.max(0, header.getBoundingClientRect().bottom - body.getBoundingClientRect().top);
+      notices.style.setProperty('--workspace-header-overlap', overlap + 'px');
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(body, { box: 'border-box' });
+    observer.observe(header, { box: 'border-box' });
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const capturingWorkspace = useRef(false);
   const restoreInspectorAfterAI = useRef(false);
   const [visualDraft, setVisualDraft] = useState<{
@@ -3618,17 +3633,6 @@ export function App({
                 </div>
               )}
               </OfficeStatusSurface>
-              <div className="workspace-status-stack">
-                <div
-                  className="workspace-canvas-status"
-                  ref={setCanvasStatusContainer}
-                  hidden={view !== 'editor' || mobileAssistantOpen || collageOpen}
-                  inert={view !== 'editor' || mobileAssistantOpen || collageOpen}
-                />
-                {!cloudNoticeDismissed && <FloatingNotice message={cloudError} className="cloud-status"
-                  dismissLabel={interactionText('dismissCloud')}
-                  onRetry={retryCloudRead} onDismiss={() => setCloudNoticeDismissed(true)} />}
-              </div>
               <div
                 className="workspace-notice-anchor"
                 ref={setNoticeContainer}
@@ -3637,6 +3641,17 @@ export function App({
                 } : undefined}
               />
               <div className="workspace-body">
+                <div className="workspace-status-stack" ref={alignWorkspaceNotices}>
+                  <div
+                    className="workspace-canvas-status"
+                    ref={setCanvasStatusContainer}
+                    hidden={view !== 'editor' || mobileAssistantOpen || collageOpen}
+                    inert={view !== 'editor' || mobileAssistantOpen || collageOpen}
+                  />
+                  {!cloudNoticeDismissed && <FloatingNotice message={cloudError} className="cloud-status"
+                    dismissLabel={interactionText('dismissCloud')}
+                    onRetry={retryCloudRead} onDismiss={() => setCloudNoticeDismissed(true)} />}
+                </div>
                 <MotionSwitch
                   switchKey={view}
                   className="workspace-view-transition"
@@ -3759,6 +3774,8 @@ export function App({
                         (project ? (
                           <DocumentsView
                             onStatusHost={setOfficeStatusHost}
+                            visible={workspaceVisible}
+                            onOpenAccount={session.user ? () => openAccount() : undefined}
                             onLoadBack={() => {
                               void changeView('editor');
                             }}

@@ -1,0 +1,474 @@
+{
+  "tools": {
+    "leftEyeSize": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 2578,
+        "negativePixels": 2608,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 3311,
+        "negativePixels": 3344,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 3290,
+        "negativePixels": 3309,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 5426,
+        "negativePixels": 5479,
+        "directionsVerified": true
+      }
+    ],
+    "rightEyeSize": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 2711,
+        "negativePixels": 2748,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 3457,
+        "negativePixels": 3509,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 1608,
+        "negativePixels": 1624,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 4877,
+        "negativePixels": 4915,
+        "directionsVerified": true
+      },
+      {
+        "scene": "profile-pedro",
+        "positivePixels": 835,
+        "negativePixels": 848,
+        "directionsVerified": true
+      }
+    ],
+    "eyeLevel": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 5636,
+        "negativePixels": 5640,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 7228,
+        "negativePixels": 7225,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 5171,
+        "negativePixels": 5178,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 11049,
+        "negativePixels": 11026,
+        "directionsVerified": true
+      },
+      {
+        "scene": "profile-pedro",
+        "positivePixels": 932,
+        "negativePixels": 932,
+        "directionsVerified": true
+      }
+    ],
+    "innerCanthus": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 667,
+        "negativePixels": 669,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 1009,
+        "negativePixels": 1004,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 656,
+        "negativePixels": 649,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 1608,
+        "negativePixels": 1606,
+        "directionsVerified": true
+      },
+      {
+        "scene": "profile-pedro",
+        "positivePixels": 98,
+        "negativePixels": 96,
+        "directionsVerified": true
+      }
+    ],
+    "outerCanthus": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 1056,
+        "negativePixels": 1043,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 1517,
+        "negativePixels": 1534,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 953,
+        "negativePixels": 946,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 2409,
+        "negativePixels": 2395,
+        "directionsVerified": true
+      },
+      {
+        "scene": "profile-pedro",
+        "positivePixels": 183,
+        "negativePixels": 186,
+        "directionsVerified": true
+      }
+    ],
+    "faceLength": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 9894,
+        "negativePixels": 9868,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 17933,
+        "negativePixels": 17960,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 9167,
+        "negativePixels": 9157,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 21390,
+        "negativePixels": 21407,
+        "directionsVerified": true
+      }
+    ],
+    "chinWidth": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 4004,
+        "negativePixels": 4018,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 6954,
+        "negativePixels": 6962,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 5126,
+        "negativePixels": 5128,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 8892,
+        "negativePixels": 8882,
+        "directionsVerified": true
+      }
+    ],
+    "foreheadWidth": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 7128,
+        "negativePixels": 7179,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 12510,
+        "negativePixels": 12498,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 14469,
+        "negativePixels": 14484,
+        "directionsVerified": true
+      }
+    ],
+    "cheekVolume": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 4062,
+        "negativePixels": 4087,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 8400,
+        "negativePixels": 8393,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 4553,
+        "negativePixels": 4565,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 9506,
+        "negativePixels": 9471,
+        "directionsVerified": true
+      }
+    ],
+    "lipPosition": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 16171,
+        "negativePixels": 16179,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 25999,
+        "negativePixels": 25974,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 13884,
+        "negativePixels": 13874,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 50097,
+        "negativePixels": 50124,
+        "directionsVerified": true
+      },
+      {
+        "scene": "profile-pedro",
+        "positivePixels": 5617,
+        "negativePixels": 5616,
+        "directionsVerified": true
+      }
+    ],
+    "browSpacing": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 8581,
+        "negativePixels": 8561,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 14892,
+        "negativePixels": 14909,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 10403,
+        "negativePixels": 10388,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 20132,
+        "negativePixels": 20117,
+        "directionsVerified": true
+      }
+    ],
+    "browArch": [
+      {
+        "scene": "smile-headshot",
+        "positivePixels": 3095,
+        "negativePixels": 3096,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-freckles",
+        "positivePixels": 5362,
+        "negativePixels": 5349,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-fringe",
+        "positivePixels": 3731,
+        "negativePixels": 3740,
+        "directionsVerified": true
+      },
+      {
+        "scene": "smile-studio",
+        "positivePixels": 6893,
+        "negativePixels": 6881,
+        "directionsVerified": true
+      },
+      {
+        "scene": "profile-pedro",
+        "positivePixels": 1651,
+        "negativePixels": 1659,
+        "directionsVerified": true
+      }
+    ]
+  },
+  "scenes": {
+    "smile-headshot": {
+      "faces": 1,
+      "tools": [
+        "leftEyeSize",
+        "rightEyeSize",
+        "eyeLevel",
+        "innerCanthus",
+        "outerCanthus",
+        "faceLength",
+        "chinWidth",
+        "foreheadWidth",
+        "cheekVolume",
+        "lipPosition",
+        "browSpacing",
+        "browArch"
+      ]
+    },
+    "smile-freckles": {
+      "faces": 1,
+      "tools": [
+        "leftEyeSize",
+        "rightEyeSize",
+        "eyeLevel",
+        "innerCanthus",
+        "outerCanthus",
+        "faceLength",
+        "chinWidth",
+        "foreheadWidth",
+        "cheekVolume",
+        "lipPosition",
+        "browSpacing",
+        "browArch"
+      ]
+    },
+    "smile-fringe": {
+      "faces": 1,
+      "tools": [
+        "leftEyeSize",
+        "rightEyeSize",
+        "eyeLevel",
+        "innerCanthus",
+        "outerCanthus",
+        "faceLength",
+        "chinWidth",
+        "cheekVolume",
+        "lipPosition",
+        "browSpacing",
+        "browArch"
+      ]
+    },
+    "group-distance": {
+      "faces": 9,
+      "tools": []
+    },
+    "profile-curls": {
+      "faces": 0
+    },
+    "low-phone-light": {
+      "faces": 0
+    },
+    "smile-studio": {
+      "faces": 1,
+      "tools": [
+        "leftEyeSize",
+        "rightEyeSize",
+        "eyeLevel",
+        "innerCanthus",
+        "outerCanthus",
+        "faceLength",
+        "chinWidth",
+        "foreheadWidth",
+        "cheekVolume",
+        "lipPosition",
+        "browSpacing",
+        "browArch"
+      ]
+    },
+    "profile-pedro": {
+      "faces": 1,
+      "tools": [
+        "rightEyeSize",
+        "eyeLevel",
+        "innerCanthus",
+        "outerCanthus",
+        "lipPosition",
+        "browArch"
+      ]
+    }
+  },
+  "sideChecks": [
+    {
+      "id": "leftEyeSize",
+      "ownPixels": 1047,
+      "peerPixels": 0,
+      "strengths": [
+        0,
+        25,
+        65
+      ],
+      "tileSize": 83
+    },
+    {
+      "id": "rightEyeSize",
+      "ownPixels": 858,
+      "peerPixels": 0,
+      "strengths": [
+        0,
+        25,
+        65
+      ],
+      "tileSize": 83
+    }
+  ],
+  "visibilityGates": {
+    "hiddenLeftEye": true,
+    "olderAnalysis": true
+  },
+  "stackedValues": {
+    "controls": 58,
+    "restored": true,
+    "overBudgetAtomic": true
+  },
+  "bothEyes": {
+    "leftEye": 1047,
+    "rightEye": 858
+  },
+  "catalog": 78
+}

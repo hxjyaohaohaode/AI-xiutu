@@ -602,6 +602,8 @@ async function parameter(page, id, value, owner = '.free-panel[aria-hidden="fals
 }
 const viewIds = ['editor', 'works', 'collaborate', 'docs', 'usage'];
 async function changeView(page, id) {
+  const fileBack = page.locator('.office-file-bar .document-back:visible');
+  if (await fileBack.isVisible()) await fileBack.click();
   const assistantReturn = page.locator('[data-ai-return]:visible');
   if (await assistantReturn.count()) {
     await assistantReturn.click();

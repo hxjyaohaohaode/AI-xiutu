@@ -1,0 +1,62 @@
+{
+  "frames": [
+    {
+      "feature": "组照匹配与取色",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "file": "组照匹配与取色-1440.png"
+    },
+    {
+      "feature": "组照匹配与取色",
+      "width": 820,
+      "height": 1100,
+      "overflow": 0,
+      "file": "组照匹配与取色-820.png"
+    },
+    {
+      "feature": "组照匹配与取色",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "file": "组照匹配与取色-390.png"
+    },
+    {
+      "feature": "组照匹配与取色",
+      "width": 844,
+      "height": 390,
+      "overflow": 0,
+      "file": "组照匹配与取色-844.png"
+    }
+  ],
+  "errors": [],
+  "photos": {
+    "source": "Helen Headshot / Mollieoneal, CC BY-SA 4.0",
+    "placements": 3,
+    "pages": 2,
+    "corrected": 1,
+    "omitted": 1,
+    "referenceUnchanged": true,
+    "underlyingAssetsUnchanged": 3,
+    "greySample": [
+      163,
+      115,
+      86
+    ],
+    "grade": {
+      "version": 1,
+      "exposure": 0.26,
+      "temperature": 25,
+      "tint": 4,
+      "protect": [
+        163,
+        115,
+        86
+      ]
+    },
+    "meanAbsoluteBefore": 19.0816299745978,
+    "meanAbsoluteAfter": 6.048344623200677,
+    "successfulUndoRedo": true,
+    "exportPixelCount": 102400
+  }
+}
