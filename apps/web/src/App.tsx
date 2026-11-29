@@ -24,6 +24,7 @@ import {
   PencilSimple,
   CornersOut,
   ChartBar,
+  ChatCircleDots,
   MagnifyingGlass,
   Images,
   Microphone,
@@ -135,6 +136,9 @@ import {
 import { useCollaboration } from './collaboration/useCollaboration';
 import { CollaborationStatus } from './collaboration/CollaborationStatus';
 import { CallCenter, useCallInbox } from './collaboration/CallCenter';
+import {lazy} from 'react';
+import {socialEntry,type SocialEntry} from './community/entry';
+const CommunityHub=lazy(()=>import('./community/CommunityHub').then(m=>({default:m.CommunityHub})));
 import { TeamVoiceBanner } from './collaboration/TeamVoiceBanner';
 import { useTeamVoice } from './collaboration/useTeamVoice';
 import {
@@ -270,6 +274,7 @@ const views = workspaceViews.map((item) => ({
 type Dialog =
   | 'newWork'
   | 'calls'
+  | 'community'
   | 'timeline'
   | 'auth'
   | 'account'
@@ -491,6 +496,13 @@ export function App({
   const [comparing, setComparing] = useState(false);
   const [ops, setOps] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [socialTarget,setSocialTarget]=useState<SocialEntry|null>(null);
+  const [callPreset,setCallPreset]=useState<{actor:string;spaceId:string;members:string[];originRoom:string}>();
+  useEffect(()=>{
+    if(!active || siteRoute!=='studio')return;
+    const read=()=>{const entry=socialEntry(location.hash);if(entry){setSocialTarget(entry);setDialog('community');}};
+    read();window.addEventListener('hashchange',read);return()=>window.removeEventListener('hashchange',read);
+  },[active,siteRoute]);
   const [collageMode, setCollageMode] = useState<'open' | 'hidden' | null>(null);
   const [collageImport, setCollageImport] = useState<CollageImport | null>(null);
   const [collageHandoff, setCollageHandoff] = useState<{
@@ -3159,6 +3171,8 @@ export function App({
     setRefreshToken((value) => value + 1);
   };
   const commands: StudioCommand[] = [
+    {id:'community',label:t('消息与协作'),description:t('会话列表'),keywords:'chat community',section:t('协作'),icon:<ChatCircleDots size={18}/>,run:()=>{setSocialTarget(null);setDialog('community');}},
+    ...(artwork&&revision?[{id:'publish-artwork',label:t('发布到作品社区'),description:artwork.title,keywords:'publish community',section:t('作品'),icon:<ChatCircleDots size={18}/>,run:()=>{setSocialTarget({publish:{kind:'artwork',id:artwork.id,projectId:artwork.projectId,version:revision.version,title:artwork.title}});setDialog('community');}}]:[]),
     ...toolGroups.map((tool) => ({
       id: 'tool-' + tool.id,
       label: t(tool.label),
@@ -3484,7 +3498,8 @@ export function App({
                   >
                     <MagnifyingGlass size={19} />
                   </IconButton>
-                  <IconButton label={t('通话')} aria-haspopup="dialog" onClick={() => setDialog('calls')}><StudioGlyph name="voice" size={19}/></IconButton>
+                  <IconButton label={t('消息与协作')} aria-haspopup="dialog" onClick={()=>{setSocialTarget(null);setDialog('community');}}><ChatCircleDots size={19}/></IconButton>
+                  <IconButton label={t('通话')} aria-haspopup="dialog" onClick={() => {setCallPreset(undefined);setDialog('calls');}}><StudioGlyph name="voice" size={19}/></IconButton>
                   <IconButton label={t('新建作品')} onClick={() => setDialog('newWork')}><StudioGlyph name="docs" size={19}/></IconButton>
                   <ThemeSwitch className="theme-toggle" />
                   <IconButton
@@ -3754,6 +3769,7 @@ export function App({
                             onDirtyChange={setDocumentDirty}
                             captureCover={coverForProject(project.id)}
                             onEditImage={(file) => importFile(file)}
+                            onPublishDocument={doc=>{setSocialTarget({publish:{kind:'document',id:doc.id,title:doc.title,version:doc.version,projectId:project.id}});setDialog('community');}}
                             onUseDocument={async (doc) => {
                               const actor = sessionFence.snapshot();
                               const projectScope = projectRequest.current;
@@ -4276,12 +4292,18 @@ export function App({
         </AccountPageFrame>
       )}
       <DialogMotionContext.Provider value={{ open: !!dialog, phase: dialogPresence.phase }}>
-        {renderedDialog === 'calls' && <CallCenter key={session.user?.id ?? 'guest'} actor={session.user?.id} spaces={session.spaces} inbox={callInbox}
+        {renderedDialog==='community'&&<Suspense fallback={null}><CommunityHub key={(session.user?.id??'guest')+':'+JSON.stringify(socialTarget)} actor={session.user?.id} operator={!!session.user?.isOperator} spaces={session.spaces}
+          projectId={project?.id} artworks={artworks.map(a=>({kind:'artwork',id:a.id,version:a.headVersion,title:a.title,projectId:a.projectId}))} entry={socialTarget}
+          onSource={s=>{setDialog(null);if(s.kind==='document'&&s.projectId)setOfficeEntry({projectId:s.projectId,documentId:s.id});else if(s.kind==='artwork')void openArtwork(s.id);}}
+          onCall={preset=>{if(session.user){setCallPreset({actor:session.user.id,...preset});setDialog('calls');}}}
+          onAuth={()=>{openAuth();postAuthDialog.current='community';}}
+          onClose={()=>{if(socialEntry(location.hash))history.replaceState(history.state,'','#/studio');closeDialog();}}/></Suspense>}
+        {renderedDialog === 'calls' && <CallCenter initialRoster={callPreset?.actor===session.user?.id?callPreset:undefined} key={session.user?.id ?? 'guest'} actor={session.user?.id} spaces={session.spaces} inbox={callInbox}
           room={teamVoice} selected={directCallId} individualBusy={aiActivity.callActive}
           onSelect={id => {const actor=sessionRef.current.user?.id; if(actor && (teamVoice.state==='idle' || !id || id===directCallId)) setDirectCall(id?{actor,id}:undefined);}}
           onIndividual={() => {setDialog(null);void openAI().then(open => {if(open)setVoiceEntry(v=>v+1);});}}
           onProject={(id, notes) => void openNewWork(notes ? 'meeting' : 'files', id)}
-          onAuth={() => {openAuth();postAuthDialog.current='calls';}} onClose={closeDialog}/>}
+          onAuth={() => {openAuth();postAuthDialog.current='calls';}} onClose={()=>{if(callPreset&&callPreset.actor===session.user?.id){setSocialTarget({room:callPreset.originRoom});setCallPreset(undefined);setDialog('community');}else closeDialog();}}/>}
         {renderedDialog === 'newWork' && <CreateWorkDialog
           project={project && ['owner','admin','editor'].includes(project.role) ? project : null}
           onOffice={(kind, target) => void openNewWork(kind, target)} onClose={closeDialog}

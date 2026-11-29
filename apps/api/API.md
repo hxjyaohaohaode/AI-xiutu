@@ -359,3 +359,20 @@ A saved, imported `sheet-tsv` region opens as a cell grid in the existing docume
 `GET /v1/spaces/:id/invitations?cursor=<invitation-id>` lists up to 20 currently usable invitations and returns `nextCursor`. Owners see all grantable roles. Administrators see the roles they can manage. Invitation codes are available only when issued. Repeating a revocation is safe. A former member who previously redeemed a code needs a new invitation to join again. A no-op role update preserves invitations.
 
 A business rejection after a correct OTP rolls back the business write and the OTP consumption in the same transaction. When the server returns `details.otpConsumed=false`, the client retains the entered code. Incorrect OTP attempts still count towards the challenge limit.
+
+## 创作社区、即时会话与自由组队
+
+工作台的「消息与协作」使用下列接口。私聊关系、群聊成员、主题社群、招募项目和已有云空间各自授权。会话请求、上传和审批都要求有效会话及允许的来源。
+
+| 入口 | 服务端行为 |
+| --- | --- |
+| `/v1/social/me`、`people`、`contacts`、`requests` | 发现名片、设置资料范围、申请与回应、备注、仅聊天、关注和双向屏蔽。跨向好友申请归并到同一关系。 |
+| `/v1/social/rooms`、`rooms/:id/respond`、`manage`、`links` | 创建私聊和独立群，分别邀请、接受、拒绝、转让群主及撤销短期链接。每次接受邀请时记录可读消息起点。 |
+| `rooms/:id/messages`、`personal` | 以房间序号翻页，支持日期、文字、附件名和回复串。发送使用客户端 UUID。修订、草稿有版本前置条件。个人清空与作者撤回分别生效。 |
+| `/v1/social/uploads`、`rooms/:id/messages/:message/file`、`posts/:id/media/:file` | 所有者分片续传，完成后检查文件内容，图片重编码并清除元数据。下载时重新检查会话、历史边界、屏蔽、撤回或发布受众。单文件上限 12 MiB。 |
+| `PUT /v1/projects/:id/discussion`、`rooms/:id/transfers` | 打开项目成员讨论区。转存笔记、任务或 AI 输入文档需要预览接收人，按消息作者确认，提交时复核内容版本和接收范围。准备 AI 文档后，模型调用继续走原有的模型和预算确认入口。 |
+| `/v1/social/publication-source`、`posts`、`circles` | 从指定原件版本准备展示图或正文，图片封面采用已有修订渲染器。朋友圈实时检查好友、排除名单、仅聊天和历史期限。作品、回复、收藏和附件的直接访问均检查当前受众。 |
+| `/v1/social/crews`、`applications`、`grants`、`files` | 岗位申请、邀请与本人接受分开。最后一个席位在事务内分配。队长为当前队员单独授权具体文档的读、评或编辑。编辑写入原文档的版本历史。退队、解除授权和队长交接会收回对应访问。 |
+| `/v1/social/reports`、`/v1/ops/community-cases` | 举报人选择是否随案提交单条内容摘录。运营只能看到案件证据。复核负责人必须不同于初次处理人。 |
+
+项目文件引用保留文件 ID 与版本，对当前读者逐次验权。展示帖的正文和已确认的图片独立保存。通话入口只预选同一团队内本次指定的人，逐人应答及邀请 AI 继续使用团队通话接口。

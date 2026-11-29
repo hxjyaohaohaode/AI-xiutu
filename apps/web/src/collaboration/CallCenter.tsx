@@ -134,6 +134,7 @@ function MemberPicker({
 }
 
 export function CallCenter({
+  initialRoster,
   actor,
   spaces,
   inbox,
@@ -147,6 +148,7 @@ export function CallCenter({
   onClose,
 }: {
   actor?: string;
+  initialRoster?:{spaceId:string;members:string[]};
   spaces: Space[];
   inbox: ReturnType<typeof useCallInbox>;
   room: TeamVoiceState;
@@ -159,8 +161,8 @@ export function CallCenter({
   onClose: () => void;
 }) {
   const teams = spaces.filter((s) => s.kind === 'team');
-  const [space, setSpace] = useState(teams[0]?.id ?? '');
-  const [members, setMembers] = useState<string[]>([]),
+  const [space, setSpace] = useState(initialRoster?.spaceId ?? teams[0]?.id ?? '');
+  const [members, setMembers] = useState<string[]>(initialRoster?.members ?? []),
     [additional, setAdditional] = useState<string[]>([]);
   const [busy, setBusy] = useState(false),
     [msg, setMsg] = useState(''),

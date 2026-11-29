@@ -1,4 +1,5 @@
 import { numericCell, type DataTable } from './table.js';
+import {calendarFinance,calendarFinanceFunctions} from './calendar-finance.js';
 
 export function columnName(index: number) {
   let name = '';
@@ -21,6 +22,7 @@ type Expr =
   | { kind: 'call'; name: string; args: Expr[] };
 
 const functions = new Set([
+  ...calendarFinanceFunctions,
   'SUM',
   'AVERAGE',
   'COUNT',
@@ -487,6 +489,8 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
     const all = values.flat();
     const error = all.find(faulty);
     if (error) return error;
+    const extended=calendarFinance(name,values,spend);
+    if(extended!==undefined)return extended;
     const nums = all.filter((v): v is number => typeof v === 'number');
     const one = scalar(values[0] ?? null),
       two = scalar(values[1] ?? null);

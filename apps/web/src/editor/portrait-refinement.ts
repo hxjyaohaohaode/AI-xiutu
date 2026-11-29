@@ -694,6 +694,29 @@ export function observeBodies(
       return agrees(ankle!) && (agrees(heel!) || agrees(toe!));
     });
   }
+  // A full-frame pose in a crowded lineup can borrow a foot from each of two
+  // people. Compare both sides because the detector can reverse a borrowed leg.
+  // Keep an occluded person unless both distinct, face-confirmed owners explain
+  // their ankles and a second point on each foot.
+  const confirmed = ordered.filter(faceMatch);
+  function mixedFootprints(candidate: BodyObservation) {
+    const owners = [0, 1].map(side => confirmed.filter(known => {
+      const shoulder = Math.max(8, distance(known.points[11]!, known.points[12]!));
+      return [0, 1].some(peerSide => {
+        const overlaps = (joint: number, confidence: number) => {
+          const a = candidate.points[joint + side]!, b = known.points[joint + peerSide]!;
+          return Math.min(a.visibility,b.visibility) >= confidence && distance(a,b) < shoulder * 0.22;
+        };
+        return overlaps(27,0.6) && (overlaps(29,0.32) || overlaps(31,0.5));
+      });
+    }));
+    const left = owners[0]!, right = owners[1]!;
+    if(left.length!==1 || right.length!==1 || left[0]===right[0])return false;
+    const a=left[0]!, b=right[0]!;
+    const span=Math.max(distance(a.points[11]!,a.points[12]!),distance(b.points[11]!,b.points[12]!));
+    return distance(a.points[0]!,b.points[0]!)>span &&
+      distance(candidate.points[0]!,a.points[0]!)+distance(candidate.points[0]!,b.points[0]!) < distance(a.points[0]!,b.points[0]!) + span*0.5;
+  }
   // Preserve slots. Two noisy noses can land on different sides of the same
   // turned head, even when shoulders and hips point to the same torso.
   return ordered
@@ -702,7 +725,7 @@ export function observeBodies(
     // Reject a duplicate only against a keeper, not a candidate already
     // rejected for being a weaker match.
     .reduce<Array<BodyObservation & { slot: number; confirmed: boolean }>>((kept, body) => {
-      if (!kept.some((other) =>
+      if ((body.confirmed || !mixedFootprints(body)) && !kept.some((other) =>
         compatible(body, other) || sharesTorso(body, other, distance) ||
         (!body.confirmed && other.confirmed && sharesLegWithoutHead(body, other))))
         kept.push(body);

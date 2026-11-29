@@ -16,7 +16,7 @@ const db = process.env.TEST_DATABASE_URL,
 if (process.env.CI !== 'true' || !db || !new URL(db).pathname.includes('test'))
   throw Error('Disposable local test database required');
 process.env.NODE_ENV = 'test';
-const out = resolve('artifacts/integrated-creation');
+const out = resolve(process.env.BROWSER_ARTIFACT_DIR ?? 'artifacts/integrated-creation');
 await mkdir(out, { recursive: true });
 let f, browser, app;
 try {

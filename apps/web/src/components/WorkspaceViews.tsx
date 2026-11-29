@@ -1128,6 +1128,7 @@ export function DocumentsView({
   refreshToken,
   onDirtyChange,
   onUseDocument,
+  onPublishDocument,
   captureCover,
   onEditImage,
   requestedDocumentId,
@@ -1139,6 +1140,7 @@ export function DocumentsView({
   refreshToken: number;
   onDirtyChange: (dirty: boolean) => void;
   onUseDocument?: (doc: ProjectDocument) => void;
+  onPublishDocument?: (doc: ProjectDocument) => void;
   captureCover?: CaptureProjectCover;
   /** Opens a photo from the file center in the image editor (the app's own import flow). */
   onEditImage?: (file: File) => Promise<boolean>;
@@ -2165,6 +2167,7 @@ export function DocumentsView({
                     onClick={() => void makePresentation()}>
                     {t(linkedDeck ? '从当前版本另建演示' : dirty ? '保存并制作演示' : '制作汇报演示')}
                   </button>}
+                {onPublishDocument && selected && canEdit && !dirty && <button type="button" className="text-button" disabled={busy || pendingSave} onClick={()=>onPublishDocument(selected)}>{t('发布到作品社区')}</button>}
                 {onUseDocument && selected && canEdit && !dirty && (
                   <button type="button" className="text-button" disabled={busy || pendingSave}
                     onClick={() => onUseDocument(selected)}>{t('用此文档与 AI 创作')}</button>

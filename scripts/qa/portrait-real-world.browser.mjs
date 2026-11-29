@@ -318,9 +318,9 @@ async function inventoryOnImage(input, image, analysis) {
 
 const vite = await createServer({
   configFile: resolve('apps/web/vite.config.ts'),
-  server: { host: '127.0.0.1', port: 4195, strictPort: true },
+  server: { host: '127.0.0.1', port: Number(process.env.PORTRAIT_QA_PORT ?? 4195), strictPort: true },
 });
-const origin = 'http://127.0.0.1:4195';
+const origin = 'http://127.0.0.1:' + Number(process.env.PORTRAIT_QA_PORT ?? 4195);
 let browser;
 try {
   await vite.listen();
@@ -438,10 +438,12 @@ try {
             matched: new Set(faceIds).size,
             poses: new Set(poseIds).size,
           };
+          if ([faceIds,poseIds].some(ids=>ids.length!==marked.length || new Set(ids).size!==marked.length || ids.includes(-1)))
+            await writeFile(join(output,input.name,'analysis-diagnostic.json'),JSON.stringify(analysis));
           for (const ids of [faceIds, poseIds])
             assert.ok(
               ids.length === 9 && new Set(ids).size === 9 && !ids.includes(-1),
-              'Recover the distant lineup without counting duplicate faces or bodies',
+              'Distant lineup ' + JSON.stringify({faces:faceIds,bodies:poseIds,warnings:analysis.warnings}),
             );
         }
         if (input.name === 'group-street') {
