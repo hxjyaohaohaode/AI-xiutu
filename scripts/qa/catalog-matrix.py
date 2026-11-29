@@ -53,6 +53,7 @@ SOCIAL = [
     ('31', [1,2,4,5,8,9,10,11,12,13], '岗位报名、并发最后名额、本人确认、选加入项目群、单文件授权与退队、确认署名与撤下成果'),
 ]
 FLOW_EVIDENCE = {
+    'F01':('homeWriting','个人从首页直接新建并输入正文。相同文件的离线恢复、加入团队时预览范围与无权成员拒绝仍需同场验证。'),
     'F04':('handout','从桌面 Word 导入两节图文讲义，审阅提纲、选择配色、只改第二页标题与备注并放映。PowerPoint 再次读取原生图片、标题和私有备注。长文溢出、替换图片及更多模板仍需同场对照。'),
     'F11':('forms','成员按条件填表，写入映射的源列并保留文档版本。完整仪表盘和周报的同次交付仍待联测。'),
     'F02':('pptx','打开 PowerPoint 制作的两页文件，选中原图原位修复并导出，再用 PowerPoint 检查两页独立图片。锁瓶标与真实 OpenAI 换背景仍待实测。'),
@@ -302,6 +303,7 @@ def measures(root):
     creation=depth.get('creation',{})
     if depth.get('errors')==[] and frames('统一新建') and creation.get('primary')==6 and creation.get('expanded')==14 and creation.get('keyboard'):
         if creation.get('documentFocus'):
+            conditions['homeWriting']='depth/browser.json'
             mark('01',[1],VERIFIED,'登录后从首页直接新建文档，无需选项目，光标落在正文且可立即输入。','depth/browser.json')
         if creation.get('sheetFocus'):
             mark('01',[3],VERIFIED,'从首页直接新建工作表，首个数据格 A2 获得焦点，键入 12 后读回原值。','depth/browser.json')
@@ -310,6 +312,8 @@ def measures(root):
     if depth.get('errors')==[] and frames('动画窗格') and frames('讲者放映') and motion.get('playbackObserved') and len(fx)==4 and fx[0]['duration']==1.2 and fx[0]['delay']==.25 and native.get('entryEffect')==1793 and native.get('secondAdvanceSeconds')==7.5:
         path='depth/native-roundtrip.json'
         conditions['motion']=path
+        if motion.get('privateNotes') and native.get('notes') and suite.get('publicNotesExcluded') and suite.get('fail')==0:
+            mark('12',[30],VERIFIED,'讲者视图和原生 PPTX 均读回备注。公开分享的权限用例另外验证服务端剔除私有备注和隐藏页。','depth/运行核验.json')
         mark('12',[24,38],VERIFIED,'为指定对象编辑进入、退出、单击、同时与接续。浏览器验证显隐时序，桌面 PowerPoint 逐个读取对象、顺序、延迟和持续时间。',path)
         mark('12',[28],VERIFIED,'第一页经黑淡化，第二页单独改为推进，再用 PowerPoint 读取不同切换及 7.5 秒停留。',path)
         if motion.get('animationBrush') and motion.get('reorder'):
