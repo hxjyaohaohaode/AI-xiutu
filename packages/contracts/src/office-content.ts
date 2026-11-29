@@ -244,7 +244,13 @@ export function audiencePresentation({ source: _privateSource, ...deck }: Presen
 
 const officeBlockSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('note'), text: z.string().trim().min(1).max(2500) }).strict(),
-  z.object({ kind: z.literal('image'), assetId: elementId, title: z.string().max(250) }).strict(),
+  z.object({
+    kind: z.literal('image'), assetId: elementId, title: z.string().max(250),
+    frame: z.object({
+      widthEmu: z.number().int().positive().max(91440000), heightEmu: z.number().int().positive().max(91440000),
+      align: z.enum(['left','center','right']),
+    }).strict().optional(),
+  }).strict(),
   z.object({ kind: z.literal('audio'), id: elementId, title: z.string().max(250) }).strict(),
   z
     .object({

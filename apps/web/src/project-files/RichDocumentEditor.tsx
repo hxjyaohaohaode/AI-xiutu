@@ -1,3 +1,6 @@
+import { OfficeMenu } from './OfficeMenu';
+import { Modal } from '../components/Ui';
+import { documentTables, writeTableCell, type TableCellEdit } from './rich-table';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   TextB,
@@ -155,6 +158,13 @@ export function RichDocumentEditor(props: Props) {
   const [, redraw] = useState(0);
   const [indentUnit,setIndentUnit] = useState<'pt'|'cm'>('pt');
   const [pasteError, setPasteError] = useState('');
+  const [cellEdit, setCellEdit] = useState<TableCellEdit | null>(null);
+  const [cellValue, setCellValue] = useState('');
+  const [cellError, setCellError] = useState(false);
+  function applyCell() {
+    if (view.current && cellEdit && writeTableCell(view.current, cellEdit, cellValue)) setCellEdit(null);
+    else setCellError(true);
+  }
   const [panel, setPanelState] = useState<Panel>(null);
   const [panelAt, setPanelAt] = useState({ left: 0, top: 0 });
   const root = useRef<HTMLDivElement>(null);
@@ -198,6 +208,7 @@ export function RichDocumentEditor(props: Props) {
         plugins: [
           history(),
           richDecorations(),
+          documentTables(cell => { setCellEdit(cell); setCellValue(cell.value); setCellError(false); }, () => latest.current.readOnly),
           ...(latest.current.live ? [collab({ version: latest.current.live.version, clientID: latest.current.live.clientId })] : []),
           keymap({
             'Mod-b': mark('bold'),
@@ -401,6 +412,7 @@ export function RichDocumentEditor(props: Props) {
         'aria-label': t('文档内容'),
       },
     });
+    if (view.current) view.current.dispatch(view.current.state.tr.setMeta('refresh-document-table-view', true));
   }, [props.readOnly, locale]);
   useEffect(() => {
     if (props.focusHeading && !scrollToHeading(props.focusHeading.address)) setLinkNotice(t('链接的标题已移动或删除。'));
@@ -631,7 +643,7 @@ export function RichDocumentEditor(props: Props) {
     <div ref={root} className={'project-rich-document' + (outline ? ' with-outline' : '')}
       onKeyDown={(e) => { if (e.key === 'Escape' && panel) { setPanel(null); v?.focus(); } }}>
       {!props.readOnly && (
-        <div className="project-format-tools" role="toolbar" aria-label={t('文字排版')}>
+        <div className="doc-command-bar"><div className="project-format-tools" role="toolbar" aria-label={t('文字排版')}>
           <div className="format-group">
             {tool(t('撤销'), <ArrowCounterClockwise size={17} />, () => run(undo), { disabled: !state || !undo(state), shortcut: 'Ctrl+Z' })}
             {tool(t('重做'), <ArrowClockwise size={17} />, () => run(redo), { disabled: !state || !redo(state), shortcut: 'Ctrl+Y' })}
@@ -726,6 +738,22 @@ export function RichDocumentEditor(props: Props) {
                 })}
               </span>
             ))}
+
+          </div>
+          <div className="format-group">
+            {tool(t('项目符号列表'), <ListBullets size={17} />, () => run(setBlockStyle('bullet')), { pressed: block?.style === 'bullet', shortcut: 'Ctrl+Shift+8' })}
+            {tool(t('编号列表'), <ListNumbers size={17} />, () => run(setBlockStyle('ordered')), { pressed: block?.style === 'ordered', shortcut: 'Ctrl+Shift+7' })}
+            {tool(t('清单'), <ListChecks size={17} />, () => run(setBlockStyle('check')), { pressed: block?.style === 'check', shortcut: 'Ctrl+Shift+9' })}
+            {tool(t('减少缩进'), <TextOutdent size={17} />, () => run(changeIndent(-1)), { disabled: !state || !changeIndent(-1)(state), shortcut: 'Ctrl+[' })}
+            {tool(t('增加缩进'), <TextIndent size={17} />, () => run(changeIndent(1)), { disabled: !state || !changeIndent(1)(state), shortcut: 'Ctrl+]' })}
+          </div>
+          <div className="format-group">
+            {tool(t('清除格式'), <Eraser size={17} />, () => run(clearFormatting), { shortcut: 'Ctrl+\\' })}
+            {tool(t('查找和替换'), <MagnifyingGlass size={17} />, () => setFinding(!finding), { pressed: finding, shortcut: 'Ctrl+F' })}
+            {tool(t('文档大纲'), <SidebarSimple size={17} />, () => setOutline(!outline), { pressed: outline })}
+          </div>
+        </div>
+          <OfficeMenu label="段落间距与缩进" className="office-paragraph-menu" icon={<TextIndent size={18}/>}>
             <select
               aria-label={t('行距')}
               title={t('行距')}
@@ -758,19 +786,7 @@ export function RichDocumentEditor(props: Props) {
                 <option value={g} key={g}>{g} pt</option>
               ))}
             </select>
-          </div>
-          <div className="format-group">
-            {tool(t('项目符号列表'), <ListBullets size={17} />, () => run(setBlockStyle('bullet')), { pressed: block?.style === 'bullet', shortcut: 'Ctrl+Shift+8' })}
-            {tool(t('编号列表'), <ListNumbers size={17} />, () => run(setBlockStyle('ordered')), { pressed: block?.style === 'ordered', shortcut: 'Ctrl+Shift+7' })}
-            {tool(t('清单'), <ListChecks size={17} />, () => run(setBlockStyle('check')), { pressed: block?.style === 'check', shortcut: 'Ctrl+Shift+9' })}
-            {tool(t('减少缩进'), <TextOutdent size={17} />, () => run(changeIndent(-1)), { disabled: !state || !changeIndent(-1)(state), shortcut: 'Ctrl+[' })}
-            {tool(t('增加缩进'), <TextIndent size={17} />, () => run(changeIndent(1)), { disabled: !state || !changeIndent(1)(state), shortcut: 'Ctrl+]' })}
-          </div>
-          <div className="format-group">
-            {tool(t('清除格式'), <Eraser size={17} />, () => run(clearFormatting), { shortcut: 'Ctrl+\\' })}
-            {tool(t('查找和替换'), <MagnifyingGlass size={17} />, () => setFinding(!finding), { pressed: finding, shortcut: 'Ctrl+F' })}
-            {tool(t('文档大纲'), <SidebarSimple size={17} />, () => setOutline(!outline), { pressed: outline })}
-          </div>
+          </OfficeMenu>
         </div>
       )}
               {panel === 'color' && (
@@ -900,6 +916,13 @@ export function RichDocumentEditor(props: Props) {
           {tool(t('关闭查找'), <X size={15} />, () => { setFinding(false); v?.focus(); })}
         </div>
       )}
+      {cellEdit && <Modal title={t('编辑单元格')} profile="detail" onClose={() => setCellEdit(null)} className="studio-dialog doc-cell-edit">
+        <label>{t('单元格内容')}<input autoFocus value={cellValue} onChange={e => setCellValue(e.target.value)} onKeyDown={e => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); applyCell(); }
+        }}/></label>
+        {cellError && <p role="alert">{t('原行已变化，请复制输入并重新打开单元格。')}</p>}
+        <button type="button" className="button button-primary" onClick={applyCell} disabled={props.readOnly}>{t('应用')}</button>
+      </Modal>}
       <div className="doc-body">
         {outline && (
           <nav className="doc-outline" aria-label={t('文档大纲')}>

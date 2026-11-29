@@ -1,3 +1,4 @@
+import { officeMenu } from './studio-navigation.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID, createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -88,6 +89,7 @@ export async function photoProof({ f, p, out, origin, route, stored, until, capt
   await p.goto(route(source.id));
   const editor = p.locator('.presentation-editor');
   await editor.getByLabel('画布图层', { exact: true }).selectOption(base.slides[0].elements[0].id);
+  await officeMenu(p, '页面与对象属性');
   await named(editor, '组照匹配').click();
   const modal = p.getByRole('dialog', { name: '组照匹配' });
   const commit = named(modal, '应用到选中照片');

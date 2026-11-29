@@ -89,7 +89,9 @@ export const documentSchema = new Schema({
           return [
             'figure',
             attrs,
-            ['img', { src: '/v1/assets/' + block.assetId + '/thumbnail', alt: block.title }],
+            ['img', { src: '/v1/assets/' + block.assetId + '/thumbnail', alt: block.title,
+              ...(block.frame ? { width: block.frame.widthEmu / 9525, height: block.frame.heightEmu / 9525,
+                'data-picture-align': block.frame.align, style: 'aspect-ratio:' + block.frame.widthEmu + '/' + block.frame.heightEmu } : {}) }],
           ];
         if (block.kind === 'audio')
           return [

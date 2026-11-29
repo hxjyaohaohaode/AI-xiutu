@@ -229,8 +229,10 @@ export function FileCenter({
   const [meta, setMeta] = useState<Meta>({});
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [sourceable, setSourceable] = useState(false);
+  const [localDirty, setLocalDirty] = useState(false);
+  const canLeaveFile = () => !localDirty || window.confirm(t('放弃这个文件尚未保存的修改？'));
   const [source, setSource] = useState(false);
-  const [details, setDetails] = useState(() => readPref('fc-details', 'closed', ['open', 'closed'] as const) === 'open');
+  const [details, setDetails] = useState(false);
   const [working, setWorking] = useState(false);
   const [pageSize, setPageSize] = useState(160);
   const [expanded, setExpanded] = useState<Map<string, string>>(() => new Map());
@@ -242,12 +244,18 @@ export function FileCenter({
   useEffect(() => () => { archiveLoad.current?.abort(); clearThumbs(); }, []);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    const beneath = [...document.querySelectorAll<HTMLElement>('#root, .office-immersive-root')].filter(el => !el.contains(dialog.current));
+    const wasInert = beneath.map(el => el.inert);
+    for (const el of beneath) el.inert = true;
     dialog.current?.focus();
-    return () => previous?.focus?.();
+    return () => {
+      beneath.forEach((el, i) => { el.inert = wasInert[i]!; });
+      if (previous?.isConnected) previous.focus();
+    };
   }, []);
 
   function open(next: Item[]) {
-    if (working) return;
+    if (working || !next.length || !canLeaveFile()) return;
     archiveLoad.current?.abort();
     archiveLoad.current = null;
     setBusy('');
@@ -341,11 +349,13 @@ export function FileCenter({
   const navList = position >= 0 ? visible : items;
   const navIndex = current ? navList.findIndex((i) => i.id === current.id) : -1;
   function go(step: 1 | -1) {
-    if (navIndex < 0 || navList.length < 2 || busy || working) return;
+    if (navIndex < 0 || navList.length < 2 || busy || working || !canLeaveFile()) return;
     setDirection(step);
     setViewing(navList[(navIndex + step + navList.length) % navList.length]!.id);
   }
   useEffect(() => {
+    setLocalDirty(false);
+    setDetails(false);
     setMeta({});
     setPlan(null);
     setSource(false);
@@ -383,7 +393,23 @@ export function FileCenter({
 
   const Icon = current ? kindIcons[current.kind] : FileIcon;
   const browsing = items.length > 1 || (items.length === 1 && !current);
+  function saveLocalCopy(original: Item, blob: Blob) {
+    const dot = original.name.lastIndexOf('.');
+    const stem = dot > 0 ? original.name.slice(0, dot) : original.name;
+    const extension = dot > 0 ? original.name.slice(dot) : '';
+    const directory = original.path.slice(0, -original.name.length);
+    const suffix = t('编辑副本');
+    let name = stem + ' · ' + suffix + extension;
+    for (let i = 2; items.some(item => item.path === directory + name); i++)
+      name = stem + ' · ' + suffix + ' ' + i + extension;
+    const item = fileItem(new File([blob], name, { type: blob.type }), directory + name);
+    download(blob, name);
+    setLocalDirty(false);
+    setItems(previous => [...previous, item]);
+    setViewing(item.id);
+  }
   function closePreview() {
+    if (!canLeaveFile()) return;
     archiveLoad.current?.abort();
     archiveLoad.current = null;
     setBusy('');
@@ -392,7 +418,7 @@ export function FileCenter({
   }
 
   return createPortal(
-    <div className="fc-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fc-scrim" data-focusing-file={!!current || undefined} onPointerDown={(e) => e.target === e.currentTarget && canLeaveFile() && onClose()}>
       <div
         ref={dialog}
         tabIndex={-1}
@@ -401,9 +427,10 @@ export function FileCenter({
         aria-modal="true"
         aria-label={t('文件中心')}
         onKeyDown={(e) => {
+          if (e.defaultPrevented) return;
           if (e.key === 'Tab') {
             const controls = [...(dialog.current?.querySelectorAll<HTMLElement>(
-              'button:not(:disabled), input:not([hidden]):not(:disabled), select:not(:disabled), a[href], [tabindex="0"]',
+              'button:not(:disabled), input:not([hidden]):not(:disabled), textarea:not(:disabled), [contenteditable=true], select:not(:disabled), a[href], [tabindex="0"]',
             ) ?? [])].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]'));
             const first = controls[0], last = controls.at(-1);
             if (e.shiftKey ? e.target === first || e.target === dialog.current : e.target === last) {
@@ -412,7 +439,7 @@ export function FileCenter({
             }
           } else if (e.key === 'Escape') {
             e.stopPropagation();
-            if (current && browsing) closePreview();
+            if (current) closePreview();
             else onClose();
           } else if (current && !isTyping(e.target) && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
             e.preventDefault();
@@ -432,7 +459,7 @@ export function FileCenter({
           void droppedItems(e.dataTransfer).then(open, (cause) => setError(String(cause)));
         }}
       >
-        <header className="fc-head">
+        <header className="fc-head" hidden={!!current}>
           <div className="fc-head-title">
             <h2>{t('文件中心')}</h2>
             {items.length > 0 && <small>{t('{v0} 个文件', { v0: items.length })}</small>}
@@ -508,7 +535,7 @@ export function FileCenter({
           </div>
         ) : (
           <div className={'fc-body' + (browsing ? ' is-browsing' : '')}>
-            {browsing && (
+            {browsing && !current && (
               <nav className="fc-rail" aria-label={t('分类')} inert={!!current}>
                 <ul className="fc-cats">
                   {categories
@@ -538,7 +565,7 @@ export function FileCenter({
                 )}
               </nav>
             )}
-            {browsing && (
+            {browsing && !current && (
               <section className="fc-main" aria-label={t('文件')} inert={!!current}>
                 <div className="fc-toolbar">
                   {checked.size ? (
@@ -677,11 +704,9 @@ export function FileCenter({
             {current && (
               <section className={'fc-viewer' + (browsing ? ' is-overlay' : '') + (details ? ' with-details' : '')} aria-label={current.name}>
                 <header className="fc-viewer-head">
-                  {browsing && (
-                    <button type="button" className="fc-icon" aria-label={t('返回文件列表')} onClick={closePreview}>
-                      <ArrowLeft size={18} />
-                    </button>
-                  )}
+                  <button type="button" className="fc-icon" aria-label={t('返回文件列表')} title={t('返回文件列表')} onClick={closePreview}>
+                    <ArrowLeft size={18} />
+                  </button>
                   <span className={'fc-badge fc-kind-' + current.kind}>
                     <Icon size={18} weight="duotone" aria-hidden />
                   </span>
@@ -706,10 +731,10 @@ export function FileCenter({
                     {sourceable && (
                       <button type="button" className="fc-ghost" onClick={() => setSource(!source)} aria-pressed={source}>
                         {source ? <Eye size={16} /> : <Code size={16} />}
-                        <span>{t(source ? '预览' : '源码')}</span>
+                        <span>{t(source ? '预览' : current.kind === 'json' ? '源码' : '编辑源码')}</span>
                       </button>
                     )}
-                    <button type="button" className="fc-ghost" aria-pressed={details} onClick={() => { setDetails(!details); writePref('fc-details', details ? 'closed' : 'open'); }}>
+                    <button type="button" className="fc-ghost" aria-pressed={details} onClick={() => setDetails(!details)}>
                       <Info size={16} />
                       <span>{t('详情')}</span>
                     </button>
@@ -746,6 +771,7 @@ export function FileCenter({
                         <span className="fc-action-compact" aria-hidden>{t('导入')}</span>
                       </button>
                     )}
+                    <button type="button" className="fc-icon" aria-label={t('关闭')} title={t('关闭')} onClick={() => { if (canLeaveFile()) onClose(); }}><X size={18}/></button>
                   </div>
                 </header>
                 <div className="fc-viewer-body">
@@ -756,6 +782,8 @@ export function FileCenter({
                         source={source}
                         onMeta={(m) => setMeta((prev) => ({ ...prev, ...m }))}
                         onPlan={setPlan}
+                        onDirty={setLocalDirty}
+                        onCopy={blob => saveLocalCopy(current, blob)}
                         onSourceable={setSourceable}
                         onExpand={() => void expandNested(current)}
                         onSwipe={navList.length > 1 ? go : undefined}

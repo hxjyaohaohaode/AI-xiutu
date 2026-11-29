@@ -12,6 +12,9 @@ import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-
 import { blankPresentation } from '../project-files/presentation-model';
 import { editableBriefDeck, presentationFromBrief } from '../project-files/brief-presentation';
 import { ReportPresentationUpdate } from '../project-files/ReportPresentationUpdate';
+import { OfficeSurface } from '../project-files/OfficeSurface';
+import { OfficeMenu } from '../project-files/OfficeMenu';
+import { DotsThree, Link as LinkIcon, FloppyDisk } from '@phosphor-icons/react';
 import { SheetReportOrigin } from '../project-files/SheetReportOrigin';
 import { BriefOutline } from '../project-files/BriefOutline';
 import { ChartUpdatesPanel } from '../project-files/ChartUpdatesPanel';
@@ -47,6 +50,8 @@ import {
   Eye,
   FolderOpen,
   CaretDown,
+  CornersIn,
+  CornersOut,
   PencilSimple,
   Trash,
   MagnifyingGlass,
@@ -1137,7 +1142,7 @@ export function DocumentsView({
   onEditImage,
   requestedDocumentId,
   onDocumentOpened,
-  workIntent, onWorkHandled, onOpenCollected,
+  workIntent, onWorkHandled, onOpenCollected, onStatusHost,
 }: {
   actorId: string | null;
   project: Project;
@@ -1151,6 +1156,7 @@ export function DocumentsView({
   workIntent?: WorkIntent | null;
   onWorkHandled?: (id: number) => void;
   onOpenCollected?: (projectId: string, documentId: string) => void;
+  onStatusHost?: (host: HTMLDivElement | null) => void;
   requestedDocumentId?: string;
   onDocumentOpened?: () => void;
 }) {
@@ -1188,6 +1194,10 @@ export function DocumentsView({
   const [showFormatting, setShowFormatting] = useState(false);
   const [sharingDocument, setSharingDocument] = useState<{ id: string; title: string } | null>(null);
   const [fileCenter, setFileCenter] = useState(false);
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [focusFile, setFocusFile] = useState(false);
+  const restoreTools = useRef<HTMLButtonElement>(null);
+  const [documentTools, setDocumentTools] = useState<HTMLDivElement | null>(null);
   const focusNewBody = useRef(false);
   const [editorSession, setEditorSession] = useState(0);
   const [sampleOpen, setSampleOpen] = useState(false);
@@ -1642,6 +1652,8 @@ export function DocumentsView({
   );
   const newerVersion =
     selected && docs.some((doc) => doc.id === selected.id && doc.version > selected.version);
+  useEffect(() => { setFileMenuOpen(false); setFocusFile(false); }, [selected?.id, mobileList]);
+  useEffect(() => { if (focusFile) restoreTools.current?.focus({preventScroll:true}); }, [focusFile]);
   const openingRequested = useRef<string | null>(null);
   useEffect(() => {
     if (!requestedDocumentId) { openingRequested.current = null; return; }
@@ -1827,8 +1839,30 @@ export function DocumentsView({
         <FeatureSkeleton profile="documents" label={t('正在同步文档账号')} />
       </div>
     );
+  const editing = !mobileList && (!!selected || (creating && canEdit) || dirty);
   return (
-    <div className="content-view studio-view documents-view">
+    <OfficeSurface editing={editing} onStatusHost={onStatusHost}><div className="content-view studio-view documents-view"
+      data-focus-file={focusFile || undefined} onKeyDown={event => {
+        if (focusFile && event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+          event.preventDefault(); setFocusFile(false);
+        }
+      }} data-office-editing={editing || undefined} data-office-kind={presentation ? 'slides' : projectSheet ? 'sheet' : 'document'}>
+          {fileCenter && (
+            <Suspense fallback={<FeatureSkeleton profile="documents" label={t('正在打开文件中心')} />}>
+              <FileCenter
+                onClose={() => setFileCenter(false)}
+                onEditImage={canEdit ? onEditImage : undefined}
+                onAppend={canEdit && !live && !presentation && !projectSheet && (selected || creating) ? appendFile : undefined}
+                onImport={canEdit ? async (draft) => {
+                  const imported = await prepareFile(draft);
+                  if (!imported) return false;
+                  const ok = await choose(null, { title: imported.title, body: imported.body, ...(imported.formatting ? { formatting: imported.formatting } : {}) });
+                  if (ok) setFileCenter(false);
+                  return ok;
+                } : undefined}
+              />
+            </Suspense>
+          )}
       {confirmation.dialog}
       {outline?.owner === ownerKey && outline.source.id === selected?.id && canEdit && <BriefOutline key={outline.source.id + ':' + outline.source.version}
         deck={outline.deck} sourceTitle={outline.source.title} onCreate={acceptOutline} onClose={() => setOutline(null)}/>}
@@ -1936,7 +1970,7 @@ export function DocumentsView({
       )}
       {!selected && !creating && <InlineError message={error} />}
       <div className="documents-layout document-workspace" data-mobile-view={mobileList ? 'list' : 'editor'}>
-        <aside
+        {!editing && <aside
           className="surface document-list"
           data-motion="document-list"
           aria-label={t('项目文档列表')}
@@ -1998,22 +2032,6 @@ export function DocumentsView({
           </button>
           {onOpenCollected && <DocumentCollections key={'collections:' + ownerKey} project={project} selected={selected}
             canEdit={canEdit} onOpen={onOpenCollected} />}
-          {fileCenter && (
-            <Suspense fallback={<FeatureSkeleton profile="documents" label={t('正在打开文件中心')} />}>
-              <FileCenter
-                onClose={() => setFileCenter(false)}
-                onEditImage={canEdit ? onEditImage : undefined}
-                onAppend={canEdit && !live && !presentation && !projectSheet && (selected || creating) ? appendFile : undefined}
-                onImport={canEdit ? async (draft) => {
-                  const imported = await prepareFile(draft);
-                  if (!imported) return false;
-                  const ok = await choose(null, { title: imported.title, body: imported.body, ...(imported.formatting ? { formatting: imported.formatting } : {}) });
-                  if (ok) setFileCenter(false);
-                  return ok;
-                } : undefined}
-              />
-            </Suspense>
-          )}
           {docs.length > 0 && (
             <label className="document-search">
               <MagnifyingGlass size={16} />
@@ -2067,53 +2085,35 @@ export function DocumentsView({
             <ArrowClockwise size={15} />
             {t('刷新列表')}
           </button>
-        </aside>
-        {selected || (creating && canEdit) || dirty ? (
+        </aside>}
+        {editing ? (
           <form
             className="surface document-editor"
+            onKeyDown={event => {
+              if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && !event.nativeEvent.isComposing) {
+                event.preventDefault(); event.stopPropagation();
+                event.currentTarget.querySelector<HTMLButtonElement>('.office-save-command:not(:disabled)')?.click();
+              }
+            }}
             onSubmit={(event) => void save(event)}
             data-motion="document-editor"
           >
-            <div className="document-editor-label">
-              <button
-                type="button"
-                className="document-back text-button"
-                onClick={() => setMobileList(true)}
-              >
-                <ArrowLeft size={16} /> {t('文档列表')}
-              </button>
-              <button type="button" className="text-button document-open-files-compact" onClick={() => setFileCenter(true)}>
-                <FolderOpen size={16} aria-hidden /> {t('打开文件')}
-              </button>
-              <FileText size={16} />
-              <span>{selected ? t('版本 {v0}', { v0: selected.version }) : t('新建文档')}</span>
-              {selected && canEdit && !live && (
-                <DocumentHistory
-                  key={ownerKey + selected.id}
-                  document={selected}
-                  canRestore={!dirty && !pendingSave && !busy && !conflict && !newerVersion}
-                  onDraft={(snapshot) => {
-                    if (!documentScope.current.canEdit || activeOwner.current !== ownerKey ||
-                      documentScope.current.selectedId !== snapshot.id || saveLock.current ||
-                      documentDrafts.get(actorId, project.id) || snapshot.version >= selected.version)
-                      return false;
-                    if (!updateDraft(snapshot)) return false;
-                    setShowFormatting(!!snapshot.formatting?.paragraphs.length);
-                    setEditorSession(value => value + 1);
-                    setSheetSource(false);
-                    setError(null);
-                    return true;
-                  }}
-                />
-              )}
-              {selected && canEdit && !presentation && !projectSheet && !live && (
-                <button type="button" className="text-button" disabled={dirty || busy || pendingSave || !!recoveryDraft || !!newerVersion}
-                  onClick={() => setLiveId(selected.id)}>{t('实时共编')}</button>
-              )}
-              {selected && canEdit && !live && <label className="office-autosave">
-                <input type="checkbox" checked={autoSave} onChange={e => setAutoSave(e.target.checked)} />
-                {t('自动保存')}
-              </label>}
+            {focusFile && <button type="button" ref={restoreTools} className="office-command office-restore-tools" aria-label={t('显示编辑工具')} title={t('显示编辑工具')} onClick={() => setFocusFile(false)}><CornersIn size={18}/></button>}
+            <header key={selected?.id ?? ownerKey} className="document-editor-label office-file-bar" aria-label={t('文件工具')}>
+              <button type="button" className="office-command document-back" title={t('文档列表')} aria-label={t('文档列表')}
+                onClick={() => setMobileList(true)}><ArrowLeft size={20}/></button>
+            <input
+              className="document-title"
+              aria-label={t('文档标题')}
+              placeholder={t('文档标题')}
+              value={title}
+              readOnly={!canEdit || pending === 'read' || live}
+              onChange={(event) => {
+                updateDraft({ ...currentDraft.current, title: event.target.value });
+              }}
+              maxLength={120}
+              required
+            />
               <span
                 className={dirty ? 'document-save-state is-dirty' : 'document-save-state'}
                 aria-live="polite"
@@ -2136,23 +2136,15 @@ export function DocumentsView({
                   t('尚未保存')
                 )}
               </span>
-            </div>
-            <input
-              className="document-title"
-              aria-label={t('文档标题')}
-              placeholder={t('文档标题')}
-              value={title}
-              readOnly={!canEdit || pending === 'read' || live}
-              onChange={(event) => {
-                updateDraft({ ...currentDraft.current, title: event.target.value });
-              }}
-              maxLength={120}
-              required
-            />
+
+              <div className="office-file-actions">
+                <div ref={setDocumentTools} className="office-document-commands"/>
             {linkBack && <button type="button" className="text-button document-link-back" disabled={busy || livePending}
               onClick={() => void openLinkedDocument(linkBack.id, undefined, true)}>
               <ArrowLeft size={15} aria-hidden />{t('返回 {v0}', { v0: linkBack.title })}
             </button>}
+                {(presentation?.source || backlinks.length > 0 || chartUpdates || selected?.body.includes('源表版本 V')) && (
+                  <OfficeMenu label="来源与引用" icon={<LinkIcon size={18}/>} className="office-source-menu">
             {selected && !presentation && !projectSheet && <SheetReportOrigin key={ownerKey+':'+selected.id}
               doc={selected} canRefresh={canEdit && !dirty && !live && !pendingSave && !busy && !newerVersion && !conflict}
               saved={receiveFormDocument} open={id=>void openLinkedDocument(id)}/>}
@@ -2191,6 +2183,92 @@ export function DocumentsView({
                 </details>}
               </nav>
             )}
+                  </OfficeMenu>
+                )}
+                {selected && <button type="button" className="office-command" aria-label={t('分享')} title={t('分享')}
+                  onClick={() => setSharingDocument({ id: selected.id, title: selected.title })}><ShareNetwork size={18}/></button>}
+                {!live && <>
+                {canEdit && (
+                  <button
+                    type="submit"
+                    className="office-command office-save-command" aria-label={t('保存文档')} title={t('保存文档')}
+                    disabled={
+                      busy ||
+                      pendingSave ||
+                      uncertainCreation ||
+                      !title.trim() ||
+                      (!dirty && !!selected)
+                    }
+                  >
+                    {busy ? (
+                      <Busy label={pending === 'read' ? t('读取中') : t('保存中')} />
+                    ) : (
+                      <>
+                        <FloppyDisk size={19} />
+                      </>
+                    )}
+                  </button>
+                )}
+                </>}
+                <OfficeMenu label="文件操作" expanded={fileMenuOpen} onExpanded={setFileMenuOpen} icon={<DotsThree size={23} weight="bold"/>} className="office-file-menu">
+                  <button type="button" className="text-button" onClick={() => { setFileMenuOpen(false); setFocusFile(true); }}><CornersOut size={16}/> {t('专注编辑')}</button>
+                  <button type="button" className="text-button" onClick={() => { setFileMenuOpen(false); setFileCenter(true); }}>
+                    <FolderOpen size={16}/> {t('打开文件')}
+                  </button>
+              {selected && canEdit && !live && (
+                <DocumentHistory
+                  key={ownerKey + selected.id}
+                  document={selected}
+                  canRestore={!dirty && !pendingSave && !busy && !conflict && !newerVersion}
+                  onDraft={(snapshot) => {
+                    if (!documentScope.current.canEdit || activeOwner.current !== ownerKey ||
+                      documentScope.current.selectedId !== snapshot.id || saveLock.current ||
+                      documentDrafts.get(actorId, project.id) || snapshot.version >= selected.version)
+                      return false;
+                    if (!updateDraft(snapshot)) return false;
+                    setShowFormatting(!!snapshot.formatting?.paragraphs.length);
+                    setEditorSession(value => value + 1);
+                    setSheetSource(false);
+                    setError(null);
+                    return true;
+                  }}
+                />
+              )}
+              {selected && canEdit && !presentation && !projectSheet && !live && (
+                <button type="button" className="text-button" disabled={dirty || busy || pendingSave || !!recoveryDraft || !!newerVersion}
+                  onClick={() => setLiveId(selected.id)}>{t('实时共编')}</button>
+              )}
+              {selected && canEdit && !live && <label className="office-autosave">
+                <input type="checkbox" checked={autoSave} onChange={e => setAutoSave(e.target.checked)} />
+                {t('自动保存')}
+              </label>}
+                  {!live && <>
+                {linkedDeck && <button type="button" className="text-button" disabled={busy || pendingSave}
+                  onClick={() => void openLinkedDocument(linkedDeck.doc.id)}>{t('打开关联演示')}</button>}
+                {selected && canEdit && !presentation && body.trim() && (!linkedDeck || dirty || linkedDeck.version !== selected.version) &&
+                  <button type="button" className="button button-secondary"
+                    disabled={busy || pendingSave || uncertainCreation || !!recoveryDraft || conflict || !!newerVersion}
+                    onClick={() => void makePresentation()}>
+                    {t(linkedDeck ? '从当前版本另建演示' : dirty ? '保存并制作演示' : '制作汇报演示')}
+                  </button>}
+                {onPublishDocument && selected && canEdit && !dirty && <button type="button" className="text-button" disabled={busy || pendingSave} onClick={()=>onPublishDocument(selected)}>{t('发布到作品社区')}</button>}
+                {onUseDocument && selected && canEdit && !dirty && (
+                  <button type="button" className="text-button" disabled={busy || pendingSave}
+                    onClick={() => onUseDocument(selected)}>{t('用此文档与 AI 创作')}</button>
+                )}
+                <ExportContent key={selected?.id ?? ownerKey} onExported={() => setFileMenuOpen(false)} title={title} body={body} formatting={formatting}
+                  formats={presentation ? ['pptx', 'pdf', 'html'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
+                  captureCover={presentation ? undefined : captureCover} />
+                {dirty && retainedDraft && (
+                  <button type="button" className="button button-secondary" onClick={exportDraft}>
+                    <DownloadSimple size={16} aria-hidden />
+                    {t('导出草稿')}
+                  </button>
+                )}
+                  </>}
+                </OfficeMenu>
+              </div>
+            </header>
             {live && selected ? <Suspense fallback={<Busy label={t('正在连接共编')} />}>
               <LiveDocumentEditor key={ownerKey + selected.id} document={selected} actorId={actorId} projectId={project.id}
                 sources={docs} onReference={openReference} onOpenDocument={(id, heading) => void openLinkedDocument(id, heading)} focusHeading={jumpHeading}
@@ -2222,7 +2300,7 @@ export function DocumentsView({
               {sampleOpen && canEdit && !projectSheet && <SampleFormatDialog body={body} format={formatting}
                 sources={docs.filter(doc => doc.id !== selected?.id && !readPresentation(doc.body) && !readProjectSheet(doc.body))}
                 onClose={()=>setSampleOpen(false)} onApply={format=>{const accepted=updateDraft({...currentDraft.current,formatting:format});if(accepted)setShowFormatting(true);return accepted;}}/>}
-              <DocumentComposer onSample={!projectSheet && canEdit ? ()=>setSampleOpen(true) : undefined} key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
+              <DocumentComposer toolsHost={documentTools} onSample={!projectSheet && canEdit ? ()=>setSampleOpen(true) : undefined} key={`composer-${editorSession}`} body={body} title={title} formatting={formatting}
                 insertTools={!projectSheet && canEdit ? <OfficeInsert key={editorSession} projectId={project.id} captureCover={captureCover}
                   documents={docs.filter(doc => doc.id !== selected?.id)} onInsert={insertOfficeBlock} /> : undefined}
                 onReference={openReference}
@@ -2253,63 +2331,6 @@ export function DocumentsView({
               </div>
             )}
             <InlineError message={error} />
-            {!live && <footer>
-              {!presentation && !projectSheet && !showFormatting && !formatting?.paragraphs.length && <span className="document-word-count">
-                {body.length.toLocaleString(getLocale())} {t('字')}
-              </span>}
-              <div className="document-draft-editor-actions">
-                {linkedDeck && <button type="button" className="text-button" disabled={busy || pendingSave}
-                  onClick={() => void openLinkedDocument(linkedDeck.doc.id)}>{t('打开关联演示')}</button>}
-                {selected && canEdit && !presentation && body.trim() && (!linkedDeck || dirty || linkedDeck.version !== selected.version) &&
-                  <button type="button" className="button button-secondary"
-                    disabled={busy || pendingSave || uncertainCreation || !!recoveryDraft || conflict || !!newerVersion}
-                    onClick={() => void makePresentation()}>
-                    {t(linkedDeck ? '从当前版本另建演示' : dirty ? '保存并制作演示' : '制作汇报演示')}
-                  </button>}
-                {onPublishDocument && selected && canEdit && !dirty && <button type="button" className="text-button" disabled={busy || pendingSave} onClick={()=>onPublishDocument(selected)}>{t('发布到作品社区')}</button>}
-                {onUseDocument && selected && canEdit && !dirty && (
-                  <button type="button" className="text-button" disabled={busy || pendingSave}
-                    onClick={() => onUseDocument(selected)}>{t('用此文档与 AI 创作')}</button>
-                )}
-                {selected && (
-                  <button type="button" className="button button-secondary" onClick={() => setSharingDocument({ id: selected.id, title: selected.title })}>
-                    <ShareNetwork size={16} aria-hidden />
-                    {t('分享')}
-                  </button>
-                )}
-                <ExportContent key={selected?.id ?? ownerKey} title={title} body={body} formatting={formatting}
-                  formats={presentation ? ['pptx', 'pdf', 'html'] : projectSheet ? ['docx', 'pptx', 'xlsx', 'svg', 'png'] : undefined}
-                  captureCover={presentation ? undefined : captureCover} />
-                {dirty && retainedDraft && (
-                  <button type="button" className="button button-secondary" onClick={exportDraft}>
-                    <DownloadSimple size={16} aria-hidden />
-                    {t('导出草稿')}
-                  </button>
-                )}
-                {canEdit && (
-                  <button
-                    type="submit"
-                    className="button button-primary"
-                    disabled={
-                      busy ||
-                      pendingSave ||
-                      uncertainCreation ||
-                      !title.trim() ||
-                      (!dirty && !!selected)
-                    }
-                  >
-                    {busy ? (
-                      <Busy label={pending === 'read' ? t('读取中') : t('保存中')} />
-                    ) : (
-                      <>
-                        <Check size={17} />
-                        {t('保存文档')}
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            </footer>}
             {sharingDocument && (
               <Suspense fallback={null}>
                 <ShareDialog documentId={sharingDocument.id} title={sharingDocument.title} onClose={() => setSharingDocument(null)} />
@@ -2317,7 +2338,7 @@ export function DocumentsView({
             )}
           </form>
         ) : (
-          <div className="surface document-placeholder">
+          <div className="surface document-placeholder" hidden={docs.length > 0}>
             <EmptyState
               icon={<NotePencil size={34} />}
               title={docs.length ? t('选择文档') : t('创建第一份文档')}
@@ -2334,6 +2355,6 @@ export function DocumentsView({
           </div>
         )}
       </div>
-    </div>
+    </div></OfficeSurface>
   );
 }

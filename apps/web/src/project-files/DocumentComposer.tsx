@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { OfficeMenu } from './OfficeMenu';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChartLine,
@@ -243,6 +245,7 @@ export function DocumentComposer({
   onChange,
   formatting,
   richEditor,
+  toolsHost,
   onSample,
   insertTools,
   onRich,
@@ -254,6 +257,7 @@ export function DocumentComposer({
   readOnly: boolean;
   formatting?: DocumentFormat | null;
   richEditor?: ReactNode;
+  toolsHost?: HTMLDivElement | null;
   onSample?: () => void;
   insertTools?: ReactNode;
   onRich?: () => void;
@@ -303,9 +307,8 @@ export function DocumentComposer({
   function setView(next: 'edit' | 'preview' | 'chart') {
     setMode(mode === next ? 'edit' : next);
   }
-  return (
-    <section className="office-composer" aria-label={t('文档内容与排版')}>
-      <div className="office-toolbar" role="group" aria-label={t('文字格式')}>
+  const commands = (
+    <div className="office-toolbar" role="group" aria-label={t('文字格式')}>
         {!readOnly && onSample && <button type="button" onClick={onSample}>{t('套用样稿排版')}</button>}
         {insertTools}
         {mode === 'edit' && onRich && !readOnly && (
@@ -366,6 +369,12 @@ export function DocumentComposer({
           <ChartLine size={18} />
         </button>
       </div>
+  );
+  return (
+    <section className="office-composer" aria-label={t('文档内容与排版')}>
+      {toolsHost && activeRich && mode === 'edit' ? createPortal(
+        <OfficeMenu label="插入与页面工具" icon={<SlidersHorizontal size={18}/>} className="office-document-menu">{commands}</OfficeMenu>, toolsHost
+      ) : commands}
       {settings && !readOnly && (
         <div className="office-settings">
           <label>

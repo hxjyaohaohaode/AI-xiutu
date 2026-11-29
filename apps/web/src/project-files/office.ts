@@ -107,11 +107,13 @@ export async function wordDocument(title: string, blocks: MessageBlock[], layout
       ? new Blob([snapshotSvg(block.chart)], { type: 'image/svg+xml' }) : await loadOfficePicture(block.assetId, resolve));
     const scale = Math.min(1, 576 / image.width, 440 / image.height);
     const title = block.kind === 'chart' ? block.chart.title : block.title;
+    const frame = block.kind === 'image' ? block.frame : undefined;
     children.push(new Paragraph({
-      alignment: 'center',
+      alignment: frame?.align ?? 'center',
       children: [new ImageRun({
         type: 'png', data: Uint8Array.from(atob(image.url.split(',')[1]!), ch => ch.charCodeAt(0)),
-        transformation: { width: Math.round(image.width * scale), height: Math.round(image.height * scale) },
+        transformation: frame ? { width: frame.widthEmu / 9525, height: frame.heightEmu / 9525 } :
+          { width: Math.round(image.width * scale), height: Math.round(image.height * scale) },
         altText: { name: title, description: title, title },
       })],
     }));

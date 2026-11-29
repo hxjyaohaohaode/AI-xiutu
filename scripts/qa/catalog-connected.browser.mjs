@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { officeMenu } from './studio-navigation.mjs';
 import { timelineProof } from './connected-timeline.mjs';
 import { photoProof } from './connected-photos.mjs';
 import { chartProof } from './connected-charts.mjs';
@@ -85,6 +86,7 @@ async function capture(p, el, feature) {
   await p.setViewportSize({ width: 1440, height: 900 });
 }
 async function download(p, ext, file) {
+  await officeMenu(p,'文件操作');
   await p.getByRole('combobox', { name: '下载文件', exact: true }).click();
   const event = p.waitForEvent('download', { timeout: 20000 });
   await p
@@ -235,6 +237,7 @@ try {
     const weekly = await until(() => stored('开放日参与周报'), 'report created');
     assert.match(weekly.body, /\| 陶艺 \| 25 \| 20 \| 23\.3333333333333 \|/);
     const originView = p.locator('.report-origin');
+    await officeMenu(p,'来源与引用');
     await originView.locator('summary').click();
     await named(originView, sheet.title).click();
     await p.getByRole('combobox', { name: '数据视图' }).waitFor();
@@ -243,6 +246,7 @@ try {
     await answer(member, '织造', '2026-11-29', '60', '额外隐私样例');
     const latestSheet = await stored(sheet.title);
     await named(p, '返回 ' + weekly.title).click();
+    await officeMenu(p,'来源与引用');
     await originView.locator('summary').click();
     await originView.getByRole('button', { name: /从源表刷新/ }).click();
     const refreshed = await until(async () => {
@@ -255,6 +259,7 @@ try {
       assert.ok(!refreshed.body.includes(secret));
     await download(p, 'docx', '开放日参与周报.docx');
     console.log('Verified source-linked report refresh.');
+    await officeMenu(p,'文件操作');
     await named(p, '制作汇报演示').click();
     const review = p.getByRole('dialog', { name: '审阅演示提纲' });
     await named(review, '生成幻灯片').click();
@@ -303,6 +308,7 @@ try {
 
     // Follow the pinned source into its current owner-scoped editor, and walk the
     // entire chain back without a project list or a new tab.
+    await officeMenu(p,'页面与对象属性');
     const settings = p.getByText('放映与页面设置', { exact: true });
     const pageSettings = p.locator('details.slide-more').filter({ has: settings });
     if ((await pageSettings.getAttribute('open')) === null) await settings.click();
@@ -310,6 +316,7 @@ try {
     const speakerNote = '策展人现场答疑用的私人讲稿';
     await notes.fill((await notes.inputValue()) + '\n' + speakerNote);
     await named(p, '添加幻灯片').click();
+    await officeMenu(p,'页面与对象属性');
     await label(p, '页面名称').fill('策展人追加页');
     if (await save.isEnabled()) await save.click();
     const annotated = await until(async () => {
@@ -322,15 +329,18 @@ try {
         d
       );
     }, 'authored slides and notes');
+    await officeMenu(p,'来源与引用');
     await p.getByRole('button', { name: /查看来源文档 V/ }).click();
     const pinned = p.getByRole('dialog', { name: weekly.title, exact: true });
     await named(pinned, '打开当前来源文档').click();
+    await officeMenu(p,'来源与引用');
     await originView.locator('summary').click();
     await named(originView, sheet.title).click();
     await p.getByRole('combobox', { name: '数据视图' }).waitFor();
     await member.reload();
     await answer(member, '织造', '2026-11-29', '80', '这份原始回答只留给项目成员');
     await named(p, '返回 ' + weekly.title).click();
+    await officeMenu(p,'来源与引用');
     await originView.locator('summary').click();
     await originView.getByRole('button', { name: /从源表刷新/ }).click();
     const newest = await until(async () => {
@@ -338,6 +348,7 @@ try {
       return d.version > refreshed.version && d;
     }, 'six responses');
     await named(p, '返回 ' + deck.title).click();
+    await officeMenu(p,'来源与引用');
     const update = p
       .locator('details')
       .filter({ has: p.locator('summary').filter({ hasText: '更新演示数据' }) })
@@ -392,6 +403,7 @@ try {
       presentationVersions: [annotated.version, revised.version],
       linkedRoundTrip: ['演示', '周报', '源表', '周报', '演示'],
     };
+    await officeMenu(p,'文件操作');
     await named(p, '打开文件').filter({ visible: true }).first().click();
     const center = p.getByRole('dialog', { name: '文件中心' });
     await label(center, '打开文件').setInputFiles(resolve(out, '陶艺记录原稿.docx'));
@@ -404,6 +416,7 @@ try {
         s.runs.some((r) => r.link === 'https://example.org/pottery'),
       ),
     );
+    await officeMenu(p, '插入与页面工具');
     await named(p, '套用样稿排版').click();
     const style = p.getByRole('dialog', { name: '套用样稿排版' });
     await label(style, '本机 Word 样稿').setInputFiles(resolve(out, '继承样式样稿.docx'));

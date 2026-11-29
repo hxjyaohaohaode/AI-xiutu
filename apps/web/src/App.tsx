@@ -118,6 +118,7 @@ import {
 import { modalMotionRoleForDialog } from './components/modal-profiles';
 import type { AIOperation, SourceDocumentRequest } from './components/AIPanel';
 import { AIPanelFeature } from './components/AIPanelFeature';
+import { OfficeStatusSurface } from './project-files/OfficeSurface';
 import { IDLE_AI_ACTIVITY, type AIActivity } from './ai/AIVisibility';
 import type { CollageResultActions } from './ai/AIThread';
 import type { CollageImport } from './media/collage-media';
@@ -487,6 +488,7 @@ export function App({
   useEffect(() => {
     if (collaborationOpen || view === 'collaborate') setCollaborationVisited(true);
   }, [collaborationOpen, view]);
+  const [officeStatusHost, setOfficeStatusHost] = useState<HTMLDivElement | null>(null);
   const [aiActivity, setAiActivity] = useState<AIActivity>(IDLE_AI_ACTIVITY);
   const accountActivity = useRef({ ai: false, voice: false });
   accountActivity.current = {
@@ -1165,7 +1167,7 @@ export function App({
       if (
         !activeRef.current ||
         e.defaultPrevented ||
-        document.querySelector('dialog[open]') ||
+        document.querySelector('dialog[open], .office-immersive-root, .fc-dialog') ||
         e.isComposing ||
         e.keyCode === 229
       )
@@ -3498,9 +3500,9 @@ export function App({
                   >
                     <MagnifyingGlass size={19} />
                   </IconButton>
-                  <IconButton label={t('消息与协作')} aria-haspopup="dialog" onClick={()=>{setSocialTarget(null);setDialog('community');}}><ChatCircleDots size={19}/></IconButton>
-                  <IconButton label={t('通话')} aria-haspopup="dialog" onClick={() => {setCallPreset(undefined);setDialog('calls');}}><StudioGlyph name="voice" size={19}/></IconButton>
-                  <IconButton label={t('新建作品')} onClick={() => setDialog('newWork')}><StudioGlyph name="docs" size={19}/></IconButton>
+                  <IconButton className="workspace-secondary-action" label={t('消息与协作')} aria-haspopup="dialog" onClick={()=>{setSocialTarget(null);setDialog('community');}}><ChatCircleDots size={19}/></IconButton>
+                  <IconButton className="workspace-secondary-action" label={t('通话')} aria-haspopup="dialog" onClick={() => {setCallPreset(undefined);setDialog('calls');}}><StudioGlyph name="voice" size={19}/></IconButton>
+                  <IconButton className="workspace-secondary-action" label={t('新建作品')} onClick={() => setDialog('newWork')}><StudioGlyph name="docs" size={19}/></IconButton>
                   <ThemeSwitch className="theme-toggle" />
                   <IconButton
                     label={t('专注画面（F）')}
@@ -3560,6 +3562,7 @@ export function App({
                   </button>
                 </div>
               </header>
+              <OfficeStatusSurface target={officeStatusHost}>
               {incomingCall && dialog !== 'calls' && <div className="call-incoming" role="status"><span>{incomingCall.hostName}{t('邀请你参加团队通话')}</span><button className="text-button" onClick={() => setDialog('calls')}>{t('查看邀请')}</button></div>}
               {(view !== 'editor' || directCallId) && teamVoice.state !== 'idle' && (
                 <TeamVoiceBanner room={teamVoice} direct={!!directCallId} onReturn={() => directCallId ? setDialog('calls') : void changeView('editor')} />
@@ -3614,6 +3617,7 @@ export function App({
                   </button>
                 </div>
               )}
+              </OfficeStatusSurface>
               <div className="workspace-status-stack">
                 <div
                   className="workspace-canvas-status"
@@ -3754,6 +3758,7 @@ export function App({
                       {view === 'docs' &&
                         (project ? (
                           <DocumentsView
+                            onStatusHost={setOfficeStatusHost}
                             onLoadBack={() => {
                               void changeView('editor');
                             }}
@@ -4739,7 +4744,7 @@ export function App({
       <Toast
         notice={notice?.view && notice.view !== view ? null : notice}
         dismiss={dismissNotice}
-        container={workspaceVisible ? noticeContainer : null}
+        container={workspaceVisible ? officeStatusHost ?? noticeContainer : null}
       />
     </>
   );

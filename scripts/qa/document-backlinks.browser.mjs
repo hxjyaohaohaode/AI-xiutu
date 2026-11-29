@@ -1,3 +1,4 @@
+import { officeMenu } from './studio-navigation.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -103,6 +104,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(origin + '/#/studio?project=' + fixture.projectId + '&document=' + target.id);
   const nav = page.getByRole('navigation', { name: '反向链接' });
+  await officeMenu(page,'来源与引用');
   await nav.getByText('11 份文档链接到这里').waitFor({ timeout: 25000 });
   const disclose = nav.locator('summary');
   await disclose.click();
@@ -140,8 +142,10 @@ try {
   const back = page.getByRole('button', { name: '返回 ' + target.title, exact: true });
   await back.waitFor();
   await back.click();
+  await officeMenu(page,'来源与引用');
   await nav.getByText('11 份文档链接到这里').waitFor();
   await page.reload();
+  await officeMenu(page,'来源与引用');
   await nav.getByText('11 份文档链接到这里').waitFor();
   assert.deepEqual(errors, []);
   await writeFile(

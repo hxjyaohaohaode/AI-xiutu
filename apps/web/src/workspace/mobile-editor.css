@@ -908,6 +908,10 @@
 
 /* The view switch and PNG download both need full touch targets on compact phones.
    The existing tools toggle reveals the less frequent trash and account actions. */
+@media (max-width: 759px) {
+  .studio-workspace[data-immersive-editor]:not([data-mobile-chrome-expanded])
+    .floating-topbar .workspace-top-actions > .workspace-secondary-action { display: none; }
+}
 @media (max-width: 403px) {
   .studio-workspace[data-immersive-editor]:not([data-mobile-chrome-expanded])
     .workspace-top-actions:has(.cloud-status-trigger) .photo-session-actions > [data-action='trash-photo'] {

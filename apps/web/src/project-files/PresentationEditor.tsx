@@ -1,3 +1,4 @@
+import { OfficeMenu } from './OfficeMenu';
 import {
   lazy,
   Suspense,
@@ -11,6 +12,7 @@ import {
   type PointerEvent,
 } from 'react';
 import {
+  CaretLeft, CaretRight, SlidersHorizontal,
   ArrowClockwise,
   ArrowCounterClockwise,
   ChartLine,
@@ -75,6 +77,15 @@ export const slidePosition = (item: SlideElement): CSSProperties => ({
 });
 
 
+function slideTextStyle(element: Extract<SlideElement, {kind: 'text'}>): CSSProperties {
+  return {
+    transform: 'rotate(' + element.rotation + 'deg)',
+    color: element.color, fontFamily: documentFontCss(element.font),
+    fontWeight: element.bold ? 700 : 400, fontSize: percent(element.size, 960).replace('%', 'cqw'),
+    textAlign: element.align,
+  };
+}
+
 export function SlideContent({ element }: { element: SlideElement }) {
   const resolveAsset = useContext(OfficeAssetUrl);
   const image = useMemo(() => {
@@ -116,14 +127,7 @@ export function SlideContent({ element }: { element: SlideElement }) {
   return (
     <span
       className="slide-text"
-      style={{
-        ...rotation,
-        color: element.color,
-        fontFamily: documentFontCss(element.font),
-        fontWeight: element.bold ? 700 : 400,
-        fontSize: percent(element.size, 960).replace('%', 'cqw'),
-        textAlign: element.align,
-      }}
+      style={slideTextStyle(element)}
     >
       {element.text}
     </span>
@@ -190,6 +194,10 @@ export function PresentationEditor({
   const [motionOpen,setMotionOpen] = useState(false), [show,setShow] = useState(false);
   const [copied,setCopied] = useState<ReturnType<typeof copySlideObject> | null>(null);
   const draggedPage = useRef<string | null>(null);
+  const [pagesOpen, setPagesOpen] = useState(false);
+  const [propertiesOpen, setPropertiesOpen] = useState(false);
+  const [editingText, setEditingText] = useState<string | null>(null);
+  const textHasUndoEntry = useRef(false);
   const [pageId, setPageId] = useState(document.slides[0]!.id);
   const [selectedId, setSelectedIdState] = useState<string | null>(null);
   // Multi-selection for align/distribute: Shift, ⌘ or Ctrl adds or removes objects.
@@ -289,6 +297,18 @@ export function PresentationEditor({
       ...slide,
       elements: slide.elements.map((item) => (item.id === element.id ? fitBox(element) : item)),
     });
+  }
+  function startTextEdit(id: string) {
+    cancelGesture(); setSelectedId(id); setPropertiesOpen(false);
+    textHasUndoEntry.current = false; setEditingText(id);
+  }
+  function typeOnSlide(element: Extract<SlideElement, {kind: 'text'}>, text: string) {
+    if (readOnly || text === element.text) return;
+    const next = { ...document, slides: document.slides.map(page => page.id !== slide.id ? page : {
+      ...page, elements: page.elements.map(item => item.id === element.id ? { ...element, text } : item),
+    }) };
+    if (textHasUndoEntry.current) store(next);
+    else if (commit(next)) textHasUndoEntry.current = true;
   }
   const arrangeIds = group.length ? group : selectedId ? [selectedId] : [];
   function arrange(next: SlideElement[]) {
@@ -421,6 +441,9 @@ export function PresentationEditor({
       else pasteObject();
       return;
     }
+    if ((event.key === 'Enter' || event.key === 'F2') && element.kind === 'text') {
+      event.preventDefault(); startTextEdit(element.id); return;
+    }
     if (event.key === 'Enter' && element.kind === 'image') {
       event.preventDefault();
       setSelectedId(element.id);
@@ -478,7 +501,47 @@ export function PresentationEditor({
   }
 
   return (
-    <section className="presentation-editor" aria-label={t('演示编辑器')}>
+    <section className="presentation-editor" aria-label={t('演示编辑器')} style={{ '--office-slide-ratio': canvasFrame(document.canvas).ratio } as CSSProperties}>
+      <div className="office-slide-tools">
+        <div className="office-page-navigation">
+          <button type="button" className="office-command" aria-label={t('上一张幻灯片')} disabled={slide === document.slides[0]}
+            onClick={() => { cancelGesture(); setSelectedId(null); setPageId(document.slides[document.slides.indexOf(slide)-1]!.id); }}><CaretLeft size={16}/></button>
+          <OfficeMenu label="幻灯片导航" className="office-page-menu" expanded={pagesOpen} onExpanded={setPagesOpen}
+            icon={<span>{document.slides.indexOf(slide)+1} / {document.slides.length}</span>}>
+        <nav className="slide-page-strip" aria-label={t('幻灯片列表')}>
+          {document.slides.map((item, i) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-current={slide.id === item.id ? 'page' : undefined}
+              draggable={!readOnly}
+              onDragStart={e => { draggedPage.current = item.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain',item.id); }}
+              onDragEnd={() => { draggedPage.current = null; }}
+              onDragOver={e => { if (!readOnly && draggedPage.current) e.preventDefault(); }}
+              onDrop={e => {
+                e.preventDefault(); const id = draggedPage.current; draggedPage.current = null;
+                const from = document.slides.find(page => page.id === id);
+                if (!readOnly && from && from.id !== item.id) {
+                  const slides = document.slides.filter(page => page.id !== from.id);
+                  slides.splice(i, 0, from); commit({ ...document, slides });
+                }
+              }}
+              onClick={() => {
+                cancelGesture();
+                setPageId(item.id); setPagesOpen(false);
+                setSelectedId(null);
+              }}
+            >
+              <span>{i + 1}</span>
+              {item.name || t('幻灯片')}
+            </button>
+          ))}
+        </nav>
+          </OfficeMenu>
+          <button type="button" className="office-command" aria-label={t('下一张幻灯片')} disabled={slide === document.slides.at(-1)}
+            onClick={() => { cancelGesture(); setSelectedId(null); setPageId(document.slides[document.slides.indexOf(slide)+1]!.id); }}><CaretRight size={16}/></button>
+        </div>
+
       {!readOnly && (
         <div className="office-toolbar" role="group" aria-label={t('演示排版工具')}>
           <button type="button" onClick={() => addPage()}>
@@ -578,149 +641,8 @@ export function PresentationEditor({
         </div>
       )}
       {readOnly && <button type="button" className="text-button" onClick={() => setShow(true)}><Play size={16}/>{t('放映')}</button>}
-      {show && <SlideShow deck={document} initialId={slide.id} author onTimings={readOnly ? undefined : times => commit({
-        ...document, slides: document.slides.map(page => times.has(page.id) ? { ...page, advanceMs: times.get(page.id)! } : page),
-      })} close={() => setShow(false)}/>}
-      {motionOpen && !readOnly && <SlideMotionPanel slide={slide} selected={selected?.id} update={updateSlide} close={() => setMotionOpen(false)}/>}
-      {insert && !readOnly && (
-        <div className="slide-insert">
-          {insert === 'image' ? (
-            <><select
-              aria-label={t('选择项目图片')}
-              value={assetId}
-              onChange={(e) => setAssetId(e.target.value)}
-            >
-              <option value="">{t(resourceLoading ? '读取中' : '选择项目图片')}</option>
-              {assets.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            {replaceId && <label className="inline-actions"><input type="checkbox" checked={keepCrop}
-              onChange={event => setKeepCrop(event.target.checked)} />{t('保留原裁剪与方向')}</label>}
-            <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
-              addAsset(asset); setAssetId(asset.id);
-            }}/></>
-          ) : (
-            <>
-              <select
-                aria-label={t('选择数据文档')}
-                value={sourceId}
-                onChange={(e) => setSourceId(e.target.value)}
-              >
-                <option value="">{t('选择数据文档')}</option>
-                {sources.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <button
-            className="button button-secondary"
-            type="button"
-            disabled={insert === 'image' ? !assetId : !sourceId}
-            onClick={insertSelected}
-          >
-            {t(insert === 'chart' ? '设计图表' : replaceId ? '替换此图' : '插入')}
-          </button>
-        </div>
-      )}
-      <div className="slide-workspace">
-        <nav className="slide-page-strip" aria-label={t('幻灯片列表')}>
-          {document.slides.map((item, i) => (
-            <button
-              type="button"
-              key={item.id}
-              aria-current={slide.id === item.id ? 'page' : undefined}
-              draggable={!readOnly}
-              onDragStart={e => { draggedPage.current = item.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain',item.id); }}
-              onDragEnd={() => { draggedPage.current = null; }}
-              onDragOver={e => { if (!readOnly && draggedPage.current) e.preventDefault(); }}
-              onDrop={e => {
-                e.preventDefault(); const id = draggedPage.current; draggedPage.current = null;
-                const from = document.slides.find(page => page.id === id);
-                if (!readOnly && from && from.id !== item.id) {
-                  const slides = document.slides.filter(page => page.id !== from.id);
-                  slides.splice(i, 0, from); commit({ ...document, slides });
-                }
-              }}
-              onClick={() => {
-                cancelGesture();
-                setPageId(item.id);
-                setSelectedId(null);
-              }}
-            >
-              <span>{i + 1}</span>
-              {item.name || t('幻灯片')}
-            </button>
-          ))}
-        </nav>
-        <div
-          className="slide-canvas"
-          ref={stage}
-          aria-label={t('幻灯片画布')}
-          style={{ backgroundColor: slide.background, aspectRatio: canvasFrame(document.canvas).ratio }}
-          onPointerDown={(e) => {
-            if (e.target === stage.current) setSelectedId(null);
-          }}
-          onPointerMove={movePointer}
-          onPointerUp={finishPointer}
-          onPointerCancel={cancelGesture}
-          onLostPointerCapture={cancelGesture}
-        >
-          {slide.elements.map((original) => {
-            const element = preview?.element.id === original.id ? preview.element : original;
-            const active = selectedId === element.id || group.includes(element.id);
-            const name = objectLabel(element);
-            return (
-              <div
-                key={element.id}
-                className="slide-object"
-                style={slidePosition(element)}
-                data-selected={active}
-              >
-                <button
-                  type="button"
-                  className="slide-select-object"
-                  aria-label={name}
-                  aria-pressed={active}
-                  onClick={(event) => {
-                    if (!(event.shiftKey || event.metaKey || event.ctrlKey)) setSelectedId(element.id);
-                  }}
-                  onDoubleClick={() => { if (!readOnly && element.kind === 'image') { setSelectedId(element.id); setEditingPicture(element.id); } }}
-                  onKeyDown={(event) => press(event, element)}
-                  onPointerDown={(event) => startGesture(event, original, 'move')}
-                >
-                  <SlideContent element={element} />
-                </button>
-                {selectedId === element.id && group.length < 2 && !element.positionLocked && !readOnly && (
-                  <button
-                    type="button"
-                    className="slide-resize"
-                    aria-label={t('拖动调整大小')}
-                    onPointerDown={(event) => startGesture(event, original, 'resize')}
-                  />
-                )}
-              </div>
-            );
-          })}
-          {preview?.x !== undefined && (
-            <div
-              className="slide-guide vertical"
-              style={{ left: percent(preview.x, slideSize.width) }}
-            />
-          )}
-          {preview?.y !== undefined && (
-            <div
-              className="slide-guide horizontal"
-              style={{ top: percent(preview.y, slideSize.height) }}
-            />
-          )}
-        </div>
-      </div>
+      {!readOnly && <OfficeMenu label="页面与对象属性" className="office-properties-menu" expanded={propertiesOpen} onExpanded={setPropertiesOpen}
+        icon={<SlidersHorizontal size={19}/>}>
       {!readOnly &&
         (selected ? (
           <div className="slide-inspector">
@@ -973,6 +895,144 @@ export function PresentationEditor({
             </button></div></details>
           </div>
         ))}
+      </OfficeMenu>}
+      </div>
+      {show && <SlideShow deck={document} initialId={slide.id} author onTimings={readOnly ? undefined : times => commit({
+        ...document, slides: document.slides.map(page => times.has(page.id) ? { ...page, advanceMs: times.get(page.id)! } : page),
+      })} close={() => setShow(false)}/>}
+      {motionOpen && !readOnly && <SlideMotionPanel slide={slide} selected={selected?.id} update={updateSlide} close={() => setMotionOpen(false)}/>}
+      {insert && !readOnly && (
+        <div className="slide-insert">
+          {insert === 'image' ? (
+            <><select
+              aria-label={t('选择项目图片')}
+              value={assetId}
+              onChange={(e) => setAssetId(e.target.value)}
+            >
+              <option value="">{t(resourceLoading ? '读取中' : '选择项目图片')}</option>
+              {assets.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+            {replaceId && <label className="inline-actions"><input type="checkbox" checked={keepCrop}
+              onChange={event => setKeepCrop(event.target.checked)} />{t('保留原裁剪与方向')}</label>}
+            <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
+              addAsset(asset); setAssetId(asset.id);
+            }}/></>
+          ) : (
+            <>
+              <select
+                aria-label={t('选择数据文档')}
+                value={sourceId}
+                onChange={(e) => setSourceId(e.target.value)}
+              >
+                <option value="">{t('选择数据文档')}</option>
+                {sources.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={insert === 'image' ? !assetId : !sourceId}
+            onClick={insertSelected}
+          >
+            {t(insert === 'chart' ? '设计图表' : replaceId ? '替换此图' : '插入')}
+          </button>
+        </div>
+      )}
+      <div className="slide-workspace">
+
+        <div
+          className="slide-canvas"
+          ref={stage}
+          aria-label={t('幻灯片画布')}
+          style={{ backgroundColor: slide.background, aspectRatio: canvasFrame(document.canvas).ratio }}
+          onPointerDown={(e) => {
+            if (e.target === stage.current) setSelectedId(null);
+          }}
+          onPointerMove={movePointer}
+          onPointerUp={finishPointer}
+          onPointerCancel={cancelGesture}
+          onLostPointerCapture={cancelGesture}
+        >
+          {slide.elements.map((original) => {
+            const element = preview?.element.id === original.id ? preview.element : original;
+            const active = selectedId === element.id || group.includes(element.id);
+            const name = objectLabel(element);
+            return (
+              <div
+                key={element.id}
+                className="slide-object"
+                style={slidePosition(element)}
+                data-selected={active}
+              >
+                {editingText === element.id && element.kind === 'text' && !readOnly ?
+                  <textarea className="slide-inline-text" aria-label={t('在幻灯片上编辑文字')} autoFocus maxLength={5000}
+                    value={element.text} style={slideTextStyle(element)}
+                    onFocus={event => event.currentTarget.setSelectionRange(element.text.length, element.text.length)}
+                    onChange={event => typeOnSlide(element, event.target.value)} onBlur={() => setEditingText(null)}
+                    onKeyDown={event => {
+                      if (event.nativeEvent.isComposing) return;
+                      if (event.key === 'Escape' || (event.key === 'Enter' && (event.ctrlKey || event.metaKey))) {
+                        event.preventDefault();
+                        const holder = event.currentTarget.parentElement;
+                        setEditingText(null);
+                        requestAnimationFrame(() => holder?.querySelector<HTMLButtonElement>('.slide-select-object')?.focus());
+                      }
+                    }}/> :
+                <button
+                  type="button"
+                  className="slide-select-object"
+                  aria-label={name}
+                  aria-pressed={active}
+                  onClick={(event) => {
+                    if (!(event.shiftKey || event.metaKey || event.ctrlKey)) setSelectedId(element.id);
+                  }}
+                  onDoubleClick={() => {
+                    if (readOnly) return;
+                    setSelectedId(element.id);
+                    if (element.kind === 'image') setEditingPicture(element.id);
+                    else if (element.kind === 'text') startTextEdit(element.id);
+                    else setPropertiesOpen(true);
+                  }}
+                  onKeyDown={(event) => press(event, element)}
+                  onPointerDown={(event) => startGesture(event, original, 'move')}
+                >
+                  <SlideContent element={element} />
+                </button>}
+                {editingText !== element.id && selectedId === element.id && group.length < 2 && !element.positionLocked && !readOnly && (
+                  <button
+                    type="button"
+                    className="slide-resize"
+                    aria-label={t('拖动调整大小')}
+                    onPointerDown={(event) => startGesture(event, original, 'resize')}
+                  />
+                )}
+              </div>
+            );
+          })}
+          {preview?.x !== undefined && (
+            <div
+              className="slide-guide vertical"
+              style={{ left: percent(preview.x, slideSize.width) }}
+            />
+          )}
+          {preview?.y !== undefined && (
+            <div
+              className="slide-guide horizontal"
+              style={{ top: percent(preview.y, slideSize.height) }}
+            />
+          )}
+        </div>
+      </div>
+
       {photoMatch && !readOnly && photoMatch.key===photoKey && <PhotoMatchDialog items={pictures} initial={photoMatch.reference} close={()=>setPhotoMatch(null)} apply={grades=>commit({...document,slides:document.slides.map(page=>({...page,elements:page.elements.map(p=>{
         const grade=grades.get(page.id+'/'+p.id);return p.kind==='image'&&grade?{...p,edit:{...p.edit,version:1,colorMatch:grade}}:p;
       })}))})}/>}

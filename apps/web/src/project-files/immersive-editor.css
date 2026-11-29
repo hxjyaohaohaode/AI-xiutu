@@ -1,0 +1,262 @@
+/* The open file owns the viewport. Library navigation is restored on return. */
+.office-immersive-root {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  isolation: isolate;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--surface-secondary, #f2f3f0);
+}
+.office-immersive-root .studio-view.documents-view,
+.office-immersive-root .studio-view.documents-view .document-workspace {
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.office-immersive-root .documents-view > .view-heading { display: none; }
+.office-immersive-root .studio-view.documents-view .document-workspace > .surface.document-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.office-immersive-root .studio-view.documents-view .office-file-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: start;
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  flex: none;
+  height: 48px;
+  margin: 0;
+  gap: 8px;
+  padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface, white);
+}
+.office-immersive-root .studio-view.documents-view .office-file-bar .document-title {
+  display: block;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-align: start;
+  text-overflow: ellipsis;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.office-file-actions, .office-page-navigation, .office-slide-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.office-file-actions { flex: none; margin-inline-start: auto; }
+.office-file-actions > .document-link-back { max-width: 17vw; overflow: hidden; white-space: nowrap; }
+.office-command, .office-file-bar .document-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 4px 7px;
+  gap: 4px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.office-command:is(:hover, [aria-expanded='true']):enabled { background: var(--accent-soft); }
+.office-command:disabled { opacity: .45; cursor: default; }
+.office-command:focus-visible, .office-file-bar .document-title:focus-visible { outline: 2px solid var(--color-focus, #886b2e); outline-offset: -2px; }
+.office-menu { position: relative; display: inline-flex; flex: none; }
+.office-menu-content[hidden] { display: none !important; }
+.office-menu-content {
+  position: absolute;
+  inset-block-start: calc(100% + 3px);
+  inset-inline-end: 0;
+  z-index: 15;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-inline-size: min(14rem, 85vw);
+  max-inline-size: min(90vw, 28rem);
+  max-block-size: calc(100dvh - 105px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface, white);
+  box-shadow: 0 8px 28px #17251a26;
+  text-align: start;
+  font-weight: 400;
+}
+.office-menu-content .text-button { text-align: start; justify-content: start; }
+.office-menu-content > :is(button, label) { min-height: 36px; }
+.office-menu-content > .office-autosave { padding-inline: 8px; }
+.office-page-menu .office-menu-content { inset-inline-start: 0; inset-inline-end: auto; }
+.office-source-menu .office-menu-content, .office-properties-menu .office-menu-content { width: min(24rem, 82vw); }
+.office-immersive-root .office-composer { width: 100%; min-width: 0; padding: 0; }
+.office-immersive-root .office-composer > .office-toolbar,
+.office-slide-tools > .office-toolbar, .office-immersive-root .project-format-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px max(8px, env(safe-area-inset-left));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  white-space: nowrap;
+  background: var(--surface, white);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.office-immersive-root .office-composer > .office-toolbar > *,
+.office-slide-tools > .office-toolbar > * { flex: none; }
+.office-immersive-root .project-format-tools { position: relative; top: auto; }
+.office-immersive-root .office-composer > :is(.office-settings, .office-watermark-settings) { padding-inline: 1rem; background: var(--surface); }
+.office-immersive-root .project-rich-document { width: 100%; max-width: none; margin: 0; }
+.office-immersive-root .project-rich-document .doc-body {
+  display: block; position: relative; padding: clamp(8px, 1.3vw, 20px) 12px;
+}
+.office-immersive-root .project-rich-document .doc-outline {
+  position: absolute; top: 8px; inset-inline-start: 8px; z-index: 5;
+  width: min(17rem, 80vw); background: var(--surface); box-shadow: 0 3px 22px #18271324;
+}
+.office-immersive-root .project-rich-document .doc-page,
+.office-immersive-root .office-composer > :is(textarea, .office-prose) {
+  display: block;
+  width: min(100%, 850px);
+  max-width: 850px;
+  min-height: calc(100dvh - 130px);
+  margin: 0 auto;
+  padding: clamp(20px, 4.3vw, 66px);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background-color: var(--surface, white);
+  box-shadow: 0 2px 9px #1827130c;
+}
+.office-immersive-root .office-composer > :is(textarea, .office-prose) { margin-block-start: 12px; }
+.office-immersive-root .project-rich-document .doc-status { max-width: 850px; margin: 0 auto; }
+.office-immersive-root .presentation-editor { display: flex; flex-direction: column; flex: 1; width: 100%; max-width: none; margin: 0; gap: 0; }
+.office-slide-tools {
+  position: relative; z-index: 6; min-height: 44px; padding-inline: 8px;
+  border-bottom: 1px solid var(--line); background: var(--surface, white);
+}
+.office-immersive-root .presentation-editor .office-slide-tools > .office-toolbar {
+  display: flex; flex: 1 1 0; width: 0; min-width: 0; flex-flow: row nowrap;
+  justify-content: start; align-items: center; gap: 2px; margin: 0; padding: 2px 6px;
+  overflow-x: auto; white-space: nowrap; scrollbar-width: none; border: 0;
+}
+.office-immersive-root .presentation-editor .office-slide-tools > .office-toolbar > * { flex: none; }
+.office-page-navigation { flex: none; }
+.office-page-navigation .office-command { font-size: .84rem; font-variant-numeric: tabular-nums; }
+.office-page-menu .slide-page-strip { display: grid; }
+.office-immersive-root .slide-workspace {
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: start center;
+  flex: 1; gap: 0; width: 100%; margin: 0; padding: 14px 18px;
+}
+.presentation-editor .slide-object textarea.slide-inline-text {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0;
+  resize: none; padding: 0; margin: 0; border: 0; border-radius: 0; outline: 1px solid #126cce;
+  color: inherit; background: transparent; line-height: 1.14; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.office-immersive-root .slide-workspace > .slide-canvas {
+  inline-size: min(100%, calc((100dvh - 126px) * var(--office-slide-ratio, 1.777778)));
+  max-inline-size: 100%; margin: 0 auto;
+}
+.documents-view .document-list .document-continue { display: inline-flex; }
+@media (max-width: 650px) {
+  .office-immersive-root .studio-view.documents-view .office-file-bar { gap: 2px; padding-inline: 3px; }
+  .office-file-bar .document-save-state { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .office-command, .office-file-bar .document-back { min-height: 44px; min-width: 44px; }
+  .office-file-actions, .office-page-navigation, .office-slide-tools { gap: 0; }
+  .office-file-actions > .document-link-back { flex: none; min-width: 40px; max-width: 44px; font-size: 0; }
+  .office-slide-tools { padding-inline: 2px; }
+  .office-immersive-root .project-rich-document .doc-body { padding: 0; }
+  .office-immersive-root .project-rich-document .doc-page,
+  .office-immersive-root .office-composer > :is(textarea, .office-prose) { padding: 22px 20px; border: 0; margin: 0; }
+  .office-immersive-root .slide-workspace { padding: 12px 4px; }
+  .office-source-menu .office-menu-content { position: fixed; inset: 49px 8px auto; width: auto; max-width: none; }
+}
+@media (max-height: 500px) {
+  .office-immersive-root .slide-workspace { padding: 4px 10px; }
+  .office-immersive-root .slide-workspace > .slide-canvas { inline-size: min(100%, calc((100dvh - 102px) * var(--office-slide-ratio, 1.777778))); }
+}
+
+.office-immersive-root .doc-page figure.office-embed:has(img), .fc-paper figure.office-embed:has(img) { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.office-embed img[data-picture-align] { max-width: 100%; max-height: none; height: auto; }
+.office-embed img[data-picture-align='left'] { margin-inline: 0 auto; }
+.office-embed img[data-picture-align='right'] { margin-inline: auto 0; }
+.project-rich-document .doc-table-source { display: none; }
+.project-rich-document .doc-table-scroll { overflow: auto; max-width: 100%; margin-block: .65em; }
+.doc-table-scroll table { min-width: min(100%, 20rem); max-width: 100%; border-collapse: collapse; text-align: start; }
+.doc-table-scroll :is(td, th) { padding: .35em .6em; border: 1px solid var(--line); text-align: start; overflow-wrap: anywhere; }
+.doc-table-scroll th { background: var(--surface-secondary); }
+.doc-table-scroll td button, .doc-table-scroll th button { min-height: 28px; width: 100%; border: 0; padding: 0; text-align: inherit; font: inherit; color: inherit; background: transparent; cursor: text; }
+.doc-cell-edit label { display: grid; gap: .4rem; }
+.doc-cell-edit input { width: 100%; }
+.office-activity-host { position: fixed; z-index: 18; inset: auto 0 max(.6rem, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: .35rem; pointer-events: none; }
+.office-activity-host:empty { display: none; }
+.office-activity-host > * { pointer-events: auto; max-width: calc(100vw - 16px); }
+.office-activity-host :is(.toast, .ai-activity-banner, .call-incoming) { position: static; transform: none; margin: 0; width: max-content; border-radius: 10px; box-shadow: 0 2px 12px #1827131f; }
+.office-immersive-root [data-focus-file] :is(.office-file-bar, .doc-command-bar, .office-slide-tools, .office-composer > .office-toolbar) { display: none !important; }
+.office-restore-tools { position: fixed; z-index: 10; top: max(6px, env(safe-area-inset-top)); inset-inline-end: max(8px, env(safe-area-inset-right)); background: var(--surface); box-shadow: 0 1px 6px #142a241a; }
+.office-immersive-root [data-focus-file] .slide-workspace { padding: 6px 10px; }
+.office-immersive-root [data-focus-file] .slide-workspace > .slide-canvas { inline-size: min(100%, calc((100dvh - 12px) * var(--office-slide-ratio, 1.777778))); }
+.studio-workspace.office-underlay { visibility: hidden; }
+.doc-command-bar { display: flex; align-items: center; min-width: 0; }
+.doc-command-bar > .project-format-tools { flex: 1; min-width: 0; }
+.office-immersive-root .doc-command-bar { background: var(--surface, white); border-bottom: 1px solid var(--line); }
+.office-immersive-root .doc-command-bar .project-format-tools { border: 0; }
+.office-paragraph-menu .office-menu-content { gap: .6rem; }
+.office-paragraph-menu input { width: 7em; display: block; }
+.office-document-menu .office-toolbar { display: grid; gap: 2px; border: 0; }
+.office-document-menu .office-toolbar > button { justify-content: start; }
+.office-document-menu .office-toolbar > button[title]::after { content: attr(title); }
+.office-document-menu .office-toolbar > button[aria-label="排版预览"]::after { content: none; }
+.office-document-menu .office-insert { flex-wrap: wrap; }
+.office-document-commands:empty { display: none; }
+@media (max-width:650px) {
+  .office-document-menu .office-menu-content { position: fixed; inset: 49px 8px auto; max-width: none; }
+}

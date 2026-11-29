@@ -14,12 +14,14 @@ export function ExportContent({
   formatting,
   captureCover,
   formats,
+  onExported,
 }: {
   title: string;
   body: string;
   formatting?: DocumentFormat | null;
   captureCover?: CaptureProjectCover;
   formats?: readonly FileFormat[];
+  onExported?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -59,7 +61,10 @@ export function ExportContent({
           .trim() || t('文档');
       const file = await exportContent(format, sourceTitle, body, cover?.imageDataUrl, formatting);
       cover?.assertCurrent();
-      if (ticket.current === id) downloadBlob(file, name + '.' + format);
+      if (ticket.current === id) {
+        downloadBlob(file, name + '.' + format);
+        onExported?.();
+      }
     } catch (cause) {
       if (ticket.current === id)
         setError(cause instanceof Error ? cause.message : '文件导出失败。');

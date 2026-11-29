@@ -37,7 +37,9 @@ export function OfficeBlockView({
   if (block.kind === 'image')
     return (
       <figure className="office-embed">
-        <img loading="lazy" src={imageUrl ?? '/v1/assets/' + block.assetId + '/thumbnail'} alt={block.title || t('文档内图片')} />
+        <img loading="lazy" src={imageUrl ?? '/v1/assets/' + block.assetId + '/thumbnail'} alt={block.title || t('文档内图片')}
+          width={block.frame && block.frame.widthEmu / 9525} height={block.frame && block.frame.heightEmu / 9525}
+          data-picture-align={block.frame?.align} style={block.frame ? {aspectRatio: block.frame.widthEmu + ' / ' + block.frame.heightEmu} : undefined} />
         {block.title && <figcaption>{block.title}</figcaption>}
       </figure>
     );

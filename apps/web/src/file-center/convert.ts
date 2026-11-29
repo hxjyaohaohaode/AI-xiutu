@@ -169,13 +169,31 @@ export async function docxFromBlob(name: string, blob: Blob,nativeLines?:Map<num
   return docxFromParts(name, files, items.filter((item) => item.path.startsWith('word/media/')).length,undefined,nativeLines);
 }
 
+type ImportedDrawing = { id: string; frame?: { widthEmu: number; heightEmu: number; align: 'left' | 'center' | 'right' } };
+
+function paragraphDrawings(xml: string): ImportedDrawing[] {
+  const result: ImportedDrawing[] = [];
+  const alignValue = /<w:jc\b[^>]*\bw:val="([^"]+)"/.exec(xml)?.[1];
+  const align = alignValue === 'center' || alignValue === 'right' ? alignValue : 'left';
+  for (const part of xml.matchAll(/<w:drawing\b[\s\S]*?<\/w:drawing>|<v:imagedata\b[^>]*>/g)) {
+    const extent = /<wp:extent\b[^>]*>/.exec(part[0])?.[0] ?? '';
+    const widthEmu = Number(/\bcx="(\d+)"/.exec(extent)?.[1]), heightEmu = Number(/\bcy="(\d+)"/.exec(extent)?.[1]);
+    const frame = widthEmu > 0 && widthEmu <= 91440000 && heightEmu > 0 && heightEmu <= 91440000 ? { widthEmu, heightEmu, align } as const : undefined;
+    for (const image of part[0].matchAll(/<(?:a:blip|v:imagedata)\b[^>]*?\br:(?:embed|id)="([\w.-]+)"/g)) {
+      result.push({id: image[1]!, frame});
+      if (result.length === 16) return result;
+    }
+  }
+  return result;
+}
+
 /** Keeps the text-only conversion available and gives the file center a local, ordered picture preview. */
 export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal) {
   const { items } = await readZip(blob, '');
   const media = items.filter((item) => /^word\/media\//.test(item.path));
   const relationshipPart = 'word/_rels/document.xml.rels';
   const files = await readPackageParts(items, (path) => docxWanted(path) || path === relationshipPart, 48 * 1024 ** 2, signal);
-  const drawings = new Map<number, string[]>();
+  const drawings = new Map<number, ImportedDrawing[]>();
   const draft = docxFromParts(name, files, media.length, drawings);
   const images = new Map<string, Blob>();
   const ids = new Map<string, string>();
@@ -195,7 +213,7 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
   }
 
   let bytes = 0;
-  for (const rid of new Set([...drawings.values()].flat())) {
+  for (const rid of new Set([...drawings.values()].flat().map(ref => ref.id))) {
     signal?.throwIfAborted();
     if (images.size >= 16) break;
     const item = byId.get(rid);
@@ -219,21 +237,21 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
   for (let line = 0; line <= end; line++) {
     remap.set(line, lines.length);
     lines.push(original[line] ?? '');
-    for (const rid of drawings.get(line) ?? []) {
-      const assetId = ids.get(rid);
-      if (assetId) lines.push(writeOfficeBlock({ kind: 'image', assetId, title: '' }));
+    for (const ref of drawings.get(line) ?? []) {
+      const assetId = ids.get(ref.id);
+      if (assetId) lines.push(writeOfficeBlock({ kind: 'image', assetId, title: '', ...(ref.frame ? {frame: ref.frame} : {}) }));
     }
   }
   const formatting = draft.formatting && { ...draft.formatting, paragraphs: draft.formatting.paragraphs.map((p) => ({ ...p, line: remap.get(p.line)! })) };
   const body = lines.join('\n');
   if (body.length > LIMITS.textChars) throw new Error('Word 文档超过 100000 字符，请拆分后导入。');
   const notes = draft.notes.filter(n => !n.includes('张图片未导入'));
-  if ([...drawings.values()].some(list => list.some(id => !ids.has(id))))
+  if ([...drawings.values()].some(list => list.some(ref => !ids.has(ref.id))))
     notes.push('部分图片未能读取，请在原稿中核对格式与尺寸。');
   return { draft, preview: { ...draft, body, formatting, notes, embeddedPictures }, images };
 }
 
-function docxFromParts(name: string, files: Parts, images: number, drawings?: Map<number, string[]>,nativeLines?:Map<number,NativeParagraphSpan>): DocumentDraft {
+function docxFromParts(name: string, files: Parts, images: number, drawings?: Map<number, ImportedDrawing[]>,nativeLines?:Map<number,NativeParagraphSpan>): DocumentDraft {
   const documentXml = files['word/document.xml'];
   if (!documentXml) throw new Error('这不是有效的 Word 文档。');
   const xml = strFromU8(documentXml);
@@ -280,11 +298,7 @@ function docxFromParts(name: string, files: Parts, images: number, drawings?: Ma
   };
   for (const block of body.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g)) {
     const chunk = block[0];
-    const refs: string[] = [];
-    if (drawings && drawings.size < 200) for (const match of chunk.matchAll(/\br:(?:embed|id)="([\w.-]+)"/g)) {
-      refs.push(match[1]!);
-      if (refs.length === 16) break;
-    }
+    const refs = drawings && drawings.size < 200 ? paragraphDrawings(chunk) : [];
     if (chunk.startsWith('<w:tbl>')) {
       const rows = [...chunk.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)].map((row) =>
         [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((cell) =>

@@ -465,6 +465,20 @@ def measures(root):
     back=load_json(root/'connected/知识反链/backlinks.json')
     if back.get('sources')==11 and len(back.get('linkKinds',[]))==5 and back.get('privateSourceDenied')==404 and back.get('returned') and back.get('reloaded'):
         mark('02',[14],VERIFIED,'登录读者查看五种引用及共十一份授权来源并回到原文，不重复展示同一来源。不可访问来源不进入列表；直接请求返回 404。','connected/知识反链/backlinks.json')
+    immersive=load_json(root/'immersive/browser.json')
+    forms=immersive.get('formats',{})
+    frames=immersive.get('frames',[])
+    viewport_sizes={(1440,900),(820,1100),(390,844),(844,390)}
+    variants=['Word','PowerPoint','PDF','Markdown','HTML','PowerPoint-文字编辑','PDF-页面编辑','Markdown-源码编辑','HTML-源码编辑']
+    if not immersive.get('errors') and all({tuple(f['viewport']) for f in frames if f.get('format')==v and f.get('headerHit') and f.get('contentHit') and f.get('overflow',2)<=1 and not f.get('sideList') and not f.get('heading')}==viewport_sizes for v in variants):
+        proof='immersive/沉浸编辑实测.html'
+        if (root/proof).is_file() and forms.get('Word',{}).get('focusReturn'):
+            mark('01',[27],VERIFIED,'五类文件独占工作区，四种屏幕下正文或画布水平居中。进入专注编辑可隐藏工具，用 Esc 或返回按钮恢复。',proof)
+            mark('01',[9,14],PARTIAL,'同一文件入口识别 DOCX、PPTX、PDF、Markdown、HTML。文字、表格单元格和幻灯片对象使用相应编辑工具；其他载体和空间入口另验。',proof)
+        if forms.get('Word',{}).get('editableTableCell'):
+            mark('11',[26],PARTIAL,'从真实 DOCX 打开后按单元格编辑并保存重开。合并、拆分和独立列宽另验。','immersive/browser.json')
+        if forms.get('PDF',{}).get('fitAndZoom') and (root/'immersive/PDF原件与副本复核.json').is_file():
+            mark('19',[7,12,13],PARTIAL,'三页真实 PDF 单页适宽、适合整页、150% 放大、旋转与移页后另存。独立渲染器逐页复核文本和像素。双页阅读、按范围拆分及裁切另验。','immersive/PDF原件与副本复核.json')
     return evidence,conditions
 
 

@@ -1,3 +1,8 @@
+export async function officeMenu(page, label, open = true) {
+  const button = page.getByRole('button', {name: label, exact: true});
+  if ((await button.getAttribute('aria-expanded') === 'true') !== open) await button.click();
+}
+
 export async function leaveMobileTool(page) {
   const back = page.locator('.mobile-inspector-actions > button:first-child:visible');
   if (!(await back.isVisible())) return;

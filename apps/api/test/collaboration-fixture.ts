@@ -177,7 +177,7 @@ export async function collaborationFixture(
   const close = async () => {
     await app.close();
     await db.end();
-    await rm(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
   };
   return {
     db,

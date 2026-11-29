@@ -29,6 +29,7 @@ import { ZoomStage } from './ZoomStage';
 import { SheetViewer, type SheetSelection } from './SheetViewer';
 import { rangeCsv, type SheetPreview } from './sheet-preview';
 
+const PdfEditor = lazy(() => import('./PdfEditor').then(m => ({ default: m.PdfEditor })));
 const DocumentPreview = lazy(() => import('../project-files/DocumentComposer').then((m) => ({ default: m.DocumentPreview })));
 const PresentationEditor = lazy(() => import('../project-files/PresentationEditor').then((m) => ({ default: m.PresentationEditor })));
 
@@ -41,6 +42,8 @@ export type Meta = Record<string, string>;
 export interface ViewerProps {
   item: Item;
   source: boolean;
+  onDirty: (value: boolean) => void;
+  onCopy: (blob: Blob) => void;
   onMeta: (meta: Meta) => void;
   onPlan: (plan: ImportPlan | null) => void;
   onSourceable: (yes: boolean) => void;
@@ -643,38 +646,43 @@ function TextLike({ item, blob, code, onMeta, onPlan }: { item: Item; blob: Blob
   return <TextViewer blob={blob} code={code} onMeta={onMeta} />;
 }
 
-function MarkupViewer({ item, blob, source, onMeta, onPlan }: { item: Item; blob: Blob; source: boolean; onMeta: (m: Meta) => void; onPlan: (p: ImportPlan | null) => void }) {
+function MarkupViewer({ item, blob, source, onMeta, onPlan, onCopy, onDirty }: Pick<ViewerProps, 'item' | 'source' | 'onMeta' | 'onPlan' | 'onCopy' | 'onDirty'> & { blob: Blob }) {
+  const [draft, setDraft] = useState<string | null>(null);
   const tooBig = blob.size > 8 * 1024 * 1024;
   const text = useLoad(async () => (tooBig ? '' : decodeText(new Uint8Array(await blob.arrayBuffer()))), [blob]);
+  const content = draft ?? (text.state === 'ready' ? text.value : '');
+  const modified = text.state === 'ready' && draft !== null && draft !== text.value;
+  useEffect(() => { onDirty(modified); }, [modified, onDirty]);
   useEffect(() => {
     if (text.state !== 'ready') return;
     if (item.kind === 'html') {
       onPlan({
         as: 'document',
         build: async () => {
-          const converted = htmlToMarkdown(text.value || decodeText(new Uint8Array(await blob.slice(0, 8 * 1024 * 1024).arrayBuffer())));
+          const converted = htmlToMarkdown(tooBig ? decodeText(new Uint8Array(await blob.slice(0, 8 * 1024 * 1024).arrayBuffer())) : content);
           return { title: converted.title || baseName(item.name), body: converted.body, notes: ['网页中的脚本、样式、表单和媒体不会导入。'] };
         },
       });
     } else
       onPlan({
         as: 'document',
-        build: async () => textDocument(item.name, new Uint8Array(await blob.slice(0, LIMITS.textChars * 4).arrayBuffer())),
+        build: async () => textDocument(item.name, tooBig ? new Uint8Array(await blob.slice(0, LIMITS.textChars * 4).arrayBuffer()) : new TextEncoder().encode(content)),
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
-  if (source || tooBig) return <TextViewer blob={blob} code onMeta={onMeta} />;
+  }, [text, content]);
+  if (tooBig) return <TextViewer blob={blob} code onMeta={onMeta} />;
   if (text.state === 'loading') return <Skeleton shape="page" />;
   if (text.state === 'error') return <Problem message={text.message} />;
-  return item.kind === 'html' ? (
-    <iframe className="fc-frame fc-frame-page" title={item.name} sandbox="" referrerPolicy="no-referrer" srcDoc={sandboxedHtml(text.value)} />
-  ) : (
-    <div className="fc-scroll">
-      <div className="fc-paper">
-        <MarkdownView text={text.value} />
-      </div>
-    </div>
-  );
+  return <div className="fc-markup-workspace">
+    {modified && <div className="fc-local-tools">
+      <button type="button" className="fc-primary" onClick={() => onCopy(new Blob([content], { type: item.kind === 'html' ? 'text/html;charset=utf-8' : 'text/markdown;charset=utf-8' }))}>{t('另存副本')}</button>
+    </div>}
+    {source ?
+      <textarea className="fc-markup-source" aria-label={t('文件源码')} spellCheck={false} value={content} onChange={e => setDraft(e.target.value)}/> :
+      item.kind === 'html' ?
+        <iframe className="fc-frame fc-frame-page" title={item.name} sandbox="" referrerPolicy="no-referrer" srcDoc={sandboxedHtml(content)} /> :
+        <div className="fc-scroll"><div className="fc-paper"><MarkdownView text={content} /></div></div>}
+  </div>;
 }
 
 function ArchiveSummary({ item, onExpand }: { item: Item; onExpand: () => void }) {
@@ -698,7 +706,7 @@ export function Viewer(props: ViewerProps) {
   const { item, source, onMeta, onPlan, onSourceable, onExpand, onSwipe } = props;
   const blob = useLoad((signal) => item.blob(signal), [item]);
   useEffect(() => {
-    onSourceable(item.kind === 'markdown' || item.kind === 'html' || item.kind === 'json');
+    onSourceable(((item.kind === 'markdown' || item.kind === 'html') && item.size <= 8 * 1024 * 1024) || item.kind === 'json');
     onPlan(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item]);
@@ -729,14 +737,15 @@ export function Viewer(props: ViewerProps) {
       return <EpubViewer blob={b} onMeta={onMeta} onPlan={onPlan} />;
     case 'markdown':
     case 'html':
-      return <MarkupViewer item={item} blob={b} source={source} onMeta={onMeta} onPlan={onPlan} />;
+      return <MarkupViewer item={item} blob={b} source={source} onMeta={onMeta} onPlan={onPlan} onDirty={props.onDirty} onCopy={props.onCopy}/>;
     case 'json':
       return <JsonViewer item={item} blob={b} source={source} onMeta={onMeta} />;
     case 'text':
     case 'code':
       return <TextLike item={item} blob={b} code={item.kind === 'code'} onMeta={onMeta} onPlan={onPlan} />;
     case 'pdf':
-      return <PdfFrame item={item} blob={b} />;
+      return item.size > 64 * 1024 * 1024 ? <div className="fc-pdf-workspace"><p className="fc-note" role="status">{t('此文件超过 64 MiB，可在系统阅读器中查看。')}</p><PdfFrame item={item} blob={b}/></div> :
+        <Suspense fallback={<Skeleton shape="page"/>}><PdfEditor item={item} blob={b} onDirty={props.onDirty} onCopy={props.onCopy}/></Suspense>;
     case 'audio':
     case 'video':
       return <MediaViewer item={item} blob={b} onMeta={onMeta} />;
@@ -755,5 +764,5 @@ export function Viewer(props: ViewerProps) {
 
 function PdfFrame({ item, blob }: { item: Item; blob: Blob }) {
   const url = useObjectUrl(blob, 'application/pdf');
-  return url ? <iframe className="fc-frame fc-frame-page" title={item.name} src={url} /> : <Skeleton shape="page" />;
+  return url ? <iframe className="fc-frame fc-frame-page" title={item.name} src={url + '#navpanes=0&view=FitH'} /> : <Skeleton shape="page" />;
 }

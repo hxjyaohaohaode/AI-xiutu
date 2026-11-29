@@ -1,3 +1,4 @@
+import { officeMenu } from './studio-navigation.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -91,6 +92,7 @@ async function getDocument(title) {
 
 async function download(page, extension, root = page) {
   const menu = root.getByRole('combobox', { name: '下载文件', exact: true });
+  if (!(await menu.isVisible()) && root === page) await officeMenu(page,'文件操作');
   await menu.click();
   const [file] = await Promise.all([
     page.waitForEvent('download'),
@@ -169,6 +171,7 @@ try {
       { name: 'xiutu_session', value: fixture.actors[role].cookie.split('=')[1], url: origin },
     ]);
     const page = await ctx.newPage();
+    page.setDefaultTimeout(18000);
     page.on('pageerror', (error) => report.pageErrors.push(error.message));
     page.on('request', (request) => {
       const url = new URL(request.url());
@@ -192,6 +195,7 @@ try {
   await until(() => getDocument('创作简报'), (saved) => !!saved?.body.includes('素材与参考'), 'Template saved');
   for (const page of [owner, editor]) {
     await openDocument(page, proseTitle);
+    await officeMenu(page,'文件操作');
     await page.getByRole('button', { name: '实时共编', exact: true }).click();
     await page.locator('.office-live-status[data-state="ready"]').waitFor();
   }
@@ -251,6 +255,8 @@ try {
   await owner.getByRole('button', { name: '退出共编', exact: true }).click();
 
   const sheetTitle = '公式列与河流图';
+  await owner.getByRole('button', {name:'文档列表',exact:true}).click();
+  await owner.locator('.document-new-options:not([open]) summary').click();
   await owner.getByRole('button', { name: '新建工作表', exact: true }).click();
   const worksheet = owner.getByRole('region', { name: '工作表', exact: true });
   await worksheet.waitFor();
@@ -308,6 +314,8 @@ try {
   );
   await formulaBar.fill('=B4+15');
   assert.equal(await formulaBar.inputValue(), '=B4+15');
+  await owner.getByRole('button', {name:'文档列表',exact:true}).click();
+  await owner.locator('.document-new-options:not([open]) summary').click();
   await owner.getByRole('button', { name: '新建演示', exact: true }).click();
   const slides = owner.getByRole('region', { name: '演示编辑器', exact: true });
   await slides.waitFor();
@@ -315,20 +323,24 @@ try {
   report.sheet.savedOnSwitch = true;
   await owner.getByLabel('文档标题', { exact: true }).fill(deckTitle);
   await slides.getByRole('button', { name: '插入文字', exact: true }).click();
+  await officeMenu(owner,'页面与对象属性');
   await slides.getByLabel('幻灯片文字', { exact: true }).fill('画布位置保留');
   const element = slides.getByRole('button', { name: '画布位置保留', exact: true });
   await element.scrollIntoViewIfNeeded();
   await slides.locator('summary').filter({hasText:'位置与图层'}).click();
   const startingX = Number(await slides.getByLabel('X', { exact: true }).inputValue());
+  await officeMenu(owner,'页面与对象属性',false);
   const box = await element.boundingBox();
   await owner.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await owner.mouse.down();
   await owner.mouse.move(box.x + box.width / 2 + 45, box.y + box.height / 2 + 20, { steps: 8 });
   await owner.mouse.up();
+  await officeMenu(owner,'页面与对象属性');
   const finalX = Number(await slides.getByLabel('X', { exact: true }).inputValue());
   assert.ok(finalX > startingX + 12);
   await slides.getByLabel('宽度', { exact: true }).fill('460');
   await slides.getByLabel('旋转', { exact: true }).fill('12');
+  await officeMenu(owner,'页面与对象属性',false);
   await slides.getByRole('button', { name: '插入图表', exact: true }).click();
   await slides.getByLabel('选择数据文档', { exact: true }).selectOption(savedSheet.id);
   await slides.getByRole('button', { name: '设计图表', exact: true }).click();
@@ -349,6 +361,7 @@ try {
   assert.equal(savedSlide.elements[0].width, 460);
   assert.equal(savedSlide.elements[0].rotation, 12);
   assert.equal(savedSlide.elements[1].chart.rows[1][2], '27');
+  await officeMenu(owner,'幻灯片导航');
   await slides
     .getByRole('navigation', { name: '幻灯片列表', exact: true })
     .getByRole('button')
@@ -370,7 +383,8 @@ try {
   };
 
   await openDocument(owner, proseTitle);
-  await owner.getByRole('button', { name: '实时共编', exact: true }).click();
+  await officeMenu(owner,'文件操作');
+    await owner.getByRole('button', { name: '实时共编', exact: true }).click();
   const liveEditor = owner.getByRole('region', { name: '实时共编', exact: true });
   await liveEditor.locator('.office-live-status[data-state="ready"]').waitFor();
   const picker = liveEditor.getByLabel('插入文档内容', { exact: true });
@@ -418,6 +432,9 @@ try {
   assert.match((await getDocument(proseTitle)).body, /退出前最后一句/);
   await openDocument(owner, deckTitle);
   await slides.getByLabel('画布图层', { exact: true }).selectOption({ label: '1 · 画布位置保留' });
+  await officeMenu(owner,'页面与对象属性');
+  const geometry = slides.locator('details.slide-geometry');
+  if (await geometry.getAttribute('open') === null) await geometry.locator('summary').click();
   assert.equal(
     Number(await slides.getByLabel('X', { exact: true }).inputValue()),
     savedSlide.elements[0].x,
@@ -437,6 +454,7 @@ try {
   report.workspaceFiles = await verifyWorkspaceFileFlow({ page: owner, openDocument, getDocument, download, checkViewports, artifacts, until });
 
   await openDocument(owner, sheetTitle);
+  await officeMenu(owner,'文件操作');
   await owner.getByRole('button', { name: '制作汇报演示', exact: true }).click();
   const reportTitle = sheetTitle + ' · 汇报演示';
   const derived = await until(() => getDocument(reportTitle), doc => !!readPresentation(doc?.body ?? '')?.source, 'Created linked presentation');
@@ -446,6 +464,7 @@ try {
   await owner.getByRole('region', { name: '演示编辑器' }).waitFor();
   assert.equal(await owner.getByLabel('文档标题', { exact: true }).inputValue(), reportTitle);
   await checkViewports(owner, owner.locator('.presentation-editor .slide-canvas'), 'brief-canvas');
+  await officeMenu(owner,'文件操作');
   await owner.getByRole('combobox', { name: '下载文件', exact: true }).click();
   const pageDownload = owner.waitForEvent('download');
   await owner.getByRole('option', { name: '独立网页 (.html)', exact: true }).click();

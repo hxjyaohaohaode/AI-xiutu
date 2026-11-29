@@ -1,3 +1,4 @@
+import { officeMenu } from './studio-navigation.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, open, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -123,7 +124,7 @@ export async function verifyWorkspaceFileFlow({ page, openDocument, getDocument,
   try {
     await page.setViewportSize({ width: 1400, height: 900 });
     await openDocument(page, title);
-    await page.getByRole('button', { name: '文字排版', exact: true }).click();
+    if (!(await page.locator('.project-rich-document .ProseMirror').isVisible())) await page.getByRole('button', { name: '文字排版', exact: true }).click();
     const editor = page.locator('.project-rich-document .ProseMirror');
     const putLinkAt = async (text) => {
       await editor.getByText(text, { exact: true }).click();
@@ -137,7 +138,9 @@ export async function verifyWorkspaceFileFlow({ page, openDocument, getDocument,
     await page.getByRole('tab', { name: '项目文档', exact: true }).click();
     await page.getByRole('button', { name: target, exact: true }).click();
     await page.getByRole('button', { name: '明细', exact: true }).click();
+    await officeMenu(page,'插入与页面工具');
     await page.getByRole('button', { name: '排版设置', exact: true }).click();
+    await officeMenu(page,'插入与页面工具',false);
     await page.getByRole('button', { name: '页面水印', exact: true }).click();
     await page.getByLabel('水印文字', { exact: true }).fill('内部 & 审阅');
     await page.getByRole('button', { name: '应用水印', exact: true }).click();
@@ -152,9 +155,10 @@ export async function verifyWorkspaceFileFlow({ page, openDocument, getDocument,
     await editor.locator('a[data-doc-link^="#@h_"]').click({ modifiers: ['Control'] });
     assert.match(await editor.evaluate(() => getSelection()?.anchorNode?.parentElement?.closest('p')?.nextElementSibling?.textContent), /第二段/);
     await editor.getByText('明细', { exact: true }).click({ modifiers: ['Control'] });
-    assert.equal(await page.getByLabel('文档标题', { exact: true }).inputValue(), target);
+    const openTitle = () => page.getByLabel('文档标题', { exact: true }).inputValue();
+    await until(openTitle, (value) => value === target, 'Opened the linked document');
     await page.getByRole('button', { name: '返回 ' + title, exact: true }).click();
-    assert.equal(await page.getByLabel('文档标题', { exact: true }).inputValue(), title);
+    await until(openTitle, (value) => value === title, 'Returned to the original document');
 
     const raster = sharp({ create: { width: 48, height: 32, channels: 3, background: '#4c8f7f' } });
     const [png, jpeg] = await Promise.all([raster.clone().png().toBuffer(), raster.clone().jpeg().toBuffer()]);
@@ -176,6 +180,7 @@ export async function verifyWorkspaceFileFlow({ page, openDocument, getDocument,
     const rar = temp('large-archive.rar');
     await Promise.all([writeFile(psd, psdData), largePsd(psdBig, psdData, jpeg), largeRar(rar)]);
 
+    await officeMenu(page,'文件操作');
     await page.getByRole('button', { name: '打开文件', exact: true }).click();
     const center = page.getByRole('dialog', { name: '文件中心', exact: true });
     const picker = center.locator('input[aria-label="打开文件"]');

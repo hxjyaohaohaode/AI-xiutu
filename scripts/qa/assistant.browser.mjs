@@ -475,6 +475,7 @@ try {
   await context.addCookies([
     { name: 'xiutu_session', value: fixture.actors.owner.cookie.split('=')[1], url: origin },
   ]);
+  context.setDefaultTimeout(30000);
   page = await context.newPage();
   page.on('pageerror', (error) => report.pageErrors.push(String(error)));
   page.on('request', (request) => {
@@ -2334,6 +2335,7 @@ try {
     await operator.addCookies([
       { name: 'xiutu_session', value: fixture.actors.operator.cookie.split('=')[1], url: origin },
     ]);
+    operator.setDefaultTimeout(30000);
     page = await operator.newPage();
     page.on('pageerror', (error) => report.pageErrors.push(String(error)));
     await page.goto(`${origin}/#/studio`);
@@ -2384,5 +2386,7 @@ try {
   await writeFile(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   await browser?.close();
   await vite?.close();
+  // Release libvips' cached file handles before removing this process's Windows fixture.
+  if (process.platform === 'win32') sharp.cache(false);
   await fixture?.close();
 }
