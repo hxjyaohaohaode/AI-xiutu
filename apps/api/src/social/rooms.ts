@@ -18,12 +18,7 @@ import {
 
 async function canDirect(tx: Queryable, actor: string, target: string) {
   await reachable(tx, actor, target);
-  const { rowCount } = await tx.query(
-    `SELECT 1 WHERE EXISTS(SELECT 1 FROM social_pairs WHERE lo=least($1::uuid,$2::uuid) AND hi=greatest($1,$2) AND (friends OR messages_allowed))
-    OR EXISTS(SELECT 1 FROM memberships a JOIN memberships b USING(space_id) JOIN spaces s ON s.id=a.space_id AND s.kind='team' WHERE a.user_id=$1 AND b.user_id=$2)
-    AND NOT EXISTS(SELECT 1 FROM contact_requests WHERE kind='friend' AND state='accepted' AND sender IN ($1,$2) AND recipient IN ($1,$2))`,
-    [actor, target],
-  );
+  const { rowCount } = await tx.query('SELECT 1 WHERE social_can_message($1,$2)', [actor, target]);
   if (!rowCount) throw denied();
 }
 export { canDirect };
@@ -114,6 +109,22 @@ export function registerRooms(app: FastifyInstance, db: Database) {
       muted: r.muted,
       archived: r.archived,
     };
+  });
+  app.get('/v1/social/rooms/:id/call-members', async (req) => {
+    const actor = requireUser(req).id,
+      key = param(req);
+    await roomAccess(db, key, actor);
+    const { rows } = await db.query(
+      `SELECT s.id,s.name,json_agg(json_build_object('userId',u.id,'displayName',u.display_name) ORDER BY u.display_name,u.id) AS members
+       FROM memberships mine JOIN spaces s ON s.id=mine.space_id AND s.kind='team'
+       JOIN memberships them ON them.space_id=s.id AND them.user_id<>mine.user_id
+       JOIN social_room_members peer ON peer.room_id=$1 AND peer.user_id=them.user_id AND peer.status='active'
+       JOIN users u ON u.id=peer.user_id AND u.status='active'
+       WHERE mine.user_id=$2 AND social_room_allowed(peer.room_id,peer.user_id)
+       AND NOT social_blocked($2,peer.user_id) GROUP BY s.id,s.name ORDER BY s.name,s.id`,
+      [key, actor],
+    );
+    return { items: rows };
   });
   app.post('/v1/social/rooms/:id/respond', (req) =>
     write(db, req, async (tx, actor) => {

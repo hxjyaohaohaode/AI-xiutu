@@ -1911,13 +1911,13 @@ export function DocumentsView({
                 body: headings.map((heading) => `## ${t(heading)}\n\n`).join('\n'),
               }, false);
             }} />}
-          {canEdit && <SpreadsheetImport key={ownerKey} disabled={busy || !!pendingSave || !!recoveryDraft}
+          {canEdit && <SpreadsheetImport key={'spreadsheet-import:' + ownerKey} disabled={busy || !!pendingSave || !!recoveryDraft}
             onImport={(draft) => choose(null, draft)} />}
           <button type="button" className="text-button document-file-center" onClick={() => setFileCenter(true)}>
             <FolderOpen size={16} aria-hidden />
             {t('打开文件')}
           </button>
-          {onOpenCollected && <DocumentCollections key={ownerKey} project={project} selected={selected}
+          {onOpenCollected && <DocumentCollections key={'collections:' + ownerKey} project={project} selected={selected}
             canEdit={canEdit} onOpen={onOpenCollected} />}
           {fileCenter && (
             <Suspense fallback={<FeatureSkeleton profile="documents" label={t('正在打开文件中心')} />}>

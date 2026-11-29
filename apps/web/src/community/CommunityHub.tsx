@@ -158,24 +158,29 @@ export function CommunityHub({
     setReceipt('');
     setReport({ kind, id, context });
   }
-  async function callFromRoom(ids: string[]) {
-    const options = await Promise.all(
-      spaces
-        .filter((s) => s.kind === 'team')
-        .map(async (s) => {
-          const { members } = await api<{ members: { userId: string; displayName: string }[] }>(
-            '/spaces/' + s.id + '/members',
-          );
-          return { id: s.id, name: s.name, members: members.filter((m) => ids.includes(m.userId)) };
-        }),
-    );
-    const eligible = options.filter((o) => o.members.length);
-    setCallOptions(eligible);
-    setCallTeam(eligible[0]?.id ?? '');
-    setCallees(
-      (eligible[0]?.members ?? []).slice(0, TEAM_VOICE_MAX_MEMBERS - 1).map((m) => m.userId),
-    );
-  }
+  const [callRoom, setCallRoom] = useState('');
+  const [callError, setCallError] = useState('');
+  useEffect(() => {
+    if (!callRoom || callRoom !== room || tab !== 'chat') return;
+    const controller = new AbortController();
+    setCallError('');
+    void api<{ items: NonNullable<typeof callOptions> }>(
+      '/social/rooms/' + callRoom + '/call-members',
+      { signal: controller.signal },
+    )
+      .then(({ items }) => {
+        if (controller.signal.aborted) return;
+        setCallOptions(items);
+        setCallTeam(items[0]?.id ?? '');
+        setCallees(
+          (items[0]?.members ?? []).slice(0, TEAM_VOICE_MAX_MEMBERS - 1).map((m) => m.userId),
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCallError(t('暂时无法载入通话成员'));
+      });
+    return () => controller.abort();
+  }, [callRoom, room, tab]);
   return (
     <Modal title={t('消息与协作')} onClose={onClose} wide className="community-hub">
       {!actor ? (
@@ -201,6 +206,7 @@ export function CommunityHub({
                   setReport(undefined);
                   setReceipt('');
                   setCallOptions(null);
+                  setCallRoom('');
                 }}
               >
                 <Icon size={18} />
@@ -273,7 +279,13 @@ export function CommunityHub({
               </div>
             </form>
           )}
-          {callOptions && (
+          {callRoom === room && tab === 'chat' && !!callRoom && !callOptions && (
+            <p role="status">
+              {callError || t('正在加载…')}
+              {callError && <button onClick={() => setCallRoom('')}>{t('取消')}</button>}
+            </p>
+          )}
+          {callRoom === room && tab === 'chat' && callOptions && (
             <section className="community-card">
               <h3>{t('邀请会话成员通话')}</h3>
               {callOptions.length ? (
@@ -326,7 +338,13 @@ export function CommunityHub({
               ) : (
                 <p>{t('会话成员需要加入同一团队才能通话')}</p>
               )}
-              <button className="text-button" onClick={() => setCallOptions(null)}>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setCallOptions(null);
+                  setCallRoom('');
+                }}
+              >
                 {t('取消')}
               </button>
             </section>
@@ -476,7 +494,10 @@ export function CommunityHub({
                     contacts={book?.value}
                     sources={sources}
                     onSource={onSource}
-                    onCall={(ids) => void run(() => callFromRoom(ids))}
+                    onCall={() => {
+                      setCallOptions(null);
+                      setCallRoom(room);
+                    }}
                     onProfile={openPerson}
                     onReport={reportContent}
                     onBack={() => setRoom('')}

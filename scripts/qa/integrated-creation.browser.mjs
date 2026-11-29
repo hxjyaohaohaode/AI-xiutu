@@ -96,9 +96,10 @@ try {
   await editor.getByLabel('演讲者备注', { exact: true }).fill('PRIVATE NOTE for export checks');
   await editor.getByLabel('页面名称', { exact: true }).fill('陶艺招募');
   await button('项目图片').click();
-  await editor
-    .getByLabel('上传本地图片', { exact: true })
-    .setInputFiles('apps/web/public/about/stories/ceramics-original.webp');
+  const upload = editor.getByLabel('上传本地图片', { exact: true });
+  await until(() => upload.isEnabled());
+  await upload.setInputFiles('apps/web/public/about/stories/ceramics-original.webp');
+  assert.equal(await page.getByRole('button', {name:'导入表格',exact:true}).count(),1);
   const picker = editor.getByLabel('选择项目图片', { exact: true });
   await until(() => picker.inputValue());
   await editor.getByRole('button', { name: '插入', exact: true }).click();
@@ -106,6 +107,20 @@ try {
   const modal = page.getByRole('dialog', { name: '原位修图' });
   await modal.locator('.placed-photo-preview img').waitFor({ timeout: 25000 });
   await modal.getByRole('button', { name: '增加曝光', exact: true }).click();
+  await modal.getByRole('button', { name: '点修复', exact: true }).click();
+  const point = modal.getByRole('button', { name: '选择照片上的修复点' });
+  await point.waitFor();
+  await point.focus();
+  await point.press('ArrowLeft');
+  await point.press('Enter');
+  await modal.getByText('修复点 1/16', {exact:true}).waitFor();
+  await modal.getByRole('button', {name:'撤销上一处修复'}).click();
+  await modal.getByText('修复点 0/16', {exact:true}).waitFor();
+  const pictureBox = await point.locator('img').boundingBox();
+  await point.click({position:{x:pictureBox.width*.54,y:pictureBox.height*.48}});
+  await modal.getByText('修复点 1/16', {exact:true}).waitFor();
+  await capture('placement-repair', '.placed-photo-preview');
+  await modal.getByRole('button', {name:'光线',exact:true}).click();
   await modal.getByRole('button', { name: '应用到此处' }).click();
   const doc = await until(async () => {
     const r = await get('/v1/projects/' + home.id + '/documents');
@@ -113,7 +128,7 @@ try {
     return (
       d &&
       readPresentation(d.body)?.slides[0]?.elements.some(
-        (el) => el.kind === 'image' && el.edit?.exposure > 0,
+        (el) => el.kind === 'image' && el.edit?.exposure > 0 && el.edit?.healing?.points.length===1,
       ) &&
       d
     );
@@ -122,7 +137,7 @@ try {
   assert.equal(deck.canvas, 'portrait');
   assert.ok(deck.slides[0].notes);
   report.steps.push(
-    'Original photograph uploaded, exposure changed, and an immutable document revision saved.',
+    'Original photograph uploaded. Spot repair was added, undone and reapplied at source coordinates. Exposure and the repair were persisted in an immutable document revision.',
   );
   await capture('poster', '.slide-canvas');
   const png = await download('下载当前页', 'PNG', '陶艺海报.png');

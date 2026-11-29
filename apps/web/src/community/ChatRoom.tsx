@@ -40,7 +40,7 @@ export function ChatRoom({
   contacts: ContactBook | undefined;
   sources: Source[];
   onSource: (source: Source) => void;
-  onCall: (members: string[]) => void;
+  onCall: () => void;
   onProfile: (target: string) => void;
   onReport: (kind: string, target: string, context?: string) => void;
   onBack: () => void;
@@ -255,8 +255,7 @@ export function ChatRoom({
       await send('POST', path + '/manage', body);
     });
   if (!room) return <p role="status">{remote?.error ?? t('正在加载…')}</p>;
-  const items = history?.value?.items ?? [],
-    peerIds = room.members.filter((m) => m.id !== actor && m.status === 'active').map((m) => m.id);
+  const items = history?.value?.items ?? [];
   return (
     <section className="community-room">
       <header className="community-line">
@@ -264,7 +263,7 @@ export function ChatRoom({
           {t('会话列表')}
         </button>
         <h3>{room.title}</h3>
-        <button className="icon-button" aria-label={t('发起通话')} onClick={() => onCall(peerIds)}>
+        <button className="icon-button" aria-label={t('发起通话')} onClick={onCall}>
           <Phone size={17} />
         </button>
         <button className="text-button" onClick={() => setSettings(!settings)}>

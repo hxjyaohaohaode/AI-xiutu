@@ -155,6 +155,7 @@ export type Profile = {
   cooperation: string;
   discoverable: boolean;
   requests_open: boolean;
+  team_direct: boolean;
   bio_scope: string;
   work_scope: string;
   circles_scope: string;

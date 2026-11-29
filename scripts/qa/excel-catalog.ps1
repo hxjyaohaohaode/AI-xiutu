@@ -15,7 +15,10 @@ try {
     $sheet.Range('C1').Value2 = 'Desktop Excel'
     $sheet.Range('D1').Value2 = 'Application'
     for ($i=0; $i -lt $data.values.Count; $i++) {
-        $sheet.Range('A'+($i+2)).Value2=[double]$data.values[$i]
+        $v = $data.values[$i]
+        if ($null -eq $v) { continue }
+        if ($v -is [string]) { $sheet.Range('A'+($i+2)).Value2=[string]$v }
+        else { $sheet.Range('A'+($i+2)).Value2=[double]$v }
     }
     $rows = @()
     for ($i=0; $i -lt $data.cases.Count; $i++) {

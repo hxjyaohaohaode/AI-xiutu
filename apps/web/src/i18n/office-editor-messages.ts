@@ -1,5 +1,13 @@
 /** Document editor toolbar, find/outline/status and extended chart names: [English, Traditional Chinese]. */
 const officeEditorPairs: Record<string, [string, string]> = {
+  "与同样开启此项的团队成员直接私聊": ["Allow direct chats with teammates who also opt in","與同樣開啟此項的團隊成員直接私聊"],
+  "选择照片上的修复点": ["Select a point to repair on the photo","選擇照片上的修復點"],
+  "在原图上点选污点。键盘可用方向键定位，回车修复。": ["Select a spot on the original. Use the arrow keys to position it and Enter to repair.","在原圖上點選汙點。鍵盤可用方向鍵定位，Enter 修復。"],
+  "修复半径": ["Repair radius","修復半徑"],
+  "修复点": ["Repair points","修復點"],
+  "撤销上一处修复": ["Undo last repair","復原上一處修復"],
+  "点修复": ["Spot repair","點修復"],
+  "暂时无法载入通话成员": ["Call members could not be loaded","暫時無法載入通話成員"],
   "邀请人": ["Invited by","邀請人"],
   "暂时无法打开该邀请": ["This invitation is unavailable","暫時無法開啟該邀請"],
   "主页代表作": ["Featured works","主頁代表作"],

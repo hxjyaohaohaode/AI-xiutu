@@ -4,6 +4,7 @@ import type { OfficeBlock } from '@ai-xiutu/contracts';
 import { t, useLocale } from '../i18n';
 import { api, errorMessage } from '../lib/api';
 import type { Asset, ProjectDocument } from '../lib/types';
+import { useOfficeImages } from './useOfficeImages';
 import { OfficeImageImport } from './OfficeImageImport';
 import type { CaptureProjectCover } from './cover';
 import { officeDataTable, type DataTable } from '@ai-xiutu/contracts/office-data';
@@ -92,7 +93,7 @@ export function OfficeInsert({
   useLocale();
   const [kind, setKind] = useState<Kind | ''>('');
   const [note, setNote] = useState('');
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const { assets, loadAssets, addAsset } = useOfficeImages(projectId);
   const [audio, setAudio] = useState<Audio[]>([]);
   const [selected, setSelected] = useState('');
   const [designing, setDesigning] = useState<{ table: DataTable; doc: ProjectDocument } | null>(null);
@@ -106,9 +107,7 @@ export function OfficeInsert({
       path = '/projects/' + projectId;
     const fetch =
       kind === 'image'
-        ? api<{ assets: Asset[] }>(path, { signal: controller.signal }).then((value) => {
-            if (!controller.signal.aborted) setAssets(value.assets);
-          })
+        ? loadAssets(controller.signal)
         : api<{ files: Audio[] }>(path + '/office-audio', { signal: controller.signal }).then(
             (value) => {
               if (!controller.signal.aborted) setAudio(value.files);
@@ -118,7 +117,7 @@ export function OfficeInsert({
       if (!controller.signal.aborted) setError(errorMessage(e));
     });
     return () => controller.abort();
-  }, [projectId, kind]);
+  }, [projectId, kind, loadAssets]);
   function choose(value: Kind | '') {
     setKind(value);
     setSelected('');
@@ -255,7 +254,7 @@ export function OfficeInsert({
             </select>
           )}
           {kind === 'image' && <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
-            setAssets(old => [asset, ...old.filter(a => a.id !== asset.id)]); setSelected(asset.id);
+            addAsset(asset); setSelected(asset.id);
           }}/>}
           {kind === 'audio' && (
             <label className="office-upload">

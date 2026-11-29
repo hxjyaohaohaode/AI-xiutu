@@ -39,6 +39,7 @@ import { schemaV38Sql } from './schema-v38.js';
 import { schemaV39Sql } from './schema-v39.js';
 import { schemaV40Sql } from './schema-v40.js';
 import { schemaV41Sql } from './schema-v41.js';
+import { schemaV42Sql } from './schema-v42.js';
 
 export type { PoolClient, QueryResultRow } from 'pg';
 export type Database = pg.Pool;
@@ -88,6 +89,7 @@ const migrations = [
   { version: 39, sql: schemaV39Sql },
   { version: 40, sql: schemaV40Sql },
   { version: 41, sql: schemaV41Sql },
+  { version: 42, sql: schemaV42Sql },
 ] as const;
 export const REQUIRED_SCHEMA_VERSIONS: readonly number[] = Object.freeze(
   migrations.map(({ version }) => version),

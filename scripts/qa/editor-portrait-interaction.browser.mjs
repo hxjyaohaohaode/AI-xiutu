@@ -159,7 +159,9 @@ try {
       assert.ok(extents.scroll <= extents.client + 1);
       result.overflow = extents.scroll - extents.client;
       await page.screenshot({ path: resolve(out, name + '-portrait.png') });
-      await page.locator('[data-dock-tool="crop"]').click();
+      const cropTool = page.locator('[data-dock-tool="crop"]');
+      if (!(await cropTool.isVisible())) await page.getByRole('button', { name: '返回编辑工具' }).click();
+      await cropTool.click();
       await page.locator('.crop-geometry-controls [data-segment-value="transform"]').click();
       await page
         .locator('.crop-geometry-controls [data-control-id="transform.rotationDegrees"]')

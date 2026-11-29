@@ -389,6 +389,21 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
     while (tokens[j]?.type === 'star') j++;
     return j === tokens.length;
   }
+  function matchPosition(keys: CellValue[], needle: CellValue, mode: -1 | 0 | 1) {
+    let position = -1;
+    for (const [i, key] of keys.entries()) {
+      spend();
+      if (key === null || faulty(key) || typeof needle !== typeof key) continue;
+      if (mode === 0) {
+        if (typeof key === 'string' && typeof needle === 'string' ? wildcard(key, needle) : same(key, needle)) return i;
+      } else if (compare(key, needle, mode === 1 ? '<=' : '>=')) {
+        position = i;
+      } else {
+        break;
+      }
+    }
+    return position;
+  }
   function matches(value: CellValue, criterion: CellValue) {
     if (typeof criterion !== 'string') return compare(value, criterion, '=');
     const comparison = /^(<=|>=|<>|[<>=])([\s\S]*)$/.exec(criterion);
@@ -634,8 +649,11 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
         return boundedText(parts.map(display).join(display(one)));
       }
       case 'MATCH': {
-        if (values.length !== 3 || values[2] !== 0) return issue('#VALUE!');
-        const i = list(values[1]).findIndex((v) => same(one, v));
+        const mode = values.length === 2 ? 1 : values[2];
+        if (values.length < 2 || values.length > 3 || (mode !== 0 && mode !== 1 && mode !== -1)) return issue('#VALUE!');
+        const shape = args[1] && dimensions(args[1]);
+        if (shape && shape[0] > 1 && shape[1] > 1) return issue('#N/A');
+        const i = matchPosition(list(values[1]), one, mode);
         return i < 0 ? issue('#N/A') : i + 1;
       }
       case 'INDEX':
@@ -648,8 +666,7 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
         const cols = Math.abs(c1 - c2) + 1,
           rows = Math.abs(r1 - r2) + 1;
         if (name === 'INDEX' && (values.length < 2 || values.length > 3)) return issue('#VALUE!');
-        if (name === 'VLOOKUP' && (values.length !== 4 || (values[3] !== false && values[3] !== 0)))
-          return issue('#VALUE!');
+        if (name === 'VLOOKUP' && (values.length < 3 || values.length > 4)) return issue('#VALUE!');
         const col = values[2] ?? 1;
         if (typeof col !== 'number' || !Number.isInteger(col) || col < 1 || col > cols)
           return issue('#REF!');
@@ -657,9 +674,11 @@ export function calculateSheet(table: DataTable): ReadonlyMap<string, Calculated
           return typeof two === 'number' && Number.isInteger(two) && two >= 1 && two <= rows
             ? items[(two - 1) * cols + col - 1]!
             : issue('#REF!');
-        for (let i = 0; i < rows; i++)
-          if (same(items[i * cols]!, one)) return items[i * cols + col - 1]!;
-        return issue('#N/A');
+        const flag = values.length === 3 ? true : scalar(values[3] ?? null);
+        if (flag !== true && flag !== false && flag !== 0 && flag !== 1) return issue('#VALUE!');
+        const keys = Array.from({length:rows}, (_,i) => items[i*cols]!);
+        const index = matchPosition(keys, one, flag ? 1 : 0);
+        return index < 0 ? issue('#N/A') : items[index*cols + col-1] ?? 0;
       }
     }
     const x = asNumber(one),

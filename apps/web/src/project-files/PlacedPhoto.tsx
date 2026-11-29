@@ -1,5 +1,9 @@
 import { useContext, useEffect, useState, type CSSProperties } from 'react';
-import type { PlacedPhotoEdit, SlideElement } from '@ai-xiutu/contracts';
+import {
+  placedPhotoRepairLimit,
+  type PlacedPhotoEdit,
+  type SlideElement,
+} from '@ai-xiutu/contracts';
 import { PlacedCurves } from './PlacedCurves';
 import { TOOLS } from '@ai-xiutu/editor';
 import { Modal, InlineError } from '../components/Ui';
@@ -81,7 +85,28 @@ export function PlacedPhotoDialog({
   const [edit, setEdit] = useState<PlacedPhotoEdit>(picture.edit ?? neutral);
   const [group, setGroup] = useState('light');
   const [compare, setCompare] = useState(false);
-  const preview = usePhoto(picture.assetId, edit);
+  const [radius, setRadius] = useState(2);
+  const [cursor, setCursor] = useState({ x: 0.5, y: 0.5 });
+  const repairing = group === 'healing';
+  const points = edit.healing?.points ?? [];
+  const preview = usePhoto(
+    picture.assetId,
+    repairing ? { version: 1, healing: edit.healing } : edit,
+  );
+  function repairAt(x: number, y: number) {
+    if (points.length >= placedPhotoRepairLimit) return;
+    setCursor({ x, y });
+    setEdit((previous) => ({
+      ...previous,
+      healing: {
+        recipeVersion: 4,
+        points: [...(previous.healing?.points ?? []), { x, y, radius: radius / 100 }].slice(
+          0,
+          placedPhotoRepairLimit,
+        ),
+      },
+    }));
+  }
   const crop = edit.crop ?? { x: 0, y: 0, width: 1, height: 1 };
   const margins = {
     left: crop.x,
@@ -112,9 +137,51 @@ export function PlacedPhotoDialog({
     >
       <div className="placed-photo-layout">
         <div className="placed-photo-preview">
-          {(compare || preview.image) && (
-            <img src={compare ? preview.url : preview.image} alt={picture.alt} />
-          )}
+          {(compare || preview.image) &&
+            (repairing && !compare ? (
+              <button
+                type="button"
+                className="placed-photo-target"
+                aria-label={t('选择照片上的修复点')}
+                disabled={points.length >= placedPhotoRepairLimit}
+                onKeyDown={(event) => {
+                  const step = event.shiftKey ? 0.05 : 0.01;
+                  const movement: Record<string, [number, number]> = {
+                    ArrowLeft: [-step, 0],
+                    ArrowRight: [step, 0],
+                    ArrowUp: [0, -step],
+                    ArrowDown: [0, step],
+                  };
+                  const d = movement[event.key];
+                  if (!d) return;
+                  event.preventDefault();
+                  setCursor((old) => ({
+                    x: Math.max(0, Math.min(1, old.x + d[0])),
+                    y: Math.max(0, Math.min(1, old.y + d[1])),
+                  }));
+                }}
+                onClick={(event) => {
+                  if (!event.detail) {
+                    repairAt(cursor.x, cursor.y);
+                    return;
+                  }
+                  const rect = event.currentTarget.querySelector('img')!.getBoundingClientRect();
+                  if (rect.width && rect.height)
+                    repairAt(
+                      Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+                      Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
+                    );
+                }}
+              >
+                <img src={preview.image} alt={picture.alt} />
+                <i
+                  aria-hidden="true"
+                  style={{ left: cursor.x * 100 + '%', top: cursor.y * 100 + '%' }}
+                />
+              </button>
+            ) : (
+              <img src={compare ? preview.url : preview.image} alt={picture.alt} />
+            ))}
           {!compare && !preview.image && !preview.error && (
             <span role="status">{t('正在生成预览')}</span>
           )}
@@ -124,6 +191,7 @@ export function PlacedPhotoDialog({
             {(
               [
                 ['light', '光线'],
+                ['healing', '点修复'],
                 ['color', '色彩'],
                 ['detail', '细节'],
                 ['curves', '曲线'],
@@ -141,6 +209,41 @@ export function PlacedPhotoDialog({
               </button>
             ))}
           </div>
+          {repairing && (
+            <div className="stack-form">
+              <p>{t('在原图上点选污点。键盘可用方向键定位，回车修复。')}</p>
+              <PrecisionRange
+                label={t('修复半径')}
+                unit="%"
+                value={radius}
+                min={0.3}
+                max={8}
+                step={0.1}
+                onChange={setRadius}
+              />
+              <div className="inline-actions">
+                <small aria-live="polite">
+                  {t('修复点')} {points.length}/{placedPhotoRepairLimit}
+                </small>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={!points.length}
+                  onClick={() =>
+                    setEdit({
+                      ...edit,
+                      healing:
+                        points.length > 1
+                          ? { recipeVersion: 4, points: points.slice(0, -1) }
+                          : undefined,
+                    })
+                  }
+                >
+                  {t('撤销上一处修复')}
+                </button>
+              </div>
+            </div>
+          )}
           {TOOLS.filter((tool) => tool.group === group).map((tool) => (
             <PrecisionRange
               key={tool.id}

@@ -22,6 +22,7 @@ const profile = z.object({
   cooperation: z.string().trim().max(300),
   discoverable: z.boolean(),
   requestsOpen: z.boolean(),
+  teamDirect: z.boolean().optional(),
   bioScope: scope,
   workScope: scope,
   circlesScope: scope,
@@ -54,7 +55,7 @@ export function registerContacts(app: FastifyInstance, db: Database) {
       ]);
       const { rows } = await tx.query(
         `UPDATE creator_profiles SET bio=$2,skills=$3,cooperation=$4,discoverable=$5,requests_open=$6,
-      bio_scope=$7,work_scope=$8,circles_scope=$9,moment_days=$10,version=version+1 WHERE user_id=$1 AND version=$11 RETURNING version`,
+      bio_scope=$7,work_scope=$8,circles_scope=$9,moment_days=$10,team_direct=coalesce($12,team_direct),version=version+1 WHERE user_id=$1 AND version=$11 RETURNING version`,
         [
           actor,
           b.bio,
@@ -67,6 +68,7 @@ export function registerContacts(app: FastifyInstance, db: Database) {
           b.circlesScope,
           b.momentDays,
           b.expectedVersion,
+          b.teamDirect ?? null,
         ],
       );
       if (!rows[0]) throw conflict('个人主页已改变，请重新载入');
@@ -93,7 +95,7 @@ export function registerContacts(app: FastifyInstance, db: Database) {
       target = param(req);
     const { rows } = await db.query(
       `SELECT u.id,u.display_name,p.code,p.avatar_id IS NOT NULL AS has_avatar,p.bio,p.skills,p.cooperation,p.bio_scope,p.work_scope,p.circles_scope,
-      (EXISTS(SELECT 1 FROM social_pairs s WHERE s.lo=least(u.id,$1) AND s.hi=greatest(u.id,$1) AND (s.friends OR s.messages_allowed)) OR (EXISTS(SELECT 1 FROM memberships a JOIN memberships b USING(space_id) JOIN spaces sp ON sp.id=a.space_id AND sp.kind='team' WHERE a.user_id=$1 AND b.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM contact_requests k WHERE k.kind='friend' AND k.state='accepted' AND k.sender IN (u.id,$1) AND k.recipient IN (u.id,$1)))) AS can_message,
+      social_can_message($1,u.id) AS can_message,
       coalesce(p.requests_open,false) AS requests_open,social_friends(u.id,$1) AS friends,
       EXISTS(SELECT 1 FROM creator_follows WHERE actor=$1 AND target=u.id) AS following
       FROM users u LEFT JOIN creator_profiles p ON p.user_id=u.id WHERE u.id=$2 AND u.status='active' AND NOT social_blocked(u.id,$1)

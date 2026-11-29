@@ -257,3 +257,16 @@
     min-height: 44px;
   }
 }
+
+.placed-photo-target {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+.placed-photo-target img { display: block; width: auto; height: auto; }
+.placed-photo-target i { pointer-events: none; position: absolute; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid white; box-shadow: 0 0 0 1px #242424; }

@@ -190,7 +190,7 @@ try {
   await inspect(a, '个人主页');
   const qr = await a.locator('img[alt="个人名片码"]').getAttribute('src');
   await click(b, '联系人');
-  await b.locator('input[type=file]').setInputFiles({
+  await b.getByLabel('识别名片码', { exact: true }).setInputFiles({
     name: 'profile.gif',
     mimeType: 'image/gif',
     buffer: Buffer.from(qr.split(',')[1], 'base64'),

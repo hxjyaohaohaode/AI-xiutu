@@ -115,7 +115,9 @@ const signed = z.number().int().min(-100).max(100).optional();
 const toneValue = z.number().min(0).max(1);
 const placedCurve = z.array(z.tuple([toneValue,toneValue])).min(2).max(16).refine(points =>
   points[0]?.[0] === 0 && points.at(-1)?.[0] === 1 && points.every((p,i)=>!i || p[0] > points[i-1]![0]));
+export const placedPhotoRepairLimit = 16;
 export const placedPhotoEditSchema = z.object({
+  healing: z.object({ recipeVersion: z.literal(4), points: z.array(z.object({ x: toneValue, y: toneValue, radius: z.number().min(.003).max(.08) }).strict()).min(1).max(placedPhotoRepairLimit) }).strict().optional(),
   version: z.literal(1), exposure: z.number().min(-5).max(5).optional(), brightness: signed,
   contrast: signed, highlights: signed, shadows: signed, whites: signed, blacks: signed,
   saturation: signed, vibrance: signed, temperature: signed, tint: signed,

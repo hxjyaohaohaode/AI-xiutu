@@ -37,7 +37,7 @@ import {
   type PresentationSlide,
   type SlideElement,
 } from '@ai-xiutu/contracts';
-import type { Asset, ProjectDocument } from '../lib/types';
+import type { ProjectDocument } from '../lib/types';
 import { api, errorMessage } from '../lib/api';
 import { t, useLocale } from '../i18n';
 import {
@@ -51,6 +51,7 @@ import { blankSlide, fitBox, newBox, snapBox } from './presentation-model';
 import { PlacedPhoto, PlacedPhotoDialog } from './PlacedPhoto';
 import { SiteSettings } from './SiteSettings';
 import { PageDownload } from './PageDownload';
+import { useOfficeImages } from './useOfficeImages';
 import { OfficeImageImport } from './OfficeImageImport';
 import { OfficeAssetUrl } from './office-asset-url';
 import { alignElements, distributeElements, matchSize, type AlignMode } from './presentation-arrange';
@@ -202,7 +203,7 @@ export function PresentationEditor({
   };
   const [preview, setPreview] = useState<Preview | null>(null);
   const [insert, setInsert] = useState<'image' | 'chart' | null>(null);
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const { assets, loadAssets, addAsset } = useOfficeImages(projectId);
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [assetId, setAssetId] = useState('');
   const [editingPicture, setEditingPicture] = useState<string | null>(null);
@@ -227,10 +228,7 @@ export function PresentationEditor({
     if (insert !== 'image' && !editingPicture) return;
     const controller = new AbortController();
     setResourceLoading(true);
-    api<{ assets: Asset[] }>('/projects/' + projectId, { signal: controller.signal })
-      .then(({ assets }) => {
-        if (!controller.signal.aborted) setAssets(assets);
-      })
+    loadAssets(controller.signal)
       .catch((e) => {
         if (!controller.signal.aborted) setError(errorMessage(e));
       })
@@ -238,7 +236,7 @@ export function PresentationEditor({
         if (!controller.signal.aborted) setResourceLoading(false);
       });
     return () => controller.abort();
-  }, [projectId, insert, editingPicture]);
+  }, [loadAssets, insert, editingPicture]);
   useEffect(() => {
     window.addEventListener('blur', cancelGesture);
     return () => window.removeEventListener('blur', cancelGesture);
@@ -559,7 +557,7 @@ export function PresentationEditor({
               ))}
             </select>
             <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
-              setAssets(old => [asset, ...old.filter(a => a.id !== asset.id)]); setAssetId(asset.id);
+              addAsset(asset); setAssetId(asset.id);
             }}/></>
           ) : (
             <>

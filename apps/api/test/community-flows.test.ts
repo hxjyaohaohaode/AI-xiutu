@@ -56,6 +56,50 @@ test(
   { skip: !url },
   () =>
     withUsers(async (f) => {
+      const teamChat = { kind: 'dm', target: f.actors.editor.id };
+      await api(f, 'POST', '/social/rooms', teamChat, 'owner', 403);
+      const preferences = {
+        bio: '',
+        skills: '',
+        cooperation: '',
+        discoverable: true,
+        requestsOpen: false,
+        bioScope: 'public',
+        workScope: 'public',
+        circlesScope: 'self',
+        momentDays: 0,
+      };
+      const setTeamDirect = async (who: Actor, value: boolean) => {
+        const profile = await api(f, 'GET', '/social/me', undefined, who);
+        await api(
+          f,
+          'PUT',
+          '/social/me',
+          { ...preferences, teamDirect: value, expectedVersion: profile.version },
+          who,
+        );
+      };
+      await setTeamDirect('owner', true);
+      await api(f, 'POST', '/social/rooms', teamChat, 'owner', 403);
+      await setTeamDirect('editor', true);
+      const existing = await api(f, 'POST', '/social/rooms', teamChat);
+      await api(f, 'POST', '/social/rooms/' + existing.id + '/messages', {
+        key: randomUUID(),
+        body: '团队内私聊',
+      });
+      await setTeamDirect('editor', false);
+      await api(
+        f,
+        'POST',
+        '/social/rooms/' + existing.id + '/messages',
+        { key: randomUUID(), body: '新消息' },
+        'owner',
+        403,
+      );
+      assert.equal(
+        (await api(f, 'GET', '/social/rooms/' + existing.id + '/messages')).items.length,
+        1,
+      );
       const pair = await Promise.all([
         api(f, 'POST', '/social/requests', { target: f.actors.editor.id, kind: 'friend' }),
         api(f, 'POST', '/social/requests', { target: f.actors.owner.id, kind: 'friend' }, 'editor'),
@@ -140,6 +184,12 @@ test(
       await api(f, 'GET', path + '/messages', undefined, 'editor', 404);
       await api(f, 'POST', path + '/respond', { accept: true }, 'editor');
       assert.equal((await api(f, 'GET', path + '/messages', undefined, 'editor')).items.length, 0);
+      const eligible = await api(f, 'GET', path + '/call-members', undefined, 'editor');
+      assert.deepEqual(
+        eligible.items.map((t: any) => t.members.map((m: any) => m.userId)),
+        [[f.actors.owner.id]],
+      );
+      await api(f, 'GET', path + '/call-members', undefined, 'outsider', 404);
       const draft = { action: 'draft', text: '粗剪', expectedVersion: 1 };
       assert.equal((await api(f, 'PUT', path + '/personal', draft, 'editor')).version, 2);
       await api(f, 'PUT', path + '/personal', draft, 'editor', 409);

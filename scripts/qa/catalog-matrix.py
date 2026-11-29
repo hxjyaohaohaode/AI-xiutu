@@ -1,0 +1,385 @@
+"""Reconcile the user's two catalog editions and build a per-operation acceptance workbook.
+
+Run at the repository root with Python 3 and openpyxl. Evidence is read from the
+named QA output directory. An absent or incomplete run never promotes a row.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import subprocess
+from collections import Counter
+from pathlib import Path
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Alignment, Font
+from openpyxl.utils import get_column_letter
+
+
+VERIFIED = "目录行为已实测"
+PARTIAL = "部分行为已实测"
+PENDING = "待逐项验收"
+LEVELS = (VERIFIED, PARTIAL, PENDING)
+EXCEL = {
+    13: ('SUM', 'AVERAGE','SUM blank and text','AVERAGE blank and text','SUM error','AVERAGE error'), 14: ('COUNT', 'COUNTA','COUNT mixed','COUNTA mixed'), 15: ('MIN','MAX'),
+    16: ('IF','IFS','IF numeric','IFS numeric'), 17: ('AND','OR'), 18: ('SUMIFS','COUNTIFS','SUMIFS unequal'), 19: ('XLOOKUP','XLOOKUP no match','XLOOKUP reverse','XLOOKUP forward'),
+    20: ('VLOOKUP','VLOOKUP approximate'), 21: ('INDEX','MATCH'), 22: ('TEXT','TEXT date'), 23: ('LEFT','MID','RIGHT'),
+    24: ('DATE','YEAR','MONTH','DAY'), 25: ('ROUND','ROUNDUP'), 26: ('IFERROR',),
+    48: ('EDATE','DAYS','NETWORKDAYS','WORKDAY','WORKDAY backwards','TEXT date'),
+    49: ('IRR','NPV','PMT monthly','PMT due'), 50: ('STDEV.S','STDEV.P','VAR.S','VAR.P','CONFIDENCE.NORM','CONFIDENCE.T'),
+}
+PORTRAIT = {
+    11:'smooth',12:'skinLight',13:'even',15:'skinColorSpot',16:'underEye',19:'wrinkles',20:'skinShine',
+    22:'skinLight',23:'skinWarmth',24:'texture',25:'eyeSize',26:'eyeWidth',27:'eyeHeight',28:'eyeSpacing',
+    30:'eyeRotate',33:'lowerLid',34:'irisScale',35:'eyeLight',38:'underEyeMakeup',39:'faceSlim',40:'faceNarrow',
+    42:'faceSmall',43:'cheekbones',44:'temples',45:'jaw',47:'chin',49:'forehead',54:'noseWidth',55:'sculpt',
+    56:'noseLength',57:'noseTip',58:'nostrilTone',59:'lipWidth',61:'upperLip',62:'lowerLip',63:'smile',
+    64:'browPosition',67:'teethTone',69:'foundation',70:'blush',71:'lipstick',72:'eyeshadow',73:'eyeliner',
+    75:'browColor',76:'contour',78:'hairVolume',81:'waist',82:'legLength',83:'shoulders',84:'arms',
+    85:'height',86:'neckLength',92:'underEye',95:'headSize',96:'legs',
+}
+# Each statement describes only assertions made in community-flows.test.ts.
+SOCIAL = [
+    ('29', [1,16,17,18,21,29], '好友申请、按当前设置联系及解除好友后禁止新私聊'),
+    ('29', [2,8,25,27,28], '接受入群、邀请预览与撤销、入群历史起点、移除后失去历史与附件'),
+    ('29', [4,5,6,7,23,24], '并发重复发送只留一条、关键词与回复串、草稿版本冲突、个人清空与附件撤回'),
+    ('29', [9,11,12,13], '同一项目讨论区、文件卡按读者验权、预览收件人、跨人转存需同意、原文变更使旧授权失效'),
+    ('30', [2,16,23], '读者仅能看到被选的代表作并可撤展、真实图片裁成头像并移除、私有文档授权发布后不泄露源文件'),
+    ('30', [18,19,20,31], '双向好友、指定受众、旧链接重新验权及拉黑'),
+    ('30', [6,7,8,9,11,14,15,24,25,28,29,32,33], '仅圈内成员可见、点赞去重、评论与回复、置顶精选、报告证据与双人复核、撤回后不可访问'),
+    ('31', [1,2,4,5,8,9,10,11,12,13], '岗位报名、并发最后名额、本人确认、选加入项目群、单文件授权与退队、确认署名与撤下成果'),
+]
+FLOW_EVIDENCE = {
+    'F02':('creation','实拍插入在位图框，键盘和鼠标点修复、撤销、重新应用和导出。复杂既有 PPT 动画与外部图框待对照'),
+    'F07':('portrait','多人远照、遮挡、多人身形与实际像素。指定逆光、眼镜保护与人工自然度评审仍待完成'),
+    'F08':('creation','同一海报导出 PNG、SVG、PPTX、PDF 和离线 HTML，核对像素与私有备注'),
+    'F09':('timeline','实际视频导入、修剪、字幕、截帧、进入修图、导出，音频视频流与时长已核对'),
+    'F13':('timeline','网页设计器断点切换，独立 HTML 离线打开，图片和站内跳转有效'),
+    'F05':('charts','修改源表后仅更新选中图表，其他成品留在原版本，刷新仍保留差异'),
+    'F20':('office','两位作者进行文档协作并保存，第三个账号受权限限制'),
+    'F25':('calls','三份浏览器会话分别应答，接通人与人的音频并核对会话历史'),
+    'F26':('calls','真人端使用测试音源，AI 端使用本地协议替身。已验证授权、音频路由和退出'),
+    'F27':('calls','持续通话中打开关联项目的会议笔记，再回到通话'),
+    'F28':('community','从会话打开指定成员通话入口并返回原会话'),
+    'F29':('social','从有权使用的私有源生成公开展示内容，展示读者不能读取私有源'),
+    'F30':('social','个人代表作按作者选择和读者权限读取，私有圈子隔离'),
+    'F31':('community','识别个人名片码、双端接受好友申请、打开私聊'),
+    'F32':('social','按好友及指定名单发布，拉黑或调整受众后复查历史链接'),
+    'F33':('social','草稿版本保护、并发重复发送去重、按词与回复串找历史。物理换机尚待验收'),
+    'F34':('social','独立建群、入群前历史隔离、撤销邀请、移除成员、关闭附件访问'),
+    'F35':('community','社区发布、匿名展示卡、互动与评论。参见浏览器实测'),
+    'F36':('community','发布岗位、申请、负责人发邀请、本人确认、进入项目群'),
+    'F37':('social','限制私密圈、预览所选证据、双人审核申诉、撤销处置'),
+    'F38':('social','主题圈子内的多层回复与精选。跨圈发起下一次合作待验'),
+    'F39':('social','队员确认署名后展示成果，撤下后不可见，退队时撤销文件与群权限'),
+}
+MANUAL_GATES = {
+    '08':'复杂 PSD 的可编辑图层、蒙版、混合与跨软件往返',
+    '09':'在明确模型、真实提供方和受控预算下逐项核验画面、局部保护、费用及撤回',
+    '16':'真实长片、多机位、关键帧与交付母版在参考剪辑器的往返和逐帧比对',
+    '21':'真实模型选区、预算、所选动作、工具结果以及撤回的完整任务',
+    '24':'物理手机、系统无障碍服务、断网、后台和跨设备的实际操作',
+    '26':'相机原始文件、色彩配置与高位深文件在专业软件和目标显示设备复核',
+    '28':'物理麦克风、移动端后台来电、弱网和付费 AI 服务的同场收听及逐人授权',
+}
+
+
+def load_json(path):
+    return json.loads(path.read_text(encoding='utf-8-sig')) if path.is_file() else {}
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def catalog(directory):
+    sheet = directory / '映间完整功能目录.xlsx'
+    html = directory / '映间完整功能目录.html'
+    content = html.read_text(encoding='utf-8-sig')
+    data = json.loads(re.search(r'<script[^>]*id="catalogData"[^>]*>(.*?)</script>', content, re.S)[1])
+    original = load_workbook(sheet, read_only=True, data_only=True)
+    submitted = {}
+    for row in original['功能目录'].values:
+        if not re.fullmatch(r'M[0-9]{2}-[0-9]{3}', str(row[0])):
+            continue
+        assert row[0] not in submitted, row[0]
+        submitted[row[0]] = row
+    original.close()
+    indexed = {r['id']: r for r in data['rows']}
+    assert len(indexed) == len(data['rows']) and set(indexed) == set(submitted)
+    for key, item in indexed.items():
+        assert (item['name'],item['do']) == submitted[key][1:3], key
+    group_ids = {g['id'] for g in data['groups']}
+    flow_ids = {f['id'] for f in data['flows']}
+    source_ids = {s['id'] for s in data['sources']}
+    assert all(r['gid'] in group_ids for r in indexed.values())
+    assert all(set(g['flows']) <= flow_ids and set(g['refs']) <= source_ids for g in data['groups'])
+    return data, submitted, {p.name:digest(p) for p in (sheet, html)}
+
+
+def same_value(a,b):
+    if isinstance(a,(float,int)) and isinstance(b,(float,int)):
+        return math.isclose(a,b,rel_tol=1e-9,abs_tol=1e-6)
+    return a == b and a is not None
+
+
+def measures(root):
+    evidence,conditions = {},{}
+    def mark(module,items,level,text,file):
+        for n in items:
+            key=f'M{module}-{n:03}'
+            if key not in evidence or evidence[key][0]!=VERIFIED:
+                evidence[key]=(level,text,file)
+    excel=load_json(root/'excel-native.json')
+    good={e['name'] for e in excel.get('cases',[]) if same_value(e['value'],e['application'])}
+    for n,names in EXCEL.items():
+        if set(names)<=good:
+            mark('13',[n],VERIFIED,'桌面 Excel 与应用在同一份输入下逐值核算 · '+'、'.join(names),'Excel公式实测.xlsx')
+    photo=load_json(root/'portrait-extended/report.json')
+    for n,key in PORTRAIT.items():
+        entry=photo.get('inventory',{}).get(key,{})
+        observed={s['photo'] for s in entry.get('examples',[]) if any(x.get('changedPixels',0)>0 for x in s.get('directions',[]))}
+        if observed:
+            mark('06',[n],PARTIAL,entry['label']+'在 '+str(len(observed))+' 张公开照片上有像素差异。需单独检查作用区域、人物和自然度。','portrait-extended/report.json')
+    native=(root/'community-api.txt').read_text(encoding='utf-8-sig') if (root/'community-api.txt').is_file() else ''
+    if 'pass 9' in native and 'fail 0' in native and 'skipped 0' in native:
+        conditions['social']='community-api.txt'
+        for m,items,text in SOCIAL:
+            mark(m,items,PARTIAL,text,'community-api.txt')
+        mark('31',[8],VERIFIED,'负责人录取、本人同意才能入队。两位用户同时确认最后一席得到一个成功和一个冲突；重复确认结果相同。','community-api.txt')
+    hub=load_json(root/'community/browser.json')
+    if hub.get('complete') and len(hub['checks'])>=4 and not hub.get('pageErrors'):
+        conditions['community']='community/browser.json'
+        for m,items,description in [('29',[1,2,4,5,10,16,17,18],'双浏览器从好友、群聊和消息回复走到个人名片与通话入口'),('30',[1,8,11,24],'经过界面保存简介、识别分享码、发布作品并在读者端互动'),('31',[1,2,5,10],'从界面发布岗位、同意录取，队员主动打开项目群并能发送消息')]:
+            mark(m,items,PARTIAL,description,'community/browser.json')
+    calls=load_json(root/'calls/results.json')
+    if len(calls.get('checks',[]))>=4:
+        conditions['calls']='calls/results.json'
+        mark('28',[1,2,3,5,6,8,9,11,13,19,20,22,23],PARTIAL,'三个独立浏览器会话、测试麦克风与本地 AI 协议替身复测。物理设备与付费模型待验证。','calls/results.json')
+    chart=load_json(root/'charts/linked-charts.json')
+    if chart.get('sourceVersion')==2 and chart.get('remainingUpdates')==1 and chart.get('errors')==[]:
+        conditions['charts']='charts/linked-charts.json'
+        mark('22',[3,5,6,23,25],PARTIAL,'修改源表，三张图表分别更新、保持待更新和固定状态；刷新后核对来源和数值。','charts/linked-charts.json')
+    office=load_json(root/'office/report.json')
+    if office.get('brief',{}).get('restoredDocument') and office.get('pageErrors')==[]:
+        conditions['office']='office/report.json'
+        for m,ns in [('11',[29]),('12',[1,12,17,47,48]),('13',[1,2]),('14',[15]),('20',[10,13,15]),('22',[3,11])]:
+            mark(m,ns,PARTIAL,'浏览器操作、再打开与导出；详见文档、表格、演示、文件和权限的分项 JSON。','office/report.json')
+    color=load_json(root/'color/results.json')
+    by_id={}
+    for op in color.get('measurements',[]):
+        if op.get('tiled') and all(r['changed']==0 for r in op['results'] if r['value']==op['neutral']):
+            if any(r['changed']>0 for r in op['results'] if r['value']!=op['neutral']):
+                by_id.setdefault(op['id'],set()).add(op['photo'])
+    for key,photos in by_id.items():
+        mark('05',[int(key.split('-')[1])],PARTIAL,f'{len(photos)} 张真实题材图片运行有效区间、中性原样及整图对分块像素比对。专业调色观感另验。','color/results.json')
+    portrait=load_json(root/'portrait-extended/report.json')
+    if len(portrait.get('cases',[]))==18 and all(c.get('photoSha256') and not c.get('error') for c in portrait['cases']):
+        conditions['portrait']='portrait-extended/report.json'
+        mark('06',[1,4,10],PARTIAL,'18 张固定哈希照片，按人物匹配、拒绝不可靠部位、选区编辑并比对整图与分块输出。','portrait-extended/report.json')
+    timeline=load_json(root/'timeline-site/timeline-site-results.json')
+    if len(timeline.get('steps',[]))==3 and timeline.get('errors')==[]:
+        path='timeline-site/timeline-site-results.json'
+        conditions['timeline']=path
+        for m,ns,statement in [
+            ('16',[1,2,4,12,26,48],'导入有声视频，裁剪、拆分、排序并重开。导出文件包含视频与音频流。'),
+            ('17',[21,33],'从时间线导出 WebVTT，核对两段字幕内容与时码。其他字幕轨道及烧录仍待验。'),
+            ('18',[13,18,19,23,36,42],'网页设计后导出单文件，离线打开图片与站内跳转；四种窗口尺寸检查。'),
+            ('22',[11,20],'独立网页断网打开；视频时间线输出单独的 WebVTT 和 WAV。')]:
+            mark(m,ns,PARTIAL,statement,path)
+    creation=load_json(root/'creation/browser-results.json')
+    if creation.get('errors')==[] and any('Spot repair' in s for s in creation.get('steps',[])) and len(creation.get('screens',[]))>=12:
+        path='creation/browser-results.json';conditions['creation']=path
+        for m,ns,statement in [
+            ('01',[6,16],'从访客直接新建海报，登录后恢复同一画布，在位编辑后返回。'),
+            ('07',[23],'排版原图上鼠标或键盘点修复，撤销、保存、导出；像素测试检查区域外与其他使用处。'),
+            ('10',[1],'以真实照片完成可编辑竖版海报并导出多种格式。'),
+            ('12',[13,14,30,43,46],'同一位置的实拍照片与修复点存入版本，SVG 与 PPTX 中的图片像素一致，讲者备注不进入观众 HTML。'),
+            ('22',[1,8,11,15,17],'同一海报导出位图、SVG、PPTX、PDF、离线网页并检查隐私。')]:
+            mark(m,ns,PARTIAL,statement,path)
+    native_office=load_json(root/'office-native/results.json')
+    if native_office.get('PowerPoint',{}).get('reopened') and native_office.get('Word',{}).get('concurrentTextPreserved') and native_office.get('Excel',{}).get('value')==27:
+        path='office-native/results.json'
+        mark('12',[12,46,47,48],PARTIAL,'桌面 PowerPoint 打开两页演示，读取可编辑文字、左边距、宽度、旋转和另存后重新打开的几何。',path)
+        mark('20',[15],PARTIAL,'双端协作时的在线、离线与回执中断编辑均保存在桌面 Word 打开的文档正文内。',path)
+    nativefile=root/'native-cases.txt'
+    native_lines=nativefile.read_text(encoding='utf-8-sig').splitlines() if nativefile.is_file() else []
+    if any(line.startswith('ℹ fail 0') for line in native_lines) and any(line.startswith('ℹ skipped 0') for line in native_lines):
+        cases=[s[2:].rsplit(' (',1)[0] for s in native_lines if s.startswith('✔ ')]
+        # Attach the exact passing test title. An API or pixel assertion covers only its own behavior.
+        linked_cases=[
+            ('private drafts are unique', '02',[1,5,24]),('authorized source copies, retained capacity','02',[16]),
+            ('media HTTP workflow uses real isolated decoding','03',[5,8]),('merge and pack: one document','03',[9]),
+            ('asset annotations, authorized organization','03',[14]),('specialist audio is quoted','03',[24]),
+            ('album queries use the same server filters','04',[16,17]),('OCR parses bounded geometry','04',[10]),
+            ('cropped rotation and both reflections','05',[1,4,5,6]),
+            ('all three healing methods compose','07',[23,25,27]),
+            ('v4 image layers keep immutable source guards','08',[1,22]),
+            ('rollback uses the original pre-stroke recipe','08',[23,26]),
+            ('PSD uses real RGB8/RGB16 stored composites','08',[43]),
+            ('OpenAI Images uses the actual auto dimensions','09',[6,26]),
+            ('explicit candidate commit binds unsaved edits','09',[9,20,31]),
+            ('the legacy job request freezes references','09',[5,27]),
+            ('apply sample paragraph roles, preserve links','11',[2,7,13,16,32,46]),
+            ('Word import keeps headings, lists, tables','11',[1,4,10,26]),
+            ('heading addresses distinguish duplicate titles','11',[25,32]),
+            ('public presentations exclude hidden slides','12',[10,43]),
+            ('spreadsheet range edits preserve mixed anchors','13',[3,52,58]),
+            ('chart options: themes, hidden series','14',[8,21,30]),
+            ('chart v3 options: number formats','14',[20,28]),
+            ('standalone webpage exports escaped content','18',[19,36]),
+            ('OCR parses bounded geometry','19',[4,5]),('Word contains real paragraphs and a table','19',[16]),
+            ('team managers can inspect and revoke pending invitations','20',[1,8]),
+            ('an explicit visual attachment is moderated, frozen','21',[1,10,32]),
+            ('AI execution modes enforce suggestions','21',[7,23,26,27]),
+            ('assistant interruption serializes stop','21',[11,25]),
+            ('token compaction preserves every original user constraint','21',[14,15]),
+            ('changing a password rotates the requesting session','23',[1,2]),
+            ('team managers can inspect and revoke pending invitations','23',[4,27]),
+            ('assistant freezes supported turn controls and the exact quote','23',[12]),
+            ('stale recovery and a delayed moderation result','23',[13,15]),
+            ('a second touch takes over an active edit','24',[1]),
+            ('a retained closed dialog keeps drafts mounted','24',[6]),
+            ('a dynamic reduced-motion change snaps current work','24',[8]),
+            ('blend labels and stroke counts keep their editing meaning across locales','24',[11]),
+            ('document fonts carry a same-class fallback','24',[15]),
+            ('real isolated ingestion keeps source bytes, uint16 adjacent values, ICC','26',[6,9,14]),
+            ('large SDR JPEG master grading preserves the native','26',[10]),
+            ('JPEG gain maps retain the original','26',[12]),('RAW master streaming reconstructs','26',[1]),
+            ('team voice routes only authorized peer','28',[14,15,20]),
+            ('selected-member calls run without an artwork','28',[2,5]),
+        ]
+        for prefix,mod,ns in linked_cases:
+            title=next((c for c in cases if c.startswith(prefix)),None)
+            if title:
+                for n in ns:
+                    if f'M{mod}-{n:03}' not in evidence:
+                        mark(mod,[n],PARTIAL,'原生回归通过对应断言 · '+title,'native-cases.txt')
+    return evidence,conditions
+
+
+
+def write_sheet(book, title, headers, rows, widths, links=None):
+    ws=book.create_sheet(title)
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font=Font(name='Microsoft YaHei',size=10,bold=True)
+        cell.alignment=Alignment(horizontal='left',vertical='center',wrap_text=True)
+    ws.row_dimensions[1].height=32
+    for i,row in enumerate(rows,2):
+        ws.append(row)
+        height=1
+        for j,v in enumerate(row):
+            cell=ws.cell(i,j+1)
+            cell.font=Font(name='Microsoft YaHei',size=10)
+            cell.alignment=Alignment(vertical='center',wrap_text=True)
+            if v:
+                height=max(height,math.ceil(sum(1.0 if ord(c)<128 else 1.85 for c in str(v))/max(12,widths[j]-3)))
+            if links and j in links and v:
+                cell.hyperlink=str(v)
+                cell.font=Font(name='Microsoft YaHei',size=10,color='185A70',underline='single')
+        ws.row_dimensions[i].height=min(150,max(26,16*height+6))
+    for i,width in enumerate(widths,1):
+        ws.column_dimensions[get_column_letter(i)].width=width
+    ws.freeze_panes='C2' if title=='功能逐项' else 'B2'
+    ws.auto_filter.ref=ws.dimensions
+    ws.sheet_view.showGridLines=True
+    return ws
+
+
+def generate(source, root):
+    data, submitted, hashes=catalog(source)
+    root.mkdir(parents=True,exist_ok=True)
+    evidence,conditions=measures(root)
+    assert set(evidence)<=set(submitted), 'Evidence contained an unknown catalog ID'
+    modules={m['id']:m for m in data['mods']}
+    groups={g['id']:g for g in data['groups']}
+    package_items={i['id'] for p in data['pilot'] for i in p['items']}
+    assert package_items<=set(submitted)
+    counts={m:Counter() for m in modules}
+    group_counts={g:Counter() for g in groups}
+    items=[]
+    for row in data['rows']:
+        key=row['id']; mod=modules[row['mod']]; group=groups[row['gid']]; authored=submitted[key]
+        status,observed,file=evidence.get(key,(PENDING,'',''))
+        counts[mod['id']][status]+=1
+        group_counts[group['id']][status]+=1
+        example=authored[9] or ''
+        gate=(example or row['do']) if status!=VERIFIED else '所列样例已通过；扩充边界、跨端和参考产品同题对照仍需记录。'
+        items.append([key,row['name'],row['do'],authored[3],authored[4],mod['name'],group['group'],authored[7],
+                      status,observed,file,gate,example,group['test'],'、'.join(group['flows']),'、'.join(group['refs']),
+                      mod['path'],authored[8]])
+    total=sum(counts.values(),Counter())
+    revisions=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    book=Workbook()
+    book.remove(book.active)
+    cover=[
+        ('范围',f"{len(items)} 项 · {len(modules)} 个模块 · {len(groups)} 个功能组 · {len(data['flows'])} 条联动 · {len(data['sources'])} 条参考 · {len(data['pilot'])} 个验收包"),
+        (VERIFIED,f"{total[VERIFIED]} 项。列出的目录行为取得对应样例的直接结果。此栏界定本次观察范围。"),
+        (PARTIAL,f"{total[PARTIAL]} 项。已有部分真实操作、权限、浏览器或算法证据，功能描述中的其他承诺仍需复核。"),
+        (PENDING,f"{total[PENDING]} 项。缺少足以归到本项的证据，需按该行操作验收；可能已有实现。"),
+        ('达到参考产品完整深度','本次完成完整对标认证的模块为 0。功能数量、自动测试总数和候选版本中的入口不能折算为完成率。'),
+        ('逐项阅读','先按验收状态、模块或功能编号筛选「功能逐项」，再查看已观察行为、证据与剩余验收。'),
+        ('证据文件','文件链接相对于本工作簿所在位置。应与同目录的 JSON、原生 Excel 工作簿和浏览器截图一同使用。'),
+        ('审阅栏','审阅决定和意见逐行来自用户工作簿。未填写的意见保持空白。'),
+        ('参考依据','「参考资料」按作者指定的 73 个条目原样保留。每条资料的观察与范围并非复刻许可或深度证明。'),
+        ('本机 Git 版本',revisions),
+        *[(name+' · SHA-256',value) for name,value in hashes.items()],
+    ]
+    write_sheet(book,'验收说明',('阅读项','数值或说明'),cover,[33,110])
+    write_sheet(book,'功能逐项',
+            ('功能编号','具体功能','用户要求的操作深度','原审阅决定','原审阅意见','模块','功能组','领域','本次验收状态',
+             '实际观察到的行为','实测证据文件','剩余验收或复核条件','用户原定单项例测','用户原定功能组联测','联动场景','参考资料',
+             '原目录工程线索','原目录建设顺序'),
+            items,[15,29,56,17,23,33,27,24,23,61,39,65,55,53,22,23,52,18],{10})
+    group_rows=[]
+    for key,g in groups.items():
+        c=group_counts[key]
+        group_rows.append([key,modules[g['mod']]['name'],g['group'],sum(c.values()),*[c[x] for x in LEVELS],
+                           g['test'],'、'.join(g['flows']),'、'.join(g['refs'])])
+    write_sheet(book,'功能组',('组编号','模块','功能组','项数',*LEVELS,'联测条件','相关场景','参考资料'),
+                group_rows,[14,31,28,10,21,22,20,75,23,25])
+    mods=[]
+    for key,m in modules.items():
+        c=counts[key]
+        mods.append([key,m['name'],sum(c.values()),*[c[x] for x in LEVELS],m['base'],m['path'],m['gap'],MANUAL_GATES.get(key,'按本模块每组及关联流程逐项比对，完整记录边界与跨端结果。')])
+    write_sheet(book,'模块',('编号','模块','项数',*LEVELS,'原目录记录的基础','原目录工程线索','原目录记录的缺口','仍需的对照'),
+                mods,[12,34,11,23,22,20,54,57,59,71])
+    flow_rows=[]
+    for f in data['flows']:
+        kind,observed=FLOW_EVIDENCE.get(f['id'],('',''))
+        file=conditions.get(kind,'')
+        flow_rows.append([f['id'],f['title'],f['who'],f['steps'],f['keep'],f['fail'],f['test'],
+                         '部分步骤已实测' if file else '待整条验收',observed if file else '',file,'、'.join(f['mods'])])
+    write_sheet(book,'联动场景',('编号','目标','参与者','用户操作链','需要保留','异常分支','用户原定验收','整条状态','直接观察范围','证据文件','模块'),
+                flow_rows,[12,35,28,69,48,57,61,21,65,39,22],{9})
+    pkgs=[]
+    for p in data['pilot']:
+        pkgs.append([p['n'],p['title'],p['who'],'、'.join(i['id'] for i in p['items']),p['gate'],'待按整包门槛独立验收'])
+    write_sheet(book,'验收包',('编号','名称','用户任务','功能编号','整包通过条件','本次状态'),pkgs,[12,36,52,65,78,30])
+    write_sheet(book,'参考资料',('资料编号','参考产品','材料标题','官方及原始链接','原目录记录的功能','原目录限定范围'),
+                [(s['id'],s['p'],s['title'],s['url'],s['observed'],s['scope']) for s in data['sources']],[16,32,49,74,57,61],{3})
+    output=root/'映间全功能逐项验收.xlsx'
+    book.save(output)
+    check=load_workbook(output,read_only=True,data_only=True)
+    mirror=list(check['功能逐项'].values)[1:]
+    assert len(mirror)==len(submitted) and sum(total.values())==len(submitted)
+    assert all(tuple(row[:5])==tuple(submitted[row[0]][:5]) for row in mirror)
+    assert check['联动场景'].max_row==1+len(data['flows']) and check['参考资料'].max_row==1+len(data['sources'])
+    check.close()
+    summary={'功能':len(items),'模块':len(modules),'功能组':len(groups),'联动':len(flow_rows),'验收包':len(pkgs),
+             '参考':len(data['sources']),'逐项状态':dict(total),'联动有部分证据':sum(r[7]=='部分步骤已实测' for r in flow_rows),
+             '原审阅决定':dict(Counter(row[3] for row in submitted.values())),'原目录哈希':hashes,'版本':revisions}
+    (root/'验收汇总.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+    print(json.dumps(summary,ensure_ascii=False))
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--source',type=Path,default=Path('docs/完整功能目录'))
+    parser.add_argument('--evidence',type=Path,default=Path('artifacts/catalog-verification'))
+    args=parser.parse_args()
+    generate(args.source,args.evidence)

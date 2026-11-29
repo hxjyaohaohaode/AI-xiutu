@@ -1,4 +1,4 @@
-import { createRecipe, renderRecipe } from '@ai-xiutu/editor';
+import { placedPhotoPixels } from './placed-photo-pixels';
 import type { PlacedPhotoEdit } from '@ai-xiutu/contracts';
 
 self.onmessage = async (event: MessageEvent<{ blob: Blob; edit: PlacedPhotoEdit }>) => {
@@ -32,13 +32,7 @@ self.onmessage = async (event: MessageEvent<{ blob: Blob; edit: PlacedPhotoEdit 
     } finally {
       bitmap.close();
     }
-    const { version, rotation = 0, flipX = false, flipY = false, crop, curves, ...adjustments } = edit;
-    const recipe = createRecipe({
-      adjustments,
-      ...(curves ? {curves} : {}),
-      geometry: { rotation, flipX, flipY, crop: crop ?? null },
-    });
-    const result = renderRecipe(ctx.getImageData(0, 0, width, height), recipe);
+    const result = placedPhotoPixels(ctx.getImageData(0, 0, width, height), edit);
     canvas.width = result.width;
     canvas.height = result.height;
     const pixels = ctx.createImageData(result.width, result.height);

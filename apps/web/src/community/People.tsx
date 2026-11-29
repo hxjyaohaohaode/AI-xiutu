@@ -507,6 +507,7 @@ export function ProfileEditor({
                 cooperation: d.get('cooperation'),
                 discoverable: d.has('discoverable'),
                 requestsOpen: d.has('requestsOpen'),
+                teamDirect: d.has('teamDirect'),
                 bioScope: d.get('bioScope'),
                 workScope: d.get('workScope'),
                 circlesScope: d.get('circlesScope'),
@@ -558,6 +559,10 @@ export function ProfileEditor({
           <label className="community-check">
             <input type="checkbox" name="requestsOpen" defaultChecked={p.requests_open} />
             {t('接收陌生人私信请求')}
+          </label>
+          <label className="community-check">
+            <input type="checkbox" name="teamDirect" defaultChecked={p.team_direct} />
+            {t('与同样开启此项的团队成员直接私聊')}
           </label>
           <button className="button button-primary">{t('保存主页')}</button>
         </form>
