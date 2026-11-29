@@ -405,6 +405,11 @@ def generate(source, root):
     summary={'功能':len(items),'模块':len(modules),'功能组':len(groups),'联动':len(flow_rows),'验收包':len(pkgs),
              '参考':len(data['sources']),'逐项状态':dict(total),'联动有部分证据':sum(r[7]=='部分步骤已实测' for r in flow_rows),
              '原审阅决定':dict(Counter(row[3] for row in submitted.values())),'原目录哈希':hashes,'版本':revisions}
+    page_data={'head':revisions,'counts':dict(total),'modules':[m['name'] for m in modules.values()],'groups':len(groups),
+               'rows':[items,flow_rows,pkgs,[(s['id'],s['p'],s['title'],s['url'],s['observed'],s['scope']) for s in data['sources']]]}
+    template=Path(__file__).with_name('catalog-evidence.html').read_text(encoding='utf-8')
+    payload=json.dumps(page_data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+    (root/'功能验收.html').write_text(template.replace('__CATALOG_EVIDENCE__',payload),encoding='utf-8')
     (root/'验收汇总.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(summary,ensure_ascii=False))
 

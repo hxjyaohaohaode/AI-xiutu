@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>映间 · 功能验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#20231f;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:clamp(16px,3vw,40px)}header{display:flex;gap:20px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}h1{font-size:clamp(26px,4vw,40px);margin:0;letter-spacing:-.05em}h2{font-size:19px;margin:24px 0 4px}a{color:#176254;text-underline-offset:4px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:20px 0}.stats div,details{background:#fff;border:1px solid #dcded5;border-radius:10px;padding:10px 14px}.stats b{font-size:24px;display:block}.stats span,.count,dt{color:#52584d}nav,.filters,footer{display:flex;align-items:end;gap:8px;flex-wrap:wrap}nav{border-bottom:1px solid #d5d8ce;padding-bottom:8px}button,select,input{color:inherit;background:#fff;border:1px solid #ced2c8;border-radius:7px;min-height:38px;padding:6px 10px;font:inherit}button{cursor:pointer}button[aria-pressed=true]{background:#24372e;color:white;border-color:#24372e}button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus,select:focus{outline:2px solid #287467;outline-offset:2px}.filters{margin:12px 0}.filters label{display:grid;gap:2px;font-size:13px;max-width:100%}.filters input{min-width:min(240px,80vw)}select{max-width:100%}.count{font-size:14px}#results{display:grid;gap:6px}summary{cursor:pointer;overflow-wrap:anywhere}summary strong{margin-inline:8px}.state{float:right;color:#4a5148;font-size:13px}dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:7px 14px;border-top:1px solid #eee;padding-top:12px}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}dt{font-size:13px}footer{margin:18px 0}small{color:#53584d;font-size:13px}section>p{margin:8px 0 16px}[hidden]{display:none!important}@media(max-width:620px){.state{float:none;display:block;padding-left:1.3em}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}main{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters>label{flex:1 1 150px}}
+</style>
+<main><header><h1>映间功能验收</h1><a href="映间全功能逐项验收.xlsx">下载逐项验收表</a></header>
+<div class="stats" id="stats"></div>
+<p id="coverage"></p>
+<nav aria-label="验收内容"></nav>
+<section><div class="filters"><label>查找<input type="search" id="query" placeholder="编号、名称或操作"></label><label id="moduleLabel">模块<select id="module"></select></label><label id="statusLabel">状态<select id="status"></select></label></div>
+<p role="status" class="count" id="count"></p><div id="results"></div>
+<footer><button id="prev">上一页</button><button id="next">下一页</button></footer></section>
+<small id="revision"></small></main>
+<script type="application/json" id="ledger">__CATALOG_EVIDENCE__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.querySelector('#ledger').textContent),q=s=>document.querySelector(s);
+function tag(t,txt){const el=document.createElement(t);if(txt!=null)el.textContent=txt;return el}
+function option(v,txt){const o=tag('option',txt);o.value=v;return o}
+const tabs=['功能','联动场景','验收包','参考资料'],labels=[
+['功能编号','功能','目录操作','原审阅决定','原审阅意见','模块','功能组','领域','状态','实际观察','证据','剩余验收','原定例测','功能组联测','联动场景','参考资料'],
+['编号','场景','参与者','操作链','需要保留','异常分支','原定验收','状态','已观察的步骤','证据','模块'],
+['编号','验收包','用户任务','功能编号','整包通过条件','状态'],
+['编号','参考产品','材料','官方或原始资料','目录记录的功能','限定范围']
+];
+let tab=0,page=0;const size=25,states=['目录行为已实测','部分行为已实测','待逐项验收'];
+for(const [value,label] of [[data.rows[0].length,'目录功能'],...states.map(s=>[data.counts[s]||0,s])]){
+ const div=tag('div');div.append(tag('b',value.toLocaleString()),tag('span',label));q('#stats').append(div)
+}
+q('#coverage').textContent=data.modules.length+' 个模块 · '+data.groups+' 个功能组 · '+data.rows[1].length+' 条联动 · '+data.rows[2].length+' 个验收包。完整通过参考产品深度对标的模块为 0。';
+q('#revision').textContent='本机验收版本 '+data.head.slice(0,12)+'。证据链接指向同目录下的实测文件。';
+q('#module').append(option('','全部模块'),...data.modules.map(m=>option(m,m)));q('#status').append(option('','全部状态'),...states.map(s=>option(s,s)));
+for(const [i,name] of tabs.entries()){const b=tag('button',name);b.type='button';b.onclick=()=>{tab=i;page=0;q('#query').value='';render()};q('nav').append(b)}
+function showField(dl,name,val,isFile=false,isWeb=false){
+ if(val===null||val===undefined||String(val).trim()==='')return;
+ const dd=tag('dd');
+ if(isFile && /^[\w\u4e00-\u9fff.-]+(?:\/[\w\u4e00-\u9fff.-]+)*$/.test(val) && !val.includes('..') || isWeb && /^https?:\/\//i.test(val)){
+  const a=tag('a',isFile?'打开实测记录':'打开原始资料');a.href=val;a.target='_blank';a.rel='noopener noreferrer';dd.append(a)
+ }else dd.textContent=val;
+ dl.append(tag('dt',name),dd)
+}
+function render(){
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
+ q('#moduleLabel').hidden=q('#statusLabel').hidden=tab!==0;
+ const needle=q('#query').value.trim().toLocaleLowerCase();
+ const rows=data.rows[tab].filter(r=>(tab!==0||(!q('#module').value||r[5]===q('#module').value)&&(!q('#status').value||r[8]===q('#status').value))&&(!needle||r.some(v=>v!=null&&String(v).toLocaleLowerCase().includes(needle))));
+ const pages=Math.max(1,Math.ceil(rows.length/size));page=Math.max(0,Math.min(pages-1,page));
+ q('#count').textContent=rows.length?'共 '+rows.length+' 条 · 第 '+(page+1)+' / '+pages+' 页':'没有匹配项';
+ q('#prev').disabled=page===0;q('#next').disabled=page>=pages-1;
+ const results=q('#results');results.replaceChildren();
+ for(const r of rows.slice(page*size,(page+1)*size)){
+  const details=tag('details'),summary=tag('summary'),dl=tag('dl');
+  summary.append(tag('small',r[0]),tag('strong',tab===3?r[2]:r[1]));
+  const state=tag('span',tab===0?r[8]:tab===1?r[7]:tab===2?r[5]:r[1]);state.className='state';summary.append(state);
+  const fields=tab===0?[2,5,6,9,10,11,12,13,14,15,3,4]:tab===1?[2,3,4,5,6,8,9,10]:tab===2?[2,3,4]:[4,5,3];
+  for(const c of fields)showField(dl,labels[tab][c],r[c],(tab===0&&c===10)||(tab===1&&c===9),tab===3&&c===3);
+  details.append(summary,dl);results.append(details)
+ }
+}
+for(const id of ['#query','#module','#status'])q(id).addEventListener('input',()=>{page=0;render()});
+q('#prev').onclick=()=>{page--;render()};q('#next').onclick=()=>{page++;render()};render();
+</script></html>

@@ -18,7 +18,7 @@ process.env.NODE_ENV = 'test';
 const origin = 'http://127.0.0.1:' + port,
   out = resolve(process.env.BROWSER_ARTIFACT_DIR ?? 'artifacts/catalog-verification/records');
 await mkdir(out, { recursive: true });
-let f, browser, web;
+let f, browser, web, activePage;
 try {
   f = await collaborationFixture(db, { origin });
   await f.app.listen({ host: '127.0.0.1', port: 0 });
@@ -64,6 +64,7 @@ try {
     await p.getByRole('option', { name, exact: true }).click();
   }
   const p = await enter('owner');
+  activePage = p;
   async function save() {
     const b = p.getByRole('button', { name: '保存文档', exact: true });
     if (await b.isEnabled()) await b.click();
@@ -88,7 +89,10 @@ try {
     .locator('.sheet-board section')
     .filter({ has: p.getByRole('heading', { name: '完成', exact: true }) });
   await item.dragTo(target);
-  await target.locator('strong').filter({ hasText: /^布展$/ }).waitFor();
+  await target
+    .locator('strong')
+    .filter({ hasText: /^布展$/ })
+    .waitFor();
   await save();
   let sheet = readProjectSheet((await stored()).body);
   assert.deepEqual(sheet.table.rows[0], ['布展', '完成', '2026-11-29', '2026-12-02', '25']);
@@ -181,6 +185,22 @@ try {
   console.log(
     'Verified form-to-record creation, board drag, calendar date spans, source-cell navigation, reader isolation and reload.',
   );
+} catch (error) {
+  if (activePage)
+    console.error(
+      'Sheet state',
+      await activePage
+        .locator('.sheet-views')
+        .evaluateAll((items) =>
+          items.map((el) => ({
+            text: el.textContent?.slice(0, 260),
+            calendars: el.querySelectorAll('.sheet-calendar').length,
+            labels: [...el.querySelectorAll('label')].map((x) => x.childNodes[0]?.textContent),
+          })),
+        ),
+      await activePage.getByRole('alert').allTextContents(),
+    );
+  throw error;
 } finally {
   await browser?.close();
   if (web) await new Promise((r) => web.httpServer.close(r));

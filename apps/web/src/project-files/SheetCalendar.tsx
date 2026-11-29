@@ -108,6 +108,7 @@ export function SheetCalendar({
         <label>
           {t('开始日期字段')}
           <select
+            aria-label={t('开始日期字段')}
             value={start}
             onChange={(e) => onSettings({ ...settings, startColumn: Number(e.target.value) })}
           >
@@ -121,6 +122,7 @@ export function SheetCalendar({
         <label>
           {t('结束日期字段')}
           <select
+            aria-label={t('结束日期字段')}
             value={end ?? ''}
             onChange={(e) =>
               onSettings({
@@ -141,6 +143,7 @@ export function SheetCalendar({
           {t('查看月份')}
           <input
             type="month"
+            aria-label={t('查看月份')}
             min="1000-01"
             max="9999-12"
             value={month}
