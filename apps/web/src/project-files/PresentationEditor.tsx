@@ -84,7 +84,7 @@ export function SlideContent({ element }: { element: SlideElement }) {
       return null;
     }
   }, [element]);
-  const rotation = { transform: 'rotate(' + element.rotation + 'deg)' };
+  const rotation = { transform: 'rotate(' + element.rotation + 'deg)', ...(element.kind === 'image' && element.fit === 'stretch' ? { objectFit: 'fill' as const } : {}) };
   if (element.kind === 'chart')
     return image ? (
       <img draggable={false} src={image} alt={element.chart.title} style={rotation} />
@@ -205,6 +205,7 @@ export function PresentationEditor({
   const [insert, setInsert] = useState<'image' | 'chart' | null>(null);
   const { assets, loadAssets, addAsset } = useOfficeImages(projectId);
   const [replaceId, setReplaceId] = useState<string | null>(null);
+  const [keepCrop, setKeepCrop] = useState(true);
   const [assetId, setAssetId] = useState('');
   const [editingPicture, setEditingPicture] = useState<string | null>(null);
   const [sourceId, setSourceId] = useState('');
@@ -402,6 +403,12 @@ export function PresentationEditor({
       return;
     }
     if (readOnly) return;
+    if (event.key === 'Enter' && element.kind === 'image') {
+      event.preventDefault();
+      setSelectedId(element.id);
+      setEditingPicture(element.id);
+      return;
+    }
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       removeElement(element.id);
@@ -428,7 +435,11 @@ export function PresentationEditor({
       if (replaceId) {
         const target = slide.elements.find(el => el.id === replaceId && el.kind === 'image');
         if (!target || target.kind !== 'image') return;
-        setElement({ ...target, assetId, edit: undefined, alt: asset.name.slice(0,250) });
+        const previous = target.edit;
+        const geometry = previous && (previous.crop || previous.rotation || previous.flipX || previous.flipY)
+          ? { version: 1 as const, crop: previous.crop, rotation: previous.rotation, flipX: previous.flipX, flipY: previous.flipY }
+          : undefined;
+        setElement({ ...target, assetId, edit: keepCrop ? geometry : undefined, alt: asset.name.slice(0,250) });
         setInsert(null); setReplaceId(null);
       } else {
         const frame = canvasFrame(document.canvas);
@@ -556,6 +567,8 @@ export function PresentationEditor({
                 </option>
               ))}
             </select>
+            {replaceId && <label className="inline-actions"><input type="checkbox" checked={keepCrop}
+              onChange={event => setKeepCrop(event.target.checked)} />{t('保留原裁剪与方向')}</label>}
             <OfficeImageImport key={projectId} projectId={projectId} onReady={asset => {
               addAsset(asset); setAssetId(asset.id);
             }}/></>
@@ -635,6 +648,7 @@ export function PresentationEditor({
                   onClick={(event) => {
                     if (!(event.shiftKey || event.metaKey || event.ctrlKey)) setSelectedId(element.id);
                   }}
+                  onDoubleClick={() => { if (!readOnly && element.kind === 'image') { setSelectedId(element.id); setEditingPicture(element.id); } }}
                   onKeyDown={(event) => press(event, element)}
                   onPointerDown={(event) => startGesture(event, original, 'move')}
                 >
@@ -782,7 +796,7 @@ export function PresentationEditor({
             {selected.kind === 'image' && <><label>{t('替代文字')}<input maxLength={250} value={selected.alt}
               onChange={event => setElement({ ...selected, alt: event.target.value })}/></label>
               <button type="button" className="button button-secondary" onClick={() => setEditingPicture(selected.id)}>{t('原位修图')}</button>
-              <button type="button" className="text-button" onClick={() => { setReplaceId(selected.id); setInsert('image'); setAssetId(''); }}>{t('替换图片并保留位置')}</button></>}
+              <button type="button" className="text-button" onClick={() => { setReplaceId(selected.id); setKeepCrop(true); setInsert('image'); setAssetId(''); }}>{t('替换图片并保留位置')}</button></>}
             {selected.kind === 'chart' && (
               <button
                 type="button"

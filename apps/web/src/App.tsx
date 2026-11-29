@@ -1237,7 +1237,7 @@ export function App({
     authCompleted.current = true;
     entryAuth.current = false;
     if (meta?.method === 'register') registeredActor.current = next.user?.id ?? null;
-    postAuthDialog.current = pendingImport
+    postAuthDialog.current ??= pendingImport
       ? 'importSettings'
       : meta?.method === 'register'
         ? 'accountReady'

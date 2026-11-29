@@ -1157,6 +1157,18 @@
   border-radius: 999px;
   cursor: pointer;
 }
+.studio-view .document-backlinks details {
+  max-width: 100%;
+}
+.studio-view .document-backlinks summary {
+  cursor: pointer;
+}
+.studio-view .document-backlinks details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
 .studio-view .document-backlinks button:hover {
   background: color-mix(in srgb, var(--view-ink, #22241f) 11%, transparent);
 }

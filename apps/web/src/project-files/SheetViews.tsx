@@ -11,6 +11,7 @@ import {
 } from '@ai-xiutu/contracts/office-data';
 import { t } from '../i18n';
 import { ChoiceSelect } from '../components/ChoiceSelect';
+import { SheetCalendar } from './SheetCalendar';
 
 export function SheetViews({
   sheet,
@@ -19,6 +20,7 @@ export function SheetViews({
   results,
   onSettings,
   onWrite,
+  onOpenRecord,
 }: {
   sheet: ProjectSheet;
   settings: SheetView;
@@ -26,6 +28,7 @@ export function SheetViews({
   results: ReadonlyMap<string, CalculatedCell>;
   onSettings: (view: SheetView) => void;
   onWrite: (body: string | null) => boolean;
+  onOpenRecord: (row:number,col:number) => void;
 }) {
   const { table } = sheet,
     [limit, setLimit] = useState(80),
@@ -103,9 +106,11 @@ export function SheetViews({
           { value: 'grid', label: t('网格') },
           { value: 'records', label: t('记录列表') },
           { value: 'board', label: t('分组看板') },
+          { value: 'calendar', label: t('日历视图') },
           { value: 'form', label: t('录入表单') },
         ]}
       />
+      {settings.mode === 'calendar' && <SheetCalendar key={settings.startColumn??'auto'} headers={table.headers} rows={rows} settings={settings} onSettings={onSettings} onOpen={onOpenRecord}/>}
       {(settings.mode === 'board' || settings.mode === 'records') && (
         <>
           <div className="inline-actions">

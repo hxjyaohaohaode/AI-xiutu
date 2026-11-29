@@ -219,3 +219,9 @@ PR #2 与 PR #3 已整合，后续前端修正持续保留并行工作流的主�
 公共模块、能力、参数、来源帧、分析/渲染适配器和AI采纳协议见 [EXTENSIONS.md](../../docs/EXTENSIONS.md)。`GET /v1/editor-contract`从实际内核注册表派生范围，不维护前端第二套硬编码；`GET /v1/modules`区分执行器存在、需要适配器和仅有契约。
 
 既有 [V3 浏览器记录](../../docs/verification/v3-browser.md)、[V4 前端复核](../../docs/verification/v4-ui-review.md) 和 [Studio 历史验收](../../docs/verification/frontend-studio-20261110.md) 保留各自版本的证据。本轮继续开发与最终交付以 [交互重构验收记录](../../docs/verification/frontend-interaction-20261110.md) 及对应 GitHub Checks 为准。
+
+文件中心可在浏览器本地预览已有 PPTX 的独立图框、文本框与基础形状。选择「保存为演示」后，内嵌 PNG、JPEG、WebP 图片进入当前项目的私有素材库。同一图片可用于多页，旋转、裁剪和修图分别保存在各自的图框。演示最多 50 页，每页 64 个对象，内嵌图片最多 32 张、单张 12 MiB、合计 48 MiB，还需符合服务端的上传限制。母版样式、组合、复杂图表、动画与外部图片链接需要对照原稿复核。图片、图形与页序的映射遵循 [Microsoft 的 PresentationML 说明](https://learn.microsoft.com/en-us/office/open-xml/presentation/working-with-presentation-slides)。
+
+Word 文件在文件中心按段落预览内嵌配图。「保存为项目文档」和「追加到本文」均在用户选定的项目写入图片并绑定正文中的图片位置。相同图像在同一项目内重复使用时会复用素材。该路径支持段落内的 PNG、JPEG、GIF 与 WebP，受本地预览上限及服务端像素、上传限制约束。复杂浮动排版需对照原稿。
+
+工作表可从「数据视图」切换到日历，选择开始与结束日期列。日期支持年月日文本和 Excel 1900 日期序号。跨月记录显示在覆盖的每一天，点记录会定位到原表单元格。知识页上的反向链接涵盖正文链接、固定版本引用、嵌入图表及演示的来源，按当前项目的阅读范围显示。项目编辑者可在文档版本历史中取得单文档变更订阅地址。

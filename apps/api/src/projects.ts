@@ -259,7 +259,7 @@ export function registerProjects(
     const user = requireUser(req);
     const p = z.object({ id }).parse(req.params);
     const query = z
-      .object({ source: z.enum(['upload', 'sketch']).default('upload') })
+      .object({ source: z.enum(['upload', 'sketch', 'office-import']).default('upload') })
       .strict()
       .parse(req.query);
     await projectAccess(db, p.id, user.id, 'edit');
@@ -267,10 +267,22 @@ export function registerProjects(
     if (!file) throw new HttpError(400, 'FILE_REQUIRED', '请选择图片');
     const stored = await storage.ingest(file);
     let committed = false;
+    let reused = false;
     try {
       const asset = await transaction(db, async (tx) => {
         await lockAssetStorageKeys(tx, [stored.key]);
         const project = await projectAccess(tx, p.id, user.id, 'edit');
+        if (query.source === 'office-import') {
+          await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['office-import:' + p.id + ':' + stored.hash]);
+          const existing = await tx.query(
+            'SELECT * FROM assets WHERE project_id=$1 AND content_hash=$2 AND deleted_at IS NULL ORDER BY created_at,id LIMIT 1 FOR SHARE',
+            [p.id, stored.hash],
+          );
+          if (existing.rows[0]) {
+            reused = true;
+            return assetDto(existing.rows[0]);
+          }
+        }
         const row = (
           await tx.query(
             'INSERT INTO assets(project_id,name,storage_key,mime,width,height,bytes,content_hash,created_by,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
@@ -291,7 +303,7 @@ export function registerProjects(
         await emit(tx, project.space_id, p.id, 'asset.created', row.id);
         return assetDto(row);
       });
-      committed = true;
+      committed = !reused;
       return reply.code(201).send({ asset });
     } finally {
       if (!committed) {

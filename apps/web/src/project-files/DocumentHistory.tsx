@@ -115,8 +115,16 @@ function DocumentHistoryDialog({
     }
   }
 
+  const feed = new URL('/v1/documents/' + document.id + '/changes', window.location.origin);
+  feed.searchParams.set('after', 'v1.' + document.id.toLowerCase() + '.' + document.version);
   return (
     <Modal title={t('版本历史')} subtitle={document.title} wide onClose={onClose}>
+      <details className="document-change-feed">
+        <summary>{t('订阅此文档的变更')}</summary>
+        <label className="field">{t('文档变更订阅地址')}
+          <input type="url" readOnly value={feed.href} onFocus={event=>event.currentTarget.select()}/>
+        </label>
+      </details>
       <div className="document-history">
         <div className="document-history-list" aria-label={t('版本历史')}>
           {versions.map(version => (

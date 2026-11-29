@@ -208,7 +208,7 @@ export function FileCenter({
 }: {
   onClose: () => void;
   onImport?: (draft: DocumentDraft) => Promise<boolean>;
-  onAppend?: (draft: DocumentDraft) => boolean;
+  onAppend?: (draft: DocumentDraft) => Promise<boolean> | boolean;
   /** Opens a photo in the image editor (the regular upload pipeline, with its size limits). */
   onEditImage?: (file: File) => Promise<boolean>;
 }) {
@@ -731,7 +731,7 @@ export function FileCenter({
                     )}
                     {plan?.as === 'document' && onAppend && (
                       <button type="button" className="fc-ghost fc-append" disabled={working} onClick={() => void run(async () => {
-                        if (onAppend(await plan.build())) onClose();
+                        if (await onAppend(await plan.build())) onClose();
                         else throw new Error('未能追加到本文，请先核对当前文档及剩余篇幅。');
                       })}>
                         <PencilSimple size={16} /><span>{t('追加到本文')}</span>

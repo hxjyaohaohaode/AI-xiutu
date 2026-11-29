@@ -17,6 +17,7 @@ import {
   type EpubBook,
 } from './convert';
 import { imageInfo } from './image-info';
+import { OfficeAssetUrl } from '../project-files/office-asset-url';
 import { loadPsdPreview } from './psd-preview';
 import { LIMITS, baseName, formatBytes, mimeOf } from './kinds';
 import { MarkdownView } from './MarkdownView';
@@ -293,10 +294,10 @@ function TiffViewer({ item, blob, onMeta, onSwipe }: { item: Item; blob: Blob; o
 function DocumentViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob; onMeta: (m: Meta) => void; onPlan: (p: ImportPlan | null) => void }) {
   const loaded = useLoad(async (signal) => {
     if (item.kind === 'docx') {
-      const { draft, preview, images } = await docxPreview(item.name, blob, signal);
+      const { preview, images } = await docxPreview(item.name, blob, signal);
       signal.throwIfAborted();
       const urls = new Map([...images].map(([id, image]) => [id, URL.createObjectURL(image)]));
-      return { draft, preview, urls };
+      return { draft: preview, preview, urls };
     }
     let draft: DocumentDraft;
     if (item.kind === 'odt') draft = await odtFromBlob(item.name, blob);
@@ -319,6 +320,7 @@ function DocumentViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob
   if (loaded.state === 'error') return <Problem message={loaded.message} />;
   return (
     <div className="fc-scroll">
+      {loaded.value.urls.size > 0 && <p className="fc-note">{t('保存或追加时，将把 {v0} 张内嵌图片保存到当前项目素材库。', { v0: loaded.value.urls.size })}</p>}
       {loaded.value.draft.notes.length > 0 && <p className="fc-note">{loaded.value.draft.notes.map((n) => t(n)).join(' ')}</p>}
       <div className="fc-paper">
         <Suspense fallback={<Skeleton shape="page" />}>
@@ -331,22 +333,28 @@ function DocumentViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob
 }
 
 function DeckViewer({ item, blob, onMeta, onPlan }: { item: Item; blob: Blob; onMeta: (m: Meta) => void; onPlan: (p: ImportPlan | null) => void }) {
-  const loaded = useLoad(() => (item.kind === 'odp' ? odpFromBlob(item.name, blob) : pptxFromBlob(item.name, blob)), [blob]);
-  const deck = loaded.state === 'ready' ? readPresentation(loaded.value.body) : null;
+  const loaded = useLoad(async (signal) => {
+    const draft = item.kind === 'odp' ? await odpFromBlob(item.name, blob) : await pptxFromBlob(item.name, blob, signal);
+    signal.throwIfAborted();
+    const urls = new Map((draft.embeddedPictures ?? []).map(p => [p.id, URL.createObjectURL(p.file)]));
+    return { draft, urls, resolve: (id: string) => urls.get(id) ?? '' };
+  }, [blob], ({ urls }) => { for (const url of urls.values()) URL.revokeObjectURL(url); });
+  const deck = loaded.state === 'ready' ? readPresentation(loaded.value.draft.body) : null;
   useEffect(() => {
     if (loaded.state !== 'ready') return onPlan(null);
     onMeta({ 幻灯片: String(deck?.slides.length ?? 0) });
-    onPlan({ as: 'presentation', build: async () => loaded.value });
+    onPlan({ as: 'presentation', build: async () => loaded.value.draft });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
   if (loaded.state === 'loading') return <Skeleton shape="deck" />;
   if (loaded.state === 'error') return <Problem message={loaded.message} />;
   return (
     <div className="fc-scroll fc-deck">
-      <p className="fc-note">{loaded.value.notes.map((n) => t(n)).join(' ')}</p>
-      <Suspense fallback={<Skeleton shape="deck" />}>
+      {loaded.value.urls.size > 0 && <p className="fc-note">{t('保存为演示时，将把 {v0} 张内嵌图片保存到当前项目素材库。', { v0: loaded.value.urls.size })}</p>}
+      {loaded.value.draft.notes.length > 0 && <p className="fc-note">{loaded.value.draft.notes.map((n) => t(n)).join(' ')}</p>}
+      <OfficeAssetUrl.Provider value={loaded.value.resolve}><Suspense fallback={<Skeleton shape="deck" />}>
         {deck && <PresentationEditor document={deck} title={item.name} projectId="" sources={[]} readOnly onChange={() => false} />}
-      </Suspense>
+      </Suspense></OfficeAssetUrl.Provider>
     </div>
   );
 }

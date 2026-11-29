@@ -99,7 +99,9 @@ export function cleanText(text: string) {
     .slice(0, LIMITS.textChars);
 }
 
+export interface EmbeddedPicture { id: string; file: Blob; name: string; width: number; height: number }
 export interface DocumentDraft {
+  embeddedPictures?: EmbeddedPicture[];
   title: string;
   body: string;
   formatting?: DocumentFormat | null;
@@ -183,7 +185,7 @@ export async function docxFromBlob(name: string, blob: Blob): Promise<DocumentDr
   return docxFromParts(name, files, items.filter((item) => item.path.startsWith('word/media/')).length);
 }
 
-/** Produces a structural reading preview and a separate editable text draft. Local pictures never become project asset IDs. */
+/** Keeps the text-only conversion available and gives the file center a local, ordered picture preview. */
 export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal) {
   const { items } = await readZip(blob, '');
   const media = items.filter((item) => /^word\/media\//.test(item.path));
@@ -193,6 +195,7 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
   const draft = docxFromParts(name, files, media.length, drawings);
   const images = new Map<string, Blob>();
   const ids = new Map<string, string>();
+  const embeddedPictures: EmbeddedPicture[] = [];
   if (!drawings.size || !files[relationshipPart]) return { draft, preview: draft, images };
 
   const partByPath = new Map(media.map((item) => [item.path, item]));
@@ -219,7 +222,9 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
     if (!header || !['PNG', 'JPEG', 'GIF', 'WebP'].includes(header.format) || !header.width || !header.height || header.width * header.height > 24_000_000) continue;
     const id = crypto.randomUUID();
     ids.set(rid, id);
-    images.set(id, new Blob([file], { type: `image/${header.format.toLowerCase()}` }));
+    const picture = file.slice(0, file.size, 'image/' + header.format.toLowerCase());
+    images.set(id, picture);
+    embeddedPictures.push({ id, file: picture, name: item.name, width: header.width, height: header.height });
     bytes += item.size;
   }
   if (!images.size) return { draft, preview: draft, images };
@@ -236,7 +241,12 @@ export async function docxPreview(name: string, blob: Blob, signal?: AbortSignal
     }
   }
   const formatting = draft.formatting && { ...draft.formatting, paragraphs: draft.formatting.paragraphs.map((p) => ({ ...p, line: remap.get(p.line)! })) };
-  return { draft, preview: { ...draft, body: lines.join('\n'), formatting }, images };
+  const body = lines.join('\n');
+  if (body.length > LIMITS.textChars) throw new Error('Word 文档超过 100000 字符，请拆分后导入。');
+  const notes = draft.notes.filter(n => !n.includes('张图片未导入'));
+  if ([...drawings.values()].some(list => list.some(id => !ids.has(id))))
+    notes.push('部分图片未能读取，请在原稿中核对格式与尺寸。');
+  return { draft, preview: { ...draft, body, formatting, notes, embeddedPictures }, images };
 }
 
 function docxFromParts(name: string, files: Parts, images: number, drawings?: Map<number, string[]>): DocumentDraft {
@@ -376,7 +386,13 @@ function slidesFromParts(files: Parts): { title: string; lines: string[] }[] {
 export function pptxPresentation(name: string, bytes: Uint8Array): DocumentDraft {
   return deckDraft(name, pptxSlides(bytes), ['已导入每页标题与文字；图片、图表和动画需在编辑器中重新添加。']);
 }
-export async function pptxFromBlob(name: string, blob: Blob): Promise<DocumentDraft> {
+export async function pptxFromBlob(name: string, blob: Blob, signal?: AbortSignal): Promise<DocumentDraft> {
+  if (typeof DOMParser !== 'undefined') {
+    const { importPptx } = await import('./pptx-import');
+    const editable = await importPptx(name, blob, signal);
+    if (editable) return editable;
+  }
+  signal?.throwIfAborted();
   return deckDraft(name, slidesFromParts(await zipParts(blob, slideWanted, 8 * 1024 * 1024)), ['已导入每页标题与文字；图片、图表和动画需在编辑器中重新添加。']);
 }
 /** Builds an editable deck: one title and one body text box per slide (max 50). */

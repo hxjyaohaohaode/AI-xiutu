@@ -53,7 +53,7 @@ SOCIAL = [
     ('31', [1,2,4,5,8,9,10,11,12,13], '岗位报名、并发最后名额、本人确认、选加入项目群、单文件授权与退队、确认署名与撤下成果'),
 ]
 FLOW_EVIDENCE = {
-    'F02':('creation','实拍插入在位图框，键盘和鼠标点修复、撤销、重新应用和导出。复杂既有 PPT 动画与外部图框待对照'),
+    'F02':('pptx','打开 PowerPoint 制作的两页文件，选中原图原位修复并导出，再用 PowerPoint 检查两页独立图片。锁瓶标与真实 OpenAI 换背景仍待实测。'),
     'F07':('portrait','多人远照、遮挡、多人身形与实际像素。指定逆光、眼镜保护与人工自然度评审仍待完成'),
     'F08':('creation','同一海报导出 PNG、SVG、PPTX、PDF 和离线 HTML，核对像素与私有备注'),
     'F09':('timeline','实际视频导入、修剪、字幕、截帧、进入修图、导出，音频视频流与时长已核对'),
@@ -258,6 +258,38 @@ def measures(root):
                 for n in ns:
                     if f'M{mod}-{n:03}' not in evidence:
                         mark(mod,[n],PARTIAL,'原生回归通过对应断言 · '+title,'native-cases.txt')
+    imported=load_json(root/'office-native/pptx-import-browser.json')
+    reopened=load_json(root/'office-native/pptx-roundtrip-native.json')
+    if (imported.get('placementIsolated') and imported.get('sourceUnchanged') and imported.get('errors')==[]
+            and imported.get('editedPixels',0)>0 and imported.get('unmodifiedMaxChannelDiff')==0
+            and len(reopened.get('frames',[]))==2):
+        path='office-native/pptx-import-browser.json'
+        conditions['pptx']=path
+        mark('12',[14,20,46],PARTIAL,'使用桌面 PowerPoint 原稿，经图层选择原位修图。同源照片在另一页保留原像素。再次用 PowerPoint 打开和测量两页图片的位置、尺寸与旋转。',path)
+        if imported.get('speakerNotes') and reopened.get('speakerNotes'):
+            mark('22',[15],PARTIAL,'从原始 PowerPoint 导入讲者备注，编辑后再次导出，由桌面 PowerPoint 重新读取并核对原文。',path)
+        if imported.get('replaceWithOrWithoutCrop') and imported.get('retainedCropAfterRepair'):
+            mark('12',[13,53],PARTIAL,'替换画面保留或清除归一化裁剪，图框坐标、角度及其他使用处不变。新素材单独处理原图修复点；自动识别主体对齐待验。',path)
+    records=load_json(root/'records/records.json')
+    if records.get('boardDragged') and records.get('calendarRange') and records.get('outsiderDenied') and records.get('errors')==[]:
+        path='records/records.json'
+        mark('15',[7,14],PARTIAL,'工作表上录入一条记录，再在列表、网格、看板和日历读取；表单按已有列生成，尚待独立字段设计。',path)
+        if records.get('changedOnlyGroup') and records.get('sameGridCell')=='C2':
+            mark('15',[8,33],VERIFIED,'拖动已有看板卡片跨分组，服务器保存后逐格核对，仅本行的状态改变。切换日历后定位到同一行网格。',path)
+        mark('15',[9],VERIFIED,'起止日期跨月份的项目在首尾日期及中间日可定位。错误日期保留，选中的记录可返回真实单元格。',path)
+        mark('15',[12],PARTIAL,'只读成员的筛选与视图切换没有改变共享版本；重开恢复公共视图。个人配置跨设备保存仍待验。',path)
+    feed=root/'document-change-feed.txt'
+    if records.get('documentChangeFeed') and feed.is_file() and 'pass 1' in feed.read_text(encoding='utf-8-sig') and 'fail 0' in feed.read_text(encoding='utf-8-sig'):
+        mark('27',[2,3,9,15],PARTIAL,'版本历史给出单文件订阅。按游标增量读取、重复读取同一事件ID、撤下成员即时拒绝。第三方连接器和独立服务授权待验。','document-change-feed.txt')
+    knowledge=load_json(root/'knowledge/backlinks.json')
+    if knowledge.get('sources')==11 and len(knowledge.get('linkKinds',[]))==5 and knowledge.get('privateSourceDenied')==404 and knowledge.get('returned') and knowledge.get('reloaded') and knowledge.get('errors')==[]:
+        path='knowledge/backlinks.json'
+        mark('25',[3],PARTIAL,'真实项目读者查看五种引用，展开第九至十一份文档，打开来源并返回原知识页；重开后引用仍在。',path)
+        mark('25',[13],VERIFIED,'读者能见11份获准来源，重复引用只列一次。另一个私有项目的来源未出现在列表，直接读取返回404。',path)
+    word=load_json(root/'office-native/docx-import-browser.json')
+    word_native=load_json(root/'office-native/docx-roundtrip-native.json')
+    if word.get('bodyOrderPreserved') and word.get('projectAppend') and word.get('errors')==[] and word_native.get('inlinePictures')==2:
+        mark('11',[28],PARTIAL,'含行内图的真实 Word 文件在本机预览、保存、追加、重开与导出。同一张素材用于两处，桌面 Word 再次打开确认两张行内图。浮动与锚定未覆盖。','office-native/docx-import-browser.json')
     return evidence,conditions
 
 

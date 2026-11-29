@@ -2,10 +2,11 @@ import { DocumentComposer } from '../project-files/DocumentComposer';
 import { blankWork, type WorkIntent } from '../project-files/create-work';
 import { DocumentCollections } from '../project-files/DocumentCollections';
 import { DocumentHistory } from '../project-files/DocumentHistory';
+import { documentBacklinks } from '../project-files/document-backlinks';
 import type { HeadingArrival } from '../project-files/RichDocumentEditor';
 import type { DocumentDraft } from '../file-center/convert';
 import { appendDocumentDraft } from '../file-center/document-draft';
-import { defaultLayout, documentLinkTarget, withDocumentLayout, sameDocumentFormat, readPresentation, rebaseDocumentFormat, writePresentation,
+import { defaultLayout, withDocumentLayout, sameDocumentFormat, readPresentation, rebaseDocumentFormat, writePresentation,
   writeOfficeBlock, type OfficeBlock, type DocumentFormat } from '@ai-xiutu/contracts';
 import { emptyProjectSheet, readProjectSheet } from '@ai-xiutu/contracts/office-data';
 import { blankPresentation } from '../project-files/presentation-model';
@@ -1207,6 +1208,8 @@ export function DocumentsView({
   const saveLock = useRef(false);
   const activeOperation = useRef(0);
   const requestGeneration = useRef(0);
+  const fileImport = useRef<AbortController | null>(null);
+  useEffect(() => () => fileImport.current?.abort(), [fileCenter, ownerKey]);
   const activeOwner = useRef<string | null>(ownerKey);
   activeOwner.current = ownerKey;
   const currentDraft = useRef<DocumentContent>({ title, body, formatting });
@@ -1722,12 +1725,11 @@ export function DocumentsView({
       followingLink.current = false;
     }
   }
-  const backlinks = selected
-    ? docs.filter((doc) => doc.id !== selected.id && doc.formatting?.paragraphs.some((p) => p.runs.some((run) => {
-        const link = run.link && documentLinkTarget(run.link);
-        return link && link.kind === 'document' && link.id === selected.id;
-      })))
-    : [];
+  const backlinkIndex = useMemo(() => documentBacklinks(docs), [docs]);
+  const backlinks = (selected && backlinkIndex.get(selected.id.toLowerCase())) ?? [];
+  const backlinkButton = (doc: ProjectDocument) => (
+    <button key={doc.id} type="button" title={doc.title} onClick={() => void openLinkedDocument(doc.id)}>{doc.title}</button>
+  );
   const linkTargets = docs.filter((doc) => doc.id !== selected?.id);
   const previousLink = linkTrail.at(-1);
   const linkBack = previousLink && previousLink.to === selected?.id ? docs.find((doc) => doc.id === previousLink.from) : undefined;
@@ -1739,7 +1741,25 @@ export function DocumentsView({
     setShowFormatting(true);
     return true;
   }
-  function appendFile(draft: DocumentDraft) {
+  async function prepareFile(draft: DocumentDraft) {
+    if (activeOwner.current !== ownerKey || !documentScope.current.canEdit) return null;
+    if (!draft.embeddedPictures?.length) return draft;
+    fileImport.current?.abort();
+    const controller = new AbortController();
+    fileImport.current = controller;
+    const selectedId = documentScope.current.selectedId;
+    try {
+      const { materializeOfficeDraft } = await import('../file-center/save-office-images');
+      const result = await materializeOfficeDraft(draft, project.id, controller.signal);
+      return controller.signal.aborted || activeOwner.current !== ownerKey ||
+        documentScope.current.selectedId !== selectedId || !documentScope.current.canEdit ? null : result;
+    } finally {
+      if (fileImport.current === controller) fileImport.current = null;
+    }
+  }
+  async function appendFile(input: DocumentDraft) {
+    const draft = await prepareFile(input);
+    if (!draft) return false;
     if (!canEdit || !actorId || live || saveLock.current || pendingSave || activeOwner.current !== ownerKey ||
       documentScope.current.selectedId !== selected?.id || (!selected && !creating)) return false;
     const current = currentDraft.current;
@@ -1926,7 +1946,9 @@ export function DocumentsView({
                 onEditImage={canEdit ? onEditImage : undefined}
                 onAppend={canEdit && !live && !presentation && !projectSheet && (selected || creating) ? appendFile : undefined}
                 onImport={canEdit ? async (draft) => {
-                  const ok = await choose(null, { title: draft.title, body: draft.body, ...(draft.formatting ? { formatting: draft.formatting } : {}) });
+                  const imported = await prepareFile(draft);
+                  if (!imported) return false;
+                  const ok = await choose(null, { title: imported.title, body: imported.body, ...(imported.formatting ? { formatting: imported.formatting } : {}) });
                   if (ok) setFileCenter(false);
                   return ok;
                 } : undefined}
@@ -2091,9 +2113,11 @@ export function DocumentsView({
             {backlinks.length > 0 && (
               <nav className="document-backlinks" aria-label={t('反向链接')}>
                 <span>{t('{v0} 份文档链接到这里', { v0: backlinks.length })}</span>
-                {backlinks.slice(0, 8).map((doc) => (
-                  <button key={doc.id} type="button" onClick={() => void choose(doc)}>{doc.title}</button>
-                ))}
+                {backlinks.slice(0, 8).map(backlinkButton)}
+                {backlinks.length > 8 && <details key={selected?.id}>
+                  <summary>{t('更多引用文档（{v0}）', { v0: backlinks.length - 8 })}</summary>
+                  <div>{backlinks.slice(8).map(backlinkButton)}</div>
+                </details>}
               </nav>
             )}
             {live && selected ? <Suspense fallback={<Busy label={t('正在连接共编')} />}>

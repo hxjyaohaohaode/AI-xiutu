@@ -96,3 +96,14 @@
 .project-sheet-formula output { max-inline-size: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-sheet textarea[data-selected='true'] { box-shadow: inset 0 0 0 1px #287978; }
 .project-sheet textarea[aria-invalid='true'] { color: var(--danger, #a52e28); }
+
+.sheet-calendar { display:grid; gap:.55rem; min-width:0; }
+.sheet-calendar .inline-actions > label { display:grid; gap:.2rem; }
+.sheet-calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.sheet-calendar-days > span { text-align:center; font-size:.8rem; color:var(--view-muted); }
+.sheet-calendar-days > button { display:flex; align-items:center; justify-content:space-between; min-width:0; min-height:2.2rem; padding:.25rem .35rem; border:1px solid var(--line); border-radius:6px; color:inherit; background:var(--surface); font:inherit; cursor:pointer; }
+.sheet-calendar-days > button[aria-pressed=true] { border-color:var(--view-ink); box-shadow:inset 0 0 0 1px currentColor; }
+.sheet-calendar-days small { font-size:.7rem; font-weight:bold; }
+.sheet-calendar-list { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.sheet-calendar-list > button { max-width:100%; overflow-wrap:anywhere; }
+.sheet-calendar summary { width:fit-content; cursor:pointer; }

@@ -297,6 +297,35 @@ export function registerCollaboration(app: FastifyInstance, db: Database): void 
       return { versions, nextBeforeVersion: rows.length > query.limit ? versions.at(-1)!.version : null };
     });
   });
+  app.get('/v1/documents/:id/changes', async (req, reply) => {
+    const user = requireUser(req);
+    const { id: documentId } = z.object({ id }).parse(req.params);
+    const { after, limit } = z.object({
+      after: z.string().min(1).max(80).optional(),
+      limit: z.coerce.number().int().min(1).max(100).default(50),
+    }).strict().parse(req.query);
+    reply.header('Cache-Control', 'private, no-store');
+    return transaction(db, async tx => {
+      await tx.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      const doc = (await tx.query('SELECT project_id FROM documents WHERE id=$1',[documentId])).rows[0];
+      if (!doc) throw new HttpError(404,'DOCUMENT_NOT_FOUND','文档不存在');
+      await projectAccess(tx,doc.project_id,user.id,'edit');
+      const prefix = 'v1.' + documentId.toLowerCase() + '.';
+      const cursorText = after?.startsWith(prefix) ? after.slice(prefix.length) : '';
+      const cursor = after === undefined ? 0 : Number(cursorText);
+      if (after !== undefined && (!/^(0|[1-9]\d{0,9})$/.test(cursorText) || cursor > 2147483647))
+        throw new HttpError(400,'DOCUMENT_CURSOR_INVALID','游标不属于此文档或格式无效');
+      const {rows} = await tx.query(
+        'SELECT version,created_at AS "createdAt" FROM document_versions WHERE document_id=$1 AND version>$2 ORDER BY version LIMIT $3',
+        [documentId,cursor,limit+1],
+      );
+      const events = rows.slice(0,limit).map(row => ({
+        eventId: prefix + row.version, type: row.version === 1 ? 'document.created' : 'document.updated',
+        version: row.version, createdAt: row.createdAt,
+      }));
+      return {documentId,events,nextCursor:events.at(-1)?.eventId ?? prefix + cursor,hasMore:rows.length>limit};
+    });
+  });
   app.get('/v1/documents/:id/versions/:version', async (req, reply) => {
     const user = requireUser(req);
     const p = z.object({ id, version: z.coerce.number().int().positive().max(2147483647) }).parse(req.params);

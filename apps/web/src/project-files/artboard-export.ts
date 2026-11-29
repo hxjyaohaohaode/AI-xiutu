@@ -161,7 +161,7 @@ export async function pageVector(
           w +
           '" height="' +
           h +
-          '" preserveAspectRatio="xMidYMid meet" xlink:href="' +
+          '" preserveAspectRatio="' + (el.kind === 'image' && el.fit === 'stretch' ? 'none' : 'xMidYMid meet') + '" xlink:href="' +
           xml(href) +
           '"><title>' +
           xml(el.kind === 'image' ? el.alt : el.chart.title) +

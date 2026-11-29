@@ -143,7 +143,7 @@ const slideElement = z.discriminatedUnion('kind', [
     })
     .strict(),
   box.extend({ kind: z.literal('shape'), shape: z.enum(['rectangle', 'ellipse']), color }).strict(),
-  box.extend({ kind: z.literal('image'), assetId: elementId, alt: z.string().max(250), edit: placedPhotoEditSchema.optional() }).strict(),
+  box.extend({ kind: z.literal('image'), assetId: elementId, alt: z.string().max(250), fit: z.literal('stretch').optional(), edit: placedPhotoEditSchema.optional() }).strict(),
   box.extend({ kind: z.literal('chart'), chart: officeChartSnapshotSchema }).strict(),
 ]);
 export const presentationSchema = z

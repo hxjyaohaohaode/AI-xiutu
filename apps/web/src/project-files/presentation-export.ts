@@ -90,8 +90,9 @@ export async function exportPresentation(title: string, presentation: Presentati
           }
         }
         const scale = Math.min(w / image.width, h / image.height);
-        const width = image.width * scale,
-          height = image.height * scale;
+        const stretch = element.kind === 'image' && element.fit === 'stretch';
+        const width = stretch ? w : image.width * scale,
+          height = stretch ? h : image.height * scale;
         slide.addImage({
           data: image.url,
           x: x + (w - width) / 2,

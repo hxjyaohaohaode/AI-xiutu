@@ -13,6 +13,7 @@ import {
   odpFromBlob,
   odtFromBlob,
   pptxPresentation,
+  pptxFromBlob,
   readEpub,
   rtfText,
   textDocument,
@@ -94,6 +95,8 @@ test('PowerPoint import rebuilds an editable deck with titles and body text', as
   assert.equal(deck.slides.length, 2);
   assert.match(JSON.stringify(deck.slides[0]), /发布计划/);
   assert.match(JSON.stringify(deck.slides[0]), /确认场地/);
+  const fromBlob = readPresentation((await pptxFromBlob('计划.pptx', new Blob([bytes as BlobPart]))).body);
+  assert.equal(fromBlob?.slides.length, 2);
 });
 
 test('text and code files become documents; code and JSON are fenced with their language', () => {

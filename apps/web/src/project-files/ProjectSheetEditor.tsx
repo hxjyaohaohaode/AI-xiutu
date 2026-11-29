@@ -134,7 +134,12 @@ export function ProjectSheetEditor({
         </>}
       </div>
       <SheetViews sheet={sheet} settings={settings} readOnly={readOnly} results={results} onWrite={applyGrid}
-        onSettings={v=>{if(readOnly)setReaderView(v);else applyGrid(setProjectSheetView(sheet,v));}}/>
+        onSettings={v=>{if(readOnly)setReaderView(v);else applyGrid(setProjectSheetView(sheet,v));}}
+        onOpenRecord={(row,col)=>{
+          const view={...settings,mode:'grid' as const};
+          if(readOnly)setReaderView(view);else if(!applyGrid(setProjectSheetView(sheet,view)))return;
+          setPage(Math.floor((row-1)/rowsPerPage));setColumn(Math.floor(col/colsPerPage));setSelection({row,col});
+        }}/>
       {settings.mode==='grid' && <><div className="project-sheet-formula">
         <label htmlFor="project-sheet-expression">{selectedAddress}</label>
         <span aria-hidden="true">ƒx</span>
