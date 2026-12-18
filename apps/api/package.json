@@ -10,16 +10,16 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@ai-xiutu/ai": "*",
     "@ai-xiutu/assistant": "*",
-    "@ai-xiutu/multimodal": "*",
-    "@ai-xiutu/media": "*",
-    "ws": "8.22.2",
-    "https-proxy-agent": "9.1.0",
     "@ai-xiutu/contracts": "*",
     "@ai-xiutu/db": "*",
-    "@ai-xiutu/providers": "*",
     "@ai-xiutu/editor": "*",
-    "@ai-xiutu/ai": "*",
-    "@ai-xiutu/storage": "*"
+    "@ai-xiutu/media": "*",
+    "@ai-xiutu/multimodal": "*",
+    "@ai-xiutu/providers": "*",
+    "@ai-xiutu/storage": "*",
+    "https-proxy-agent": "9.1.0",
+    "ws": "8.23.3"
   }
 }

@@ -993,6 +993,51 @@ async function inspectAbout(specification) {
       assert.equal(await about.locator('.about-voice-choices,.about-layer-controls,.about-sketch-band-head,.about-delivery-formats').count(), 0);
     }
     const verifyAboutScreens = async (theme) => {
+      const portrait = about.locator('.about-portrait-focus');
+      await portrait.scrollIntoViewIfNeeded();
+      const pair = await portrait.locator('img').evaluateAll(async (imgs) => Promise.all(
+        imgs.map(async (img) => {
+          await img.decode();
+          return [img.naturalWidth, img.naturalHeight, img.currentSrc];
+        }),
+      ));
+      assert.equal(pair.length, 2);
+      assert.deepEqual(pair[0].slice(0, 2), pair[1].slice(0, 2));
+      assert.notEqual(pair[0][2], pair[1][2]);
+      assert.equal(await about.locator('.about-portrait-picks button').count(), 8);
+      const split = portrait.locator('input[type="range"]');
+      await split.press('End');
+      assert.equal(await split.inputValue(), '100');
+      await split.press('Home');
+      assert.equal(await split.inputValue(), '0');
+      const tools = about.locator('.about-sketch-scroll button');
+      assert.equal(await tools.count(), 24);
+      await tools.first().focus();
+      await tools.first().press('End');
+      assert.equal(await tools.last().evaluate((node) => document.activeElement === node), true);
+      const wall = about.locator('.social-wall');
+      await wall.scrollIntoViewIfNeeded();
+      const tiles = await wall.locator('img').evaluateAll((imgs) => imgs.map((img) => img.src));
+      assert.equal(tiles.length, 15);
+      assert.equal(new Set(tiles).size, tiles.length, 'Every community tile is unique');
+      assert.equal(tiles.filter((src) => src.endsWith(
+        '-phone-' + specification.locale + (theme === 'dark' ? '-dark' : '') + '.webp',
+      )).length, 6);
+      const editions = about.locator('.edition-tools button, .edition-pair button');
+      assert.equal(await editions.count(), 6);
+      for (const trigger of await editions.all()) {
+        await trigger.click();
+        const preview = about.locator('.about-exhibit[open] img');
+        await preview.waitFor();
+        const src = await preview.evaluate(async (image) => {
+          await image.decode();
+          return new URL(image.currentSrc).pathname;
+        });
+        assert.ok(src.startsWith('/about/review/editions/'));
+        assert.ok(src.endsWith('-' + specification.locale + (theme === 'dark' ? '-dark' : '') + '.webp'));
+        await page.keyboard.press('Escape');
+        await preview.waitFor({ state: 'detached' });
+      }
       for (const image of await about.locator('[data-product-screen] img').all()) {
         // Switching theme remounts lazy images. Bring each one into the viewport
         // before testing the browser-decoded bytes and responsive source.

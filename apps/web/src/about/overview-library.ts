@@ -46,10 +46,20 @@ export function overviewLibrary(locale: Locale) {
     image: photoRoot + item[0] + '.webp',
     title: item[languageIndex[locale]],
   });
-  return { wall: wallPhotos.map(localize), folder: folderPhotos.map(localize) };
+  // The community gallery and the library appear together. Give each photograph one home.
+  const communityIds: string[] = [
+    'coral-facade', 'night-ferry', 'citrus', 'wet-alley', 'orchid',
+    'black-sand', 'yellow-seat', 'conservatory', 'blue-dusk',
+  ];
+  const reserved = ['window-portrait', 'studio-headshot', 'cyclist-studio', 'salt-flat'];
+  return {
+    wall: wallPhotos.filter(([id]) => !communityIds.includes(id) && !reserved.includes(id)).map(localize),
+    folder: folderPhotos.map(localize),
+    community: communityIds.map((id) => localize(wallPhotos.find(([name]) => name === id)!)),
+  };
 }
 
 export const overviewDeliveryPhotos = [
-  ['print-studio', 'cotton-portrait', 'pool-after-rain', 'silver-leaf', 'blue-window'],
+  ['print-studio', 'salt-flat', 'pool-after-rain', 'silver-leaf', 'blue-window'],
   ['tiled-courtyard', 'hill-house', 'sage-pottery', 'pale-cliff', 'dusk-taxi'],
 ].map((lane) => lane.map((name) => photoRoot + name + '.webp'));

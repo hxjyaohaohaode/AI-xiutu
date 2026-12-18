@@ -6,11 +6,17 @@ The current About overview uses assets in [review](review/). Product captures us
 
 - The workbench views show test projects and the existing public coast, portrait and product samples. See [the photo source manifest](source-manifest.json) and [story art provenance](stories/art-sources.json).
 - The local editing example uses the sample ceramic still life and three saved adjustments. The vase highlight is −22, the window exposure is +0.28 EV and the background shadow is +18. Three comments point to the saved revision. The neighboring comparison uses the V4 reference engine on the [horizontal still-life sample](review/tone-still-life.webp).
-- Skin, facial features and makeup use [the public portrait](portrait.webp). The body view uses the full-length generated source below. The main sketch capture records strokes, shapes and text placed in the sketch editor. The desktop assistant image shows a real completed response.
+- Skin, facial features and makeup use [the public portrait](portrait.webp). The body view uses the full-length generated source below. The current sketch captures show an imported ImageGen illustration of a Mediterranean headland, with an editable RIVIERA title placed and selected in the actual sketch editor. The desktop assistant image shows a real completed response.
 - The voice excerpt is based on an isolated OpenAI Realtime browser session, with the browser test microphone, GPT-Realtime 2.1 Mini, Marin and a 120-second configured maximum. Its About controls replay the excerpt locally.
 - The pool conversation and the exhibition-cover prompt, settings and result use the existing [request record](stories/dialogue-record.json) and [generated lighthouse](stories/generated-lighthouse.webp).
 
 The active review captures were taken from the local working tree based on `5bfc9e3`. The historical captures outside `review/` have separate [local](stories/local-capture-provenance.json) and [signed-in](stories/signed-capture-provenance.json) records. Browser checks for the About interface are in `scripts/qa/system-redesign.browser.mjs`.
+
+## Portrait comparisons and community wall
+
+The eight pairs in `review/compare` are source/edited crops from the same registered pixels. The local portrait worker produced the face or body targets. The editor applied the available controls with `applyPortraitValues` and `renderEditorRecipe` on an sRGB input up to 1024 px. The UI screenshots opened from the comparison are separate examples of the selected tool group.
+
+The source files are the public portrait, full-length fixture, four library portraits (cotton-portrait, studio-headshot, window-portrait and cyclist-studio) and two CC0 inputs from the QA photo registry ([profile](https://commons.wikimedia.org/wiki/File:Close-up_of_woman%27s_face_%28Unsplash%29.jpg) and [smile](https://commons.wikimedia.org/wiki/File:Woman_smiling.png)). The social wall uses six captures per language and theme from the local sample account plus nine distinct library images. No account cookies or session data are required to view the examples.
 
 ## ImageGen prompts
 

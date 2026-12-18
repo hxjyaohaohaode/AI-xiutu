@@ -9,7 +9,7 @@ export const SCREEN_NAMES = [
   'local-phone', 'portrait-phone', 'layers-phone', 'library-phone',
   'collaboration-phone', 'assistant-phone', 'delivery-phone',
 ];
-export const ABOUT_SECTIONS = ['hero', 'craft', 'portrait', 'layers', 'assistant', 'together', 'delivery', 'questions', 'end'];
+export const ABOUT_SECTIONS = ['hero', 'craft', 'portrait', 'layers', 'assistant', 'editions', 'together', 'delivery', 'questions', 'end'];
 export const SCENARIOS = [
   { id: 'desktop-zh-CN', locale: 'zh-CN', viewport: { width: 1440, height: 960 }, motion: 'no-preference', touch: false },
   { id: 'phone-zh-CN', locale: 'zh-CN', viewport: { width: 390, height: 844 }, motion: 'no-preference', touch: true },

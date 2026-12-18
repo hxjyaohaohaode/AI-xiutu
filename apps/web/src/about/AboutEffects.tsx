@@ -3,7 +3,7 @@ import {
   type CSSProperties, type ReactNode, type RefObject,
 } from 'react';
 import {
-  ArrowCounterClockwise, ArrowDownRight, ArrowsOutSimple, CheckCircle, ClosedCaptioning,
+  ArrowCounterClockwise, ArrowDownRight, ArrowsLeftRight, ArrowsOutSimple, CheckCircle, ClosedCaptioning,
   ImageSquare, Microphone, MicrophoneSlash, PaintBrush, PaperPlaneRight, PhoneDisconnect, Shapes,
   SlidersHorizontal, Sparkle, TextT, Waveform, X,
 } from '@phosphor-icons/react';
@@ -21,7 +21,6 @@ const TargetCursor = lazy(() => import('../components/react-bits/TargetCursor'))
 const MorphSlider = lazy(() => import('../components/react-bits/MorphSlider'));
 const OrbitImages = lazy(() => import('../components/react-bits/OrbitImages'));
 const CardSwap = lazy(() => import('../components/react-bits/CardSwap'));
-const BounceCards = lazy(() => import('../components/react-bits/BounceCards'));
 const HoloCard = lazy(() => import('../components/react-bits/HoloCard'));
 const Strands = lazy(() => import('../components/react-bits/Strands'));
 const Folder = lazy(() => import('../components/react-bits/Folder'));
@@ -76,7 +75,7 @@ function Photo({ src, alt = '' }: { src: string; alt?: string }) {
 }
 
 type Exhibit = { src: string; title: string; body?: string };
-function ExhibitDialog({ item, closeLabel, onClose }: {
+export function ExhibitDialog({ item, closeLabel, onClose }: {
   item: Exhibit;
   closeLabel: string;
   onClose: () => void;
@@ -152,42 +151,91 @@ export function EditEffects({ labels }: { labels: OverviewStories }) {
 
 const portraitIds = ['skin', 'face', 'body', 'makeup'] as const;
 
+// Each frame is a paired render of a single source using the portrait engine.
+const portraitExamples = [
+  ['portrait', 3], ['window-portrait', 1], ['studio-headshot', 0], ['portrait-body-source', 2],
+  ['profile-curls', 3], ['smile-studio', 1], ['cotton-portrait', 0], ['cyclist-studio', 2],
+] as const;
+const portraitSrc = (name: string, side: 'in' | 'out') => review + 'compare/' + name + '-' + side + '.webp';
+
+function PortraitCompare({ name, title, copy }: { name: string; title: string; copy: AboutDetailsCopy }) {
+  const [before, after, compare] = copy.comparison;
+  const [split, setSplit] = useState(50);
+  const [ready, setReady] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const node = frame.current;
+    if (!node || reduce || touched) return;
+    let cancelled = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      void Promise.all(Array.from(node.querySelectorAll('img'), (img) => img.decode()))
+        .then(() => { if (!cancelled) setReady(true); }).catch(() => {});
+    }, { threshold: 0.45 });
+    observer.observe(node);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [reduce, touched]);
+  return (
+    <div ref={frame} className="about-portrait-focus" data-example={name}
+      data-sweep={ready && !touched && !reduce} style={{ '--before': split + '%' } as CSSProperties}>
+      <Photo src={portraitSrc(name, 'out')} alt={title + ' · ' + after} />
+      <Photo src={portraitSrc(name, 'in')} alt={title + ' · ' + before} />
+      <span className="about-divider" aria-hidden="true"><ArrowsLeftRight size={18} /></span>
+      <span className="about-compare-side">{before}</span>
+      <span className="about-compare-side">{after}</span>
+      <input type="range" min={0} max={100} value={split}
+        aria-label={title + ' · ' + compare} aria-valuetext={before + ' ' + split + '%'}
+        onFocus={() => setTouched(true)} onPointerDown={() => setTouched(true)}
+        onChange={(e) => setSplit(e.currentTarget.valueAsNumber)} />
+    </div>
+  );
+}
+
 export function PortraitOrbit({ copy, theme, locale }: { copy: AboutDetailsCopy; theme: Theme; locale: Locale }) {
   const [active, setActive] = useState(0);
   const [enlarge, setEnlarge] = useState(false);
-  const [title, description] = copy.portraits[active]!;
-  const shots = portraitIds.map((id) => reviewCapture('portrait-' + id + '-' + locale, theme));
-  const details = portraitIds.map((id, i) => ({
-    src: reviewCapture('portrait-' + id + '-detail-' + locale, theme),
-    alt: copy.portraits[i]![0],
-  }));
-  const cover = (
-    <div className="about-portrait-focus" data-portrait-mode={portraitIds[active]}>
-      <Photo key={shots[active]} src={shots[active]!} alt={title} />
-      <button type="button" aria-label={copy.openImage + ' · ' + title} onClick={() => setEnlarge(true)}>
-        <ArrowsOutSimple size={16} aria-hidden="true" />
-      </button>
-    </div>
-  );
+  const [name, mode] = portraitExamples[active]!;
+  const [title, description] = copy.portraits[mode]!;
+  const details = useMemo(() => portraitExamples.map(([sample], i) => ({
+    src: portraitSrc(sample, 'out'), alt: copy.adjustments[i]!,
+  })), [copy]);
+  const chooseMode = (index: number) => {
+    const next = portraitExamples.findIndex(([, category], i) => category === index && (mode !== index || i > active));
+    setActive(next < 0 ? portraitExamples.findIndex(([, category]) => category === index) : next);
+  };
   return (
     <div className="about-orbit-stage">
-      <div className="about-portrait-main">{cover}</div>
+      <div className="about-portrait-main" data-portrait-mode={portraitIds[mode]}>
+        <PortraitCompare key={name} name={name} title={copy.adjustments[active]!} copy={copy} />
+      </div>
       <InView name="OrbitImages" className="about-orbit-decoration">
-        <OrbitImages images={details} shape="ellipse" baseWidth={850} radiusX={380} radiusY={270}
-          itemSize={100} rotation={0} duration={32} height="100%" itemRadius={11} depth={0.07}
-          showPath pathWidth={1} pathDash={4} pathColor="currentColor" intro={false}
-          draggable clickToFront hoverScale={1.04} hoverSpeed={0.08} onItemClick={setActive} />
+        <OrbitImages images={details} shape="ellipse" baseWidth={850} radiusX={380} radiusY={269}
+          itemSize={84} rotation={-14} duration={48} height="100%" itemRadius={17} depth={0.33}
+          showPath pathWidth={0.85} pathColor="currentColor" intro={false} paused={enlarge}
+          draggable clickToFront hoverScale={1.09} hoverSpeed={0} onItemClick={setActive} />
       </InView>
-      <div className="about-portrait-tabs" role="group" aria-label={copy.portraitTitle.join(' ')}>
-        {copy.portraits.map(([name], i) => (
-          <button key={name} type="button" aria-pressed={active === i} onClick={() => setActive(i)}>
-            <Photo src={details[i]!.src} />
-            <span>{name}</span>
+      <div className="about-portrait-picks" role="group" aria-label={copy.portraitTitle.join(' ')}>
+        {details.map(({ src, alt }, i) => (
+          <button type="button" key={src} aria-pressed={active === i} onClick={() => setActive(i)}>
+            <Photo src={src} alt={alt} />
           </button>
         ))}
       </div>
-      <p className="about-portrait-description" aria-live="polite">{description}</p>
-      {enlarge && <ExhibitDialog item={{ src: shots[active]!, title, body: description }}
+      <div className="about-portrait-tabs" role="group" aria-label={copy.portraitTitle.join(' ')}>
+        {copy.portraits.map(([label], i) => (
+          <button key={label} type="button" aria-pressed={mode === i} onClick={() => chooseMode(i)}>{label}</button>
+        ))}
+      </div>
+      <div className="about-portrait-description">
+        <span aria-live="polite">{copy.adjustments[active]} · {copy.comparison[2]}</span>
+        <button type="button" onClick={() => setEnlarge(true)} aria-haspopup="dialog">
+          {copy.comparison[3]} <ArrowsOutSimple size={15} />
+        </button>
+      </div>
+      {enlarge && <ExhibitDialog item={{ src: reviewCapture('portrait-' + portraitIds[mode] + '-' + locale, theme), title, body: description }}
         closeLabel={copy.close} onClose={() => setEnlarge(false)} />}
     </div>
   );
@@ -197,9 +245,6 @@ const stripIds = ['pressure', 'eraser', 'shapes', 'type', 'palette', 'image-laye
 const featureImage = (id: typeof stripIds[number]) => review + 'sketch-' + id + '.webp';
 const deckIds = ['image-layer', 'eraser', 'type', 'shapes'] as const;
 const deckIcons = [ImageSquare, PaintBrush, TextT, Shapes];
-const featureSize = 83;
-const featureGap = 17;
-
 export function LayerEffects({ copy, screen, theme, locale }: {
   copy: AboutDetailsCopy;
   screen: ReactNode;
@@ -207,7 +252,7 @@ export function LayerEffects({ copy, screen, theme, locale }: {
   locale: Locale;
 }) {
   const [exhibit, setExhibit] = useState<Exhibit | null>(null);
-  const rail = useSketchRail();
+  const rail = useSketchRail(!!exhibit);
   const items = deckIds.map((id, i) => {
     const Icon = deckIcons[i]!;
     return { image: featureImage(id), title: copy.layerCards[i], icon: <Icon size={16} /> };
@@ -220,8 +265,6 @@ export function LayerEffects({ copy, screen, theme, locale }: {
   }));
   const featureCards = interfaceShots.flatMap((tool, index) =>
     illustrations[index] ? [illustrations[index], tool] : [tool]);
-  const railWidth = featureCards.length * (featureSize + featureGap) + featureGap * 2;
-  const railStyle = { '--sketch-rail-width': railWidth + 'px' } as CSSProperties;
   return (
     <>
       <div className="about-layer-stage">
@@ -242,21 +285,13 @@ export function LayerEffects({ copy, screen, theme, locale }: {
         </figure>
       </div>
       <div className="about-sketch-band">
-        <div className="about-sketch-scroll" role="region" aria-label={copy.featureStrip}
-          tabIndex={0} style={railStyle} {...rail}>
-          <InView name="BounceCards" className="about-bounce-cards" persistent
-            fallback={<div className="about-static-strip">{featureCards.map((card) =>
-              <button type="button" key={card.src} onClick={() => setExhibit(card)} aria-label={card.title}>
-                <Photo src={card.src} />
-              </button>)}</div>}>
-            <BounceCards images={featureCards.map(({ src, title }) => ({ src, alt: title }))}
-              containerWidth={railWidth} containerHeight={125}
-              cardSize={featureSize} spread={featureSize + featureGap} rotation={7} arc={2}
-              animationDelay={0.06} animationStagger={0.024}
-              enableHover pushDistance={7} hoverScale={1.11} borderWidth={1}
-              borderColor="var(--overview-line)" radius={9}
-              onCardClick={(index) => setExhibit(featureCards[index] ?? null)} />
-          </InView>
+        <div className="about-sketch-scroll" ref={rail} role="region" aria-label={copy.featureStrip}>
+          {featureCards.map((card) => (
+            <button key={card.src} type="button" aria-label={card.title} aria-haspopup="dialog"
+              onClick={() => setExhibit(card)}>
+              <Photo src={card.src} />
+            </button>
+          ))}
         </div>
       </div>
       {exhibit && <ExhibitDialog item={exhibit} closeLabel={copy.close} onClose={() => setExhibit(null)} />}

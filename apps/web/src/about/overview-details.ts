@@ -9,6 +9,8 @@ type AboutDetails = {
   portraitTitle: [string, string];
   portraitIntro: string;
   portraits: Item[];
+  comparison: [original: string, edited: string, drag: string, tools: string];
+  adjustments: string[];
   sketchSteps: Item[];
   sketchCards: Item[];
   layerCards: string[];
@@ -39,6 +41,8 @@ const copy: Record<Locale, AboutDetails> = {
     localValues: [['罐身高光', '−22'], ['窗边曝光', '+0.28 EV'], ['背景阴影', '+18']],
     portraitTitle: ['人像识别后，', '逐处细调。'],
     portraitIntro: '先确认要处理的人，再从美肤、面部、身形或美妆切入。每个参数可以单独调回零，也能随时和原片对照。',
+    comparison: ['原片', '调整后', '拖动查看前后变化', '查看工具界面'],
+    adjustments: ['唇色与腮红', '眼形与眉位', '肤色与纹理', '肩宽与腿长', '眼线与腮红', '眼形与笑容', '匀肤与提亮', '头身比例'],
     portraits: [
       ['美肤与质感', '调整肤质平滑与纹理，放大检查皮肤细节。'],
       ['面部微调', '沿识别到的轮廓调眼睛、眉形和嘴部，先看局部，再退回全图。'],
@@ -89,13 +93,15 @@ const copy: Record<Locale, AboutDetails> = {
     reviewQueue: '讨论与任务进度',
     libraryWall: '浏览项目样例',
     folderName: '创作参考',
-    closing: ['把光影调到刚好', '画下还没成形的想法', '让版本留在作品里', '把选定的一版交付'],
+    closing: ['把光影调到刚好', '把照片编成影集', '为短片配上音乐', '和团队敲定最后一版'],
   },
   'zh-TW': {
     local: '三處選區，分別調整',
     localValues: [['罐身亮部', '−22'], ['窗邊曝光', '+0.28 EV'], ['背景陰影', '+18']],
     portraitTitle: ['人像辨識後，', '逐處細調。'],
     portraitIntro: '先確認要處理的人，再從美膚、臉部、身形或美妝切入。每個參數可以單獨調回零，也能隨時和原始照片對照。',
+    comparison: ['原片', '調整後', '拖曳查看前後變化', '查看工具介面'],
+    adjustments: ['唇色與腮紅', '眼形與眉位', '膚色與紋理', '肩寬與腿長', '眼線與腮紅', '眼形與笑容', '勻膚與提亮', '頭身比例'],
     portraits: [
       ['美膚與質感', '調整肌膚平滑與紋理，放大檢查肌膚細節。'],
       ['臉部微調', '沿辨識到的輪廓調整眼睛、眉形和嘴部，先看局部，再回到全圖。'],
@@ -146,13 +152,15 @@ const copy: Record<Locale, AboutDetails> = {
     reviewQueue: '討論與任務進度',
     libraryWall: '瀏覽專案範例',
     folderName: '創作參考',
-    closing: ['把光影調到剛好', '畫下還沒成形的想法', '讓版本留在作品裡', '把選定的一版交付'],
+    closing: ['把光影調到剛好', '把照片編成影集', '為短片配上音樂', '和團隊敲定最後一版'],
   },
   en: {
     local: 'Three selections, three adjustments',
     localValues: [['Vase highlights', '−22'], ['Window exposure', '+0.28 EV'], ['Background shadows', '+18']],
     portraitTitle: ['Detect the subject.', 'Refine the details.'],
     portraitIntro: 'Confirm who you want to edit, then work on skin, facial features, body or makeup. Reset individual controls or compare with the original at any time.',
+    comparison: ['Original', 'Edited', 'Drag to compare', 'View the controls'],
+    adjustments: ['Lip colour and blush', 'Eyes and brows', 'Skin tone and texture', 'Shoulders and legs', 'Eyeliner and blush', 'Eyes and smile', 'Skin and lighting', 'Head proportions'],
     portraits: [
       ['Skin and texture', 'Adjust smoothing and texture. Zoom in to check the skin detail.'],
       ['Facial features', 'Adjust the eyes, brows and mouth along the detected contours, then review the full frame.'],
@@ -203,7 +211,7 @@ const copy: Record<Locale, AboutDetails> = {
     reviewQueue: 'Discussion and task progress',
     libraryWall: 'Browse project examples',
     folderName: 'Creative references',
-    closing: ['Get the light just right', 'Sketch an idea in progress', 'Keep versions with the work', 'Deliver the edit you chose'],
+    closing: ['Get the light just right', 'Lay out a photo book', 'Score a short film', 'Agree on the final edit'],
   },
 };
 

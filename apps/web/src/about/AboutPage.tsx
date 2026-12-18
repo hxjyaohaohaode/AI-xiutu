@@ -2,6 +2,7 @@ import {
   OpeningEffects, OverviewCursor, EditEffects, PortraitOrbit, LayerEffects, AIExamples,
   AssistantVoiceStory, TeamReviewStory, LibraryEffects, DeliveryEffects, reviewCapture,
 } from './AboutEffects';
+import { ProjectStory, SocialStory } from './ProjectStory';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, ArrowClockwise } from '@phosphor-icons/react';
 import { useLocale } from '../i18n';
@@ -22,11 +23,12 @@ export type AboutIntent = 'login' | 'register' | 'studio' | 'sample';
 
 const captureNames: Partial<Record<OverviewScreenName, string>> = {
   layers: 'sketch',
+  collaboration: 'editions/collaboration',
 };
 const mobileScreens: Partial<Record<OverviewScreenName, string>> = {
   workspace: 'phone',
   local: 'local-phone',
-  collaboration: 'collaboration-phone',
+  collaboration: 'editions/collaboration-phone',
   library: 'library-phone',
   delivery: 'delivery-phone',
 };
@@ -160,6 +162,17 @@ export function AboutPage({
   const logo = brandLogoUrl(config?.brand);
   const root = useRef<HTMLDivElement>(null);
   useOverviewMotion(root);
+  // Fragment navigation on a cold load runs before React has mounted these sections.
+  useEffect(() => {
+    const anchor = location.hash.slice(1);
+    if (!anchor) return;
+    const target = document.getElementById(anchor);
+    if (!target || !root.current?.contains(target) || !target.matches('[data-product-section],main,#video,#social')) return;
+    const frame = requestAnimationFrame(() => {
+      if (location.hash === '#' + anchor) target.scrollIntoView({ behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const open = () => onEnter('studio');
   const action = hasStudio ? c.resume : c.start;
   useEffect(() => {
@@ -187,7 +200,8 @@ export function AboutPage({
         <nav aria-label={c.home}>
           <a href="#tools">{c.nav[0]}</a>
           <a href="#agent">{c.nav[1]}</a>
-          <a href="#together">{c.nav[2]}</a>
+          <a href="#create">{c.nav[2]}</a>
+          <a href="#together">{c.nav[3]}</a>
         </nav>
         <div className="overview-header-actions">
           <ThemeSwitch />
@@ -231,6 +245,10 @@ export function AboutPage({
           </div>
           <div className="overview-container overview-hero-caption">
             <span>{c.screen}</span>
+            <a href="#create" className="edition-shortcut">
+              {c.nav[2]}
+              <ArrowDown size={16} />
+            </a>
             <a href="#tools">
               {c.scroll}
               <ArrowDown size={16} />
@@ -270,6 +288,7 @@ export function AboutPage({
           </div>
         </section>
         <section
+          id="portrait"
           className="overview-section overview-portrait"
           data-product-section="portrait"
           aria-labelledby="portrait-title"
@@ -287,6 +306,7 @@ export function AboutPage({
           </div>
         </section>
         <section
+          id="sketch"
           className="overview-section overview-layers"
           data-product-section="layers"
           aria-labelledby="layers-title"
@@ -354,6 +374,7 @@ export function AboutPage({
             </div>
           </div>
         </section>
+        <ProjectStory />
         <section
           id="together"
           className="overview-section overview-together"
@@ -386,6 +407,7 @@ export function AboutPage({
           <LibraryEffects copy={details} theme={theme} locale={locale}
             heading={c.libraryTitle} description={c.libraryBody} screen={<ProductScreen name="library" />} />
           <div className="overview-container">
+            <SocialStory />
             <div className="overview-devices">
               <div className="overview-device-copy" data-scroll-reveal>
                 <h3>{c.devicesTitle}</h3>
