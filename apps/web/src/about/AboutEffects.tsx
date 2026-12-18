@@ -258,10 +258,10 @@ export function LayerEffects({ copy, screen, theme, locale }: {
     return { image: featureImage(id), title: copy.layerCards[i], icon: <Icon size={16} /> };
   });
   const illustrations = stripIds.map((id, i) => ({
-    src: featureImage(id), title: copy.sketchCards[i]![0], body: copy.sketchCards[i]![1],
+    id: 'art-' + id, src: featureImage(id), title: copy.sketchCards[i]![0], body: copy.sketchCards[i]![1],
   }));
   const interfaceShots = overviewSketchTools(locale).map((tool) => ({
-    src: reviewCapture('sketch-ui-' + tool.id, theme), title: tool.title, body: tool.body,
+    id: 'tool-' + tool.id, src: reviewCapture('sketch-ui-' + tool.id, theme), title: tool.title, body: tool.body,
   }));
   const featureCards = interfaceShots.flatMap((tool, index) =>
     illustrations[index] ? [illustrations[index], tool] : [tool]);
@@ -287,7 +287,7 @@ export function LayerEffects({ copy, screen, theme, locale }: {
       <div className="about-sketch-band">
         <div className="about-sketch-scroll" ref={rail} role="region" aria-label={copy.featureStrip}>
           {featureCards.map((card) => (
-            <button key={card.src} type="button" aria-label={card.title} aria-haspopup="dialog"
+            <button key={card.id} type="button" aria-label={card.title} aria-haspopup="dialog"
               onClick={() => setExhibit(card)}>
               <Photo src={card.src} />
             </button>
